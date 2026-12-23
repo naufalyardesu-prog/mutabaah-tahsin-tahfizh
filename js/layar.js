@@ -1,13 +1,13 @@
 // Semua layar selain form setoran.
 import { esc, ikon, isian, tgl, lalu, angka, inisial, hariIni, geser, selisih } from './util.js';
-import { S, setoranSantri, semuaSetoran, santriId, santriAktif, namaMusyrif } from './store.js';
+import { S, setoranSantri, santriId, santriAktif, namaMusyrif } from './store.js';
 import { progres, urutBaru, aspek, pekanan, ASPEK } from './progres.js';
 import { bacaan, bacaanH } from './quran.js';
 import { grafikHafalan, grafikPekan } from './grafik.js';
 import { KEG, PERIODE, dalamPeriode, linkWA } from './wa.js';
 import { DEMO, simulasi } from './api.js';
 
-export const U = { cari: '', data: 'santri', periode: '7', guru: '', anak: '', banyak: 10, terkirim: {}, mode: 'auto', pwa: null };   // keadaan tampilan
+export const U = { cari: '', data: 'santri', periode: '7', guru: '', anak: '', banyak: 10, terkirim: {}, mode: 'auto', pwa: null, pdf: { v: '30', guru: '' } };   // keadaan tampilan
 const pengurus = () => S.saya.peran === 'admin' || S.saya.peran === 'musyrif';
 const jam = (ms) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(ms);
 
@@ -55,13 +55,14 @@ function barisSantri(s, tombol) {
 }
 
 /* ---------- admin: ringkasan ---------- */
+const tombolPDF = `<button class="utama" data-a="pdf">${ikon('unduh')}Unduh laporan PDF</button>`;
 export function layarRingkasan() {
   const d = santriAktif(), kini = hariIni(), pekan = geser(kini, -6), info = d.map((s) => { const x = terakhir(s.id), p = progres(s, setoranSantri(s.id)); return { s, x, p, diam: x ? selisih(x.tgl, kini) : 999 }; });
-  const hariIniN = info.filter((i) => i.x && i.x.tgl === kini).length, baru = info.reduce((a, i) => a + i.p.antara(pekan, kini), 0), setorPekan = semuaSetoran().filter((x) => x.tgl >= pekan && x.tgl <= kini).length;
+  const hariIniN = info.filter((i) => i.x && i.x.tgl === kini).length, baru = info.reduce((a, i) => a + i.p.antara(pekan, kini), 0), setorPekan = d.reduce((a, s) => a + setoranSantri(s.id).filter((x) => x.tgl >= pekan && x.tgl <= kini).length, 0);
   const perlu = info.filter((i) => i.diam >= 7 || (i.p.target && i.p.target.status === 'kurang' && i.p.target.beda < -2)).sort((a, b) => b.diam - a.diam);
   const guru = S.musyrif.filter((m) => d.some((s) => s.musyrif === m.id)), tanpa = d.filter((s) => !guru.some((m) => m.id === s.musyrif)).length;
   return `<header class="kepala"><p>${tgl(kini, 'hari')}</p><h1>${d.length ? `${hariIniN} dari ${d.length} santri setor hari ini` : 'Belum ada santri'}</h1><div class="angka3"><div><b>${setorPekan}</b><span>setoran 7 hari</span></div><div><b>${angka(baru)}</b><span>hal baru 7 hari</span></div><div><b>${perlu.length}</b><span>perlu perhatian</span></div></div></header>
-  <main class="lebar">${!d.length ? '<p class="kosong">Mulai dari menu Data: tambah musyrif, lalu santri.</p>' : ''}
+  <main class="lebar">${!d.length ? '<p class="kosong">Mulai dari menu Data: tambah musyrif, lalu santri.</p>' : tombolPDF}
   ${guru.length ? `<section class="kartu"><h2>Santri yang setor dalam 7 hari</h2>${guru.map((m) => { const g = info.filter((i) => i.s.musyrif === m.id), n = g.filter((i) => i.diam < 7).length; return `<div class="ukur"><div><b>${esc(m.nama)}</b><span>${n} dari ${g.length}</span></div><div class="rel"><i style="width:${n / g.length * 100}%"></i></div></div>`; }).join('')}${tanpa ? `<p class="info">${tanpa} santri belum punya musyrif.</p>` : ''}</section>` : ''}
   <section><h2 class="judul">Perlu perhatian</h2>${perlu.length ? `<div class="daftar">${perlu.map(({ s, x, p, diam }) => `<div class="baris"><a href="#detail-${esc(s.id)}">${avatar(s)}<span><b>${esc(s.nama)}</b><small>${[diam >= 7 ? (x ? `Tidak setor ${diam} hari` : 'Belum pernah setor') : '', p.target && p.target.status === 'kurang' ? `tertinggal ${angka(-p.target.beda)} hal dari target` : ''].filter(Boolean).join(' · ')}</small></span>${ikon('kanan')}</a></div>`).join('')}</div>` : '<p class="kosong">Semua santri setor dalam 7 hari terakhir dan sesuai target.</p>'}</section></main>`;
 }
@@ -103,7 +104,7 @@ export function layarLaporan() {
   const semua = santriAktif().filter((s) => !U.guru || s.musyrif === U.guru).map((s) => ({ s, n: dalamPeriode(s.id, U.periode).length })), d = semua.filter((x) => x.n), nol = semua.filter((x) => !x.n), kirim = d.filter((x) => U.terkirim[kunciKirim(x.s.id)]).length;
   return `<header class="kepala"><p>Laporan ke orang tua</p><h1>${d.length ? (kirim === d.length ? 'Semua laporan sudah dibuka' : `${d.length - kirim} laporan siap dikirim`) : 'Belum ada yang bisa dilaporkan'}</h1></header>
   <main><div class="seg">${PERIODE.map(([v, t]) => `<button data-a="periode" data-v="${v}" aria-pressed="${U.periode === v}">${t}</button>`).join('')}</div>
-  ${S.saya.peran === 'admin' ? `<select data-i="guru" aria-label="Saring musyrif"><option value="">Semua musyrif</option>${S.musyrif.map((m) => `<option value="${esc(m.id)}" ${U.guru === m.id ? 'selected' : ''}>${esc(m.nama)}</option>`).join('')}</select>` : ''}
+  ${S.saya.peran === 'admin' ? `<select data-i="guru" aria-label="Saring musyrif"><option value="">Semua musyrif</option>${S.musyrif.map((m) => `<option value="${esc(m.id)}" ${U.guru === m.id ? 'selected' : ''}>${esc(m.nama)}</option>`).join('')}</select>${tombolPDF.replace('utama', 'kedua penuh')}` : ''}
   ${d.length ? `<div class="daftar">${d.map(({ s, n }) => { const k = U.terkirim[kunciKirim(s.id)]; return `<div class="baris"><button data-a="wa" data-v="${esc(s.id)}">${avatar(s)}<span><b>${esc(s.nama)}</b><small>${n} setoran${!s.wa && !DEMO ? ' · nomor WA ortu belum ada' : ''}</small></span>${k ? `<em class="len baik">${ikon('cek')}Dibuka ${jam(k)}</em>` : '<em class="kirim">Kirim</em>'}</button></div>`; }).join('')}</div>` : '<p class="kosong">Belum ada setoran di periode ini.</p>'}
   ${nol.length ? `<p class="kecil tengah">${nol.length} santri belum setor di periode ini: ${nol.map((x) => esc(x.s.nama)).join(', ')}.</p>` : ''}</main>`;
 }

@@ -12,7 +12,8 @@ function siapkan() {
 const urutLama = (a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : (a.ubah || 0) - (b.ubah || 0));
 export const urutBaru = (a, b) => urutLama(b, a);
 
-export function progres(santri, daftar) {
+/** `kini`: hitung keadaan target per tanggal itu (laporan bulan lalu dihitung per akhir bulannya). */
+export function progres(santri, daftar, kini = hariIni()) {
   siapkan();
   const hafal = new Uint8Array(6237), juz = new Float64Array(31), t = santri.target || {};
   let total = 0;
@@ -24,7 +25,7 @@ export function progres(santri, daftar) {
   const antara = (a, b) => Object.keys(tambah).reduce((x, k) => x + (k >= a && k <= b ? tambah[k] : 0), 0);
   let target = null;
   if (t.hal && t.mulai && t.selesai) {
-    const kini = hariIni(), dapat = antara(t.mulai, t.selesai);
+    const dapat = antara(t.mulai, t.selesai);
     const lama = selisih(t.mulai, t.selesai) || 1, jalan = Math.min(lama, Math.max(0, selisih(t.mulai, kini)));
     const mestinya = t.hal * jalan / lama, beda = dapat - mestinya, sisaHari = Math.max(0, selisih(kini, t.selesai));
     target = { ...t, dapat, mestinya, beda, sisaHari, status: dapat >= t.hal - 1e-6 ? 'tercapai' : beda >= -0.5 ? 'sesuai' : 'kurang',

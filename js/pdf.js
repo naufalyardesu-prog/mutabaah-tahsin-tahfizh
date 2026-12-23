@@ -1,0 +1,127 @@
+// Ringkasan laporan jadi file PDF, khusus admin. Dibuat di HP sendiri, jadi data santri tidak dikirim ke layanan lain.
+import { S, santriAktif, setoranSantri, namaMusyrif } from './store.js';
+import { progres, urutBaru } from './progres.js';
+import { bacaan } from './quran.js';
+import { hariIni, geser, selisih, tgl, angka } from './util.js';
+
+export const RENTANG = [['7', '7 hari'], ['30', '30 hari'], ['bulan', 'Bulan ini'], ['lalu', 'Bulan lalu'], ['pilih', 'Pilih tanggal']];
+export function rentangTgl(v) {
+  const kini = hariIni(), awal = kini.slice(0, 8) + '01', akhirLalu = geser(awal, -1);
+  return { 7: [geser(kini, -6), kini], 30: [geser(kini, -29), kini], bulan: [awal, kini], lalu: [akhirLalu.slice(0, 8) + '01', akhirLalu] }[v] || [awal, kini];
+}
+const kapan = (a, z) => (a === z ? tgl(a, 'panjang') : `${tgl(a, a.slice(0, 4) === z.slice(0, 4) ? 'pendek' : 'sedang')} – ${tgl(z, 'sedang')}`);
+
+/** Semua angka laporan, dihitung sampai tanggal akhir periode. */
+export function dataLaporan({ a, z, guru }) {
+  const baris = santriAktif().filter((s) => !guru || s.musyrif === guru).map((s) => {
+    const sampai = setoranSantri(s.id).filter((x) => x.tgl <= z), d = sampai.filter((x) => x.tgl >= a), p = progres(s, sampai, z);
+    return { s, n: d.length, lanjut: d.filter((x) => x.hasil === 'Lanjut').length, baru: p.antara(a, z), p, target: p.target && p.target.mulai <= z ? p.target : null, akhir: sampai.sort(urutBaru)[0] };
+  });
+  const jumlah = (r) => ({ santri: r.length, setor: r.filter((x) => x.n).length, setoran: r.reduce((t, x) => t + x.n, 0), lanjut: r.reduce((t, x) => t + x.lanjut, 0), baru: r.reduce((t, x) => t + x.baru, 0) });
+  const nama = new Map(); baris.forEach((r) => { const g = namaMusyrif(r.s.musyrif), k = g === '-' ? '' : r.s.musyrif; if (!nama.has(k)) nama.set(k, { nama: k ? g : 'Belum ada musyrif', kosong: !k, baris: [] }); nama.get(k).baris.push(r); });
+  const grup = [...nama.values()].sort((x, y) => x.kosong - y.kosong || x.nama.localeCompare(y.nama));
+  grup.forEach((g) => { g.baris.sort((x, y) => String(x.s.kelas).localeCompare(String(y.s.kelas), 'id', { numeric: true }) || x.s.nama.localeCompare(y.s.nama)); Object.assign(g, jumlah(g.baris)); });
+  return { a, z, guru, grup, total: jumlah(baris), belum: baris.filter((r) => !r.n),
+    diam: baris.filter((r) => r.n && selisih(r.akhir.tgl, z) >= 7).sort((x, y) => (x.akhir.tgl < y.akhir.tgl ? -1 : 1)), kurang: baris.filter((r) => r.target && r.target.status === 'kurang' && r.target.beda < -2).sort((x, y) => x.target.beda - y.target.beda) };
+}
+
+/* ---------- alat gambar, dimuat waktu pertama dipakai ---------- */
+let alat;
+export function siapkanPDF() {
+  const b64 = async (u) => { const r = await fetch(u); if (!r.ok) throw 0; const b = new Uint8Array(await r.arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(t); };
+  // Logo ditempel di alas putih dulu, sudut transparannya kalau tidak jadi garis hitam di PDF.
+  const gambarLogo = () => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 384; x.fillStyle = '#fff'; x.fillRect(0, 0, 384, 384); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, 384, 384); ok(c.toDataURL('image/jpeg', .93)); }; i.onerror = no; i.src = 'icons/icon-512.png'; });
+  const skrip = () => (window.jspdf ? Promise.resolve() : new Promise((ok, no) => { const el = document.createElement('script'); el.src = 'vendor/jspdf.umd.min.js'; el.onload = ok; el.onerror = () => { el.remove(); no(); }; document.head.append(el); }));
+  return (alat = alat || Promise.all([b64('fonts/poppins-400.ttf'), b64('fonts/poppins-600.ttf'), gambarLogo(), skrip()])
+    .then(([biasa, tebal, logo]) => ({ biasa, tebal, logo })).catch(() => { alat = null; throw Object.assign(new Error('Pembuat PDF belum tersimpan di HP ini. Nyalakan internet sebentar, lalu coba lagi.'), { kode: 'OFFLINE' }); }));
+}
+/** Huruf di luar isi font diganti yang mirip supaya tidak jadi kotak. */
+const aman = (t) => String(t ?? '').normalize('NFC').replace(/[^\x20-\x7e\xa0-\xffŒœ–—‘’“”•…]/g, (c) => (/[ʼʿʾʻ`´]/.test(c) ? "'" : c.normalize('NFD').replace(/[^\x20-\x7e]/g, '')));
+
+const namaS = (s) => (aman(s.nama).trim() ? s.nama : 'NIS ' + s.id);                  // nama yang seluruhnya huruf Arab belum ada di font ini
+
+const W = 210, H = 297, M = 14, L = W - 2 * M, BAWAH = H - 20;
+const C = { hijau: '#0a3526', tinta: '#143328', tinta2: '#586c63', garis: '#dfe9e4', isi: '#edf3f0', data: '#1d9a66', rel: '#d6ebe1', baik: '#17694c', ulang: '#8f4300' };
+const hal = (n) => angka(n), persen = (r) => (r.setoran ? Math.round(r.lanjut / r.setoran * 100) + '%' : '–');
+
+export async function buatPDF(opsi) {
+  const { biasa, tebal, logo } = await siapkanPDF(), D = dataLaporan(opsi), doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  doc.addFileToVFS('p4.ttf', biasa); doc.addFont('p4.ttf', 'Poppins', 'normal'); doc.addFileToVFS('p6.ttf', tebal); doc.addFont('p6.ttf', 'Poppins', 'bold');
+  const judul = 'Laporan Tahsin Tahfizh'; doc.setProperties({ title: `${judul} ${aman(S.sekolah)}, ${kapan(D.a, D.z)}`, author: aman(S.sekolah) }); doc.setLanguage('id');
+  let y = 0;
+  const tulis = (t, x, yy, { u = 9, b = false, w = C.tinta, r = 'left', maks = 0 } = {}) => {
+    doc.setFont('Poppins', b ? 'bold' : 'normal'); doc.setFontSize(u); doc.setTextColor(w); let s = aman(t);
+    if (maks && doc.getTextWidth(s) > maks) { while (s && doc.getTextWidth(s + '…') > maks) s = s.slice(0, -1); s = s.trimEnd() + '…'; }
+    doc.text(s, x, yy, { align: r });
+  };
+  const kotak = (x, yy, w, h, warna, r = 0) => { doc.setFillColor(warna); if (r) doc.roundedRect(x, yy, w, h, r, r, 'F'); else doc.rect(x, yy, w, h, 'F'); };
+  const garis = (yy) => { doc.setDrawColor(C.garis); doc.setLineWidth(.25); doc.line(M, yy, W - M, yy); };
+  const muat = (t) => { if (y + t <= BAWAH) return false; doc.addPage(); y = M + 2; return true; };
+  const bab = (t, sisa = 24) => { muat(sisa); tulis(t, M, y + 5, { u: 12, b: true }); y += 9; };
+
+  /* kepala: pita hijau dengan garis ombak seperti di aplikasi */
+  kotak(0, 0, W, 44, C.hijau); doc.setFillColor('#ffffff');
+  const k = W / 390, o = 11 / 64; doc.lines([[46 * k, 20 * o, 112 * k, 24 * o, 186 * k, 2 * o], [76 * k, -23 * o, 136 * k, -38 * o, 204 * k, -42 * o], [0, 64 * o], [-W, 0]], 0, 33 + 42 * o, [1, 1], 'F', true);
+  kotak(M, 9, 17, 19, '#ffffff', 5); doc.addImage(logo, 'JPEG', M + 1.5, 11, 14, 14);
+  tulis(judul, M + 22, 16, { u: 17, b: true, w: '#ffffff' }); tulis(S.sekolah, M + 22, 22, { u: 10, w: '#ffffff' });
+  tulis(`${kapan(D.a, D.z)}, ${D.guru ? 'halaqoh ' + namaMusyrif(D.guru) : 'semua musyrif'}`, M + 22, 27.5, { u: 10, w: '#ffffff', maks: L - 24 });
+  y = 50;
+
+  /* angka utama */
+  const T = D.total, lebar = (L - 9) / 4;
+  [[`${T.setor} dari ${T.santri}`, 'santri setor'], [angka(T.setoran), 'setoran'], [hal(T.baru), 'halaman hafalan baru'], [persen(T), 'setoran hasilnya Lanjut']].forEach(([n, t], i) => { const x = M + i * (lebar + 3); kotak(x, y, lebar, 19, C.isi, 3); tulis(n, x + 4, y + 9, { u: 15, b: true }); tulis(t, x + 4, y + 14.5, { u: 8, w: C.tinta2, maks: lebar - 6 }); });
+  y += 27;
+
+  /* rekap per musyrif */
+  if (!D.guru && D.grup.length) {
+    bab('Per musyrif'); const kol = [M, M + 62, W - M - 56, W - M - 26, W - M];
+    const kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Musyrif', kol[0] + 3, 'left'], ['Santri yang setor', kol[1], 'left'], ['Setoran', kol[2], 'right'], ['Hal baru', kol[3], 'right'], ['Lanjut', kol[4] - 3, 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
+    kepala();
+    D.grup.forEach((g, i) => {
+      if (muat(9)) kepala(); else if (i) garis(y);
+      tulis(g.nama, kol[0] + 3, y + 5.7, { b: true, maks: 56 }); kotak(kol[1], y + 3.6, 30, 2.2, C.rel, 1.1); if (g.setor) kotak(kol[1], y + 3.6, Math.max(2.2, 30 * g.setor / g.santri), 2.2, C.data, 1.1);
+      tulis(`${g.setor} dari ${g.santri}`, kol[1] + 33, y + 5.7); tulis(angka(g.setoran), kol[2], y + 5.7, { r: 'right' }); tulis(hal(g.baru), kol[3], y + 5.7, { r: 'right' }); tulis(persen(g), kol[4] - 3, y + 5.7, { r: 'right' }); y += 9;
+    });
+    y += 7;
+  }
+
+  /* perlu perhatian */
+  const daftar = (t, isi) => {
+    doc.setFont('Poppins', 'normal'); doc.setFontSize(9); const teks = doc.splitTextToSize(aman(isi.join(', ') + '.'), L);
+    muat(16); tulis(t, M, y + 4, { b: true, w: C.ulang }); y += 9;
+    teks.forEach((b) => { muat(5); tulis(b, M, y); y += 4.8; }); y += 3;
+  };
+  if (D.belum.length || D.diam.length || D.kurang.length) {
+    bab('Perlu perhatian');
+    if (D.belum.length) daftar(D.belum.length === T.santri ? `Belum ada santri yang setor di periode ini (${T.santri} santri)` : `Belum setor di periode ini (${D.belum.length} santri)`, D.belum.map((r) => `${namaS(r.s)}${r.s.kelas ? ` (${r.s.kelas})` : ''}`));
+    if (D.diam.length) daftar(`Tidak setor 7 hari atau lebih sampai ${tgl(D.z)} (${D.diam.length} santri)`, D.diam.map((r) => `${namaS(r.s)} (${selisih(r.akhir.tgl, D.z)} hari)`));
+    if (D.kurang.length) daftar(`Tertinggal lebih dari 2 halaman dari target (${D.kurang.length} santri)`, D.kurang.map((r) => `${namaS(r.s)} (kurang ${hal(-r.target.beda)} hal)`));
+    y += 3;
+  }
+
+  /* rincian per santri */
+  const X = { no: M + 8, nama: M + 11, kelas: M + 88, n: M + 116, baru: M + 134, total: M + 156, target: W - M - 3 };
+  const kepalaS = () => { kotak(M, y, L, 7, C.isi, 1.5); [['No', X.no, 'right'], ['Santri', X.nama, 'left'], ['Kelas', X.kelas, 'left'], ['Setoran', X.n, 'right'], ['Hal baru', X.baru, 'right'], ['Hafalan', X.total, 'right'], ['Target', X.target, 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
+  if (D.grup.length) { bab('Rincian santri', 60); tulis(`Hal baru: halaman hafalan baru di periode ini. Hafalan dan target dihitung sampai ${tgl(D.z, 'sedang')}.`, M, y + 1, { u: 8, w: C.tinta2 }); y += 5; }
+  D.grup.forEach((g) => {
+    muat(14 + 11 * Math.min(3, g.baris.length)); const namaGrup = (l) => { tulis(g.nama + (l ? ' (lanjutan)' : ''), M, y + 4.5, { u: 10, b: true, w: C.baik }); tulis(`${g.setor} dari ${g.santri} santri setor`, W - M, y + 4.5, { u: 8.5, w: C.tinta2, r: 'right' }); y += 7; kepalaS(); };
+    namaGrup(false);
+    g.baris.forEach((r, i) => {
+      if (muat(11)) namaGrup(true); else if (i) garis(y);
+      const t = r.target, status = t && { tercapai: ['Tercapai', C.baik], sesuai: ['Sesuai target', C.baik], kurang: [`Kurang ${hal(-t.beda)} hal`, C.ulang] }[t.status], x = r.akhir;
+      tulis(i + 1, X.no, y + 4.8, { u: 8.5, w: C.tinta2, r: 'right' }); tulis(namaS(r.s), X.nama, y + 4.8, { b: true, maks: 74 });
+      tulis(x ? `Terakhir ${tgl(x.tgl)}: ${bacaan(x)}${x.hasil === 'Ulangi' ? ', ulangi' : ''}` : 'Belum pernah setor', X.nama, y + 8.7, { u: 7.5, w: C.tinta2, maks: 96 });
+      tulis(r.s.kelas || '–', X.kelas, y + 4.8); tulis(r.n, X.n, y + 4.8, { r: 'right', b: !r.n, w: r.n ? C.tinta : C.ulang }); tulis(r.baru >= .05 ? hal(r.baru) : '–', X.baru, y + 4.8, { r: 'right' });
+      tulis(r.p.hal ? `${angka(r.p.jumlahJuz)} juz` : r.s.halaqoh === 'Tahsin' ? 'Tahsin' : '–', X.total, y + 4.8, { r: 'right' });
+      if (t) { tulis(`${hal(t.dapat)} / ${t.hal} hal`, X.target, y + 4.8, { r: 'right' }); tulis(status[0], X.target, y + 8.7, { u: 7.5, b: true, w: status[1], r: 'right' }); } else tulis('–', X.target, y + 4.8, { r: 'right' });
+      y += 11;
+    });
+    y += 6;
+  });
+
+  /* kaki tiap halaman */
+  const jam = (ms) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(ms), banyak = doc.getNumberOfPages();
+  for (let i = 1; i <= banyak; i++) { doc.setPage(i); garis(H - 15); tulis(`Dibuat ${jam(Date.now())} WIB${S.terakhir ? `, data per ${jam(S.terakhir)}` : ''}${S.antre.size ? ', termasuk setoran yang belum terkirim' : ''}. Khusus internal sekolah.`, M, H - 10, { u: 7.5, w: C.tinta2 }); tulis(`${i} dari ${banyak}`, W - M, H - 10, { u: 7.5, w: C.tinta2, r: 'right' }); }
+  const ekor = D.guru ? '_' + aman(namaMusyrif(D.guru)).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') : '';
+  return new File([doc.output('blob')], `Laporan-Tahsin-Tahfizh_${D.a}_sd_${D.z}${ekor}.pdf`, { type: 'application/pdf' });
+}

@@ -36,6 +36,7 @@ const P = {
   target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
   cari: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', luring: '<path d="M3 3l18 18M8 18h9M5.500 9.500A5 5 0 0 0 7 18M10 6.300A6 6 0 0 1 17.500 11c1.900.2 3.300 1.700 3.300 3.500 0 .8-.3 1.600-.8 2.200"/>',
   rumah: '<path d="M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z"/>', riwayat: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+  unduh: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', bagi: '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.2 10.8l7-4M8.2 13.2l7 4"/>',
   kunci: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l3 3"/>'
 };
 export const ikon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;

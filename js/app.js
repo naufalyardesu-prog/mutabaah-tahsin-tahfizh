@@ -5,6 +5,7 @@ import { muatMeta, muatAyat, bacaan, Q } from './quran.js';
 import { progres, ASPEK } from './progres.js';
 import { gambarGrafik } from './grafik.js';
 import { bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, halamanKini, bisaUsap } from './form.js';
+import { RENTANG, rentangTgl, dataLaporan, siapkanPDF, buatPDF } from './pdf.js';
 import * as L from './layar.js';
 import { KEG, pesanSetoran, pesanRekap, pesanAkses, pesanAksesGuru, linkWA } from './wa.js';
 const { U, NAV } = L;
@@ -63,6 +64,24 @@ function dialogWA(s, teks, kunci, judul) {
   dialog(`<h2>${esc(judul || `Laporan buat ortu ${s.nama}`)}</h2><pre class="surat-wa">${esc(teks)}</pre>${ada ? `<a class="utama wa" target="_blank" rel="noopener" href="${esc(linkWA(s.wa, teks))}" data-a="wa-buka" data-v="${esc(kunci || '')}">Buka di WhatsApp</a>` : '<p class="info">Nomor WA-nya belum diisi. Lengkapi dulu di menu Data, atau salin pesannya.</p>'}<div class="dua"><button class="kedua" data-a="salin">Salin pesan</button><button class="kedua" data-a="tutup-dialog">Tutup</button></div>`);
 }
 
+/* ---------- laporan PDF (admin) ---------- */
+const bisaBagi = () => { try { return navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } };
+const opsiPDF = () => { const [a, z] = U.pdf.v === 'pilih' ? [U.pdf.a, U.pdf.z] : rentangTgl(U.pdf.v); return { a, z, guru: U.pdf.guru }; };
+const salahPDF = ({ a, z }) => (!a || !z ? 'Isi dulu tanggal mulai dan selesainya.' : a > z ? 'Tanggal mulai harus sebelum tanggal selesai.' : a > hariIni() ? 'Tanggal mulainya belum lewat.' : '');
+function isiPDF() {                                                       // baris isi laporan, dihitung ulang tiap pilihan berubah
+  const o = opsiPDF(), g = salahPDF(o), t = g ? null : dataLaporan(o).total, el = $('#pdf-isi');
+  el.className = g ? 'salah' : 'info'; el.textContent = g || (t.santri ? `${tgl(o.a, 'sedang')} – ${tgl(o.z, 'sedang')}: ${t.setoran ? `${t.setoran} setoran dari ${t.setor} santri.` : 'belum ada setoran, jadi angkanya nol semua.'}` : 'Musyrif ini belum punya santri.');
+  dlg.querySelectorAll('[data-a^=pdf-buat]').forEach((b) => { b.disabled = !!g || !t.santri; });
+}
+function dialogPDF() {
+  const p = U.pdf, guru = S.musyrif.filter((m) => santriAktif().some((s) => s.musyrif === m.id));
+  dialog(`<h2>Laporan PDF</h2><div class="cip" role="group" aria-label="Periode">${RENTANG.map(([v, t]) => `<button data-a="pdf-rentang" data-v="${v}" aria-pressed="${p.v === v}">${t}</button>`).join('')}</div>
+    ${p.v === 'pilih' ? `<div class="dua"><div><label for="pdf-a">Dari</label><input id="pdf-a" type="date" data-i="pdf-a" max="${hariIni()}" value="${p.a}"></div><div><label for="pdf-z">Sampai</label><input id="pdf-z" type="date" data-i="pdf-z" max="${hariIni()}" value="${p.z}"></div></div>` : ''}
+    ${guru.length > 1 ? `<select data-i="pdf-guru" aria-label="Musyrif"><option value="">Semua musyrif</option>${guru.map((m) => `<option value="${esc(m.id)}" ${p.guru === m.id ? 'selected' : ''}>${esc(m.nama)}</option>`).join('')}</select>` : ''}
+    <p id="pdf-isi" aria-live="polite"></p><button class="utama" data-a="pdf-buat" data-v="unduh">${ikon('unduh')}Unduh PDF</button>${bisaBagi() ? `<button class="kedua penuh" data-a="pdf-buat" data-v="bagi">${ikon('bagi')}Bagikan ke WA atau aplikasi lain</button>` : ''}<button class="kedua penuh" data-a="tutup-dialog">Tutup</button>`);
+  isiPDF();
+}
+
 /* ---------- aksi tombol ---------- */
 const A = {
   mundur, 'tutup-dialog': () => dlg.close(),
@@ -93,6 +112,20 @@ const A = {
   target(d) {
     const s = santriId(d.v), t = s.target;
     dialog(`<h2>Target ${esc(s.nama)}</h2><form data-f="target"><input type="hidden" name="id" value="${esc(s.id)}"><label for="t-hal">Hafalan baru yang ditargetkan (halaman)</label><input id="t-hal" name="hal" type="number" inputmode="numeric" min="0" max="604" value="${t.hal || ''}" placeholder="Misal 20 (1 juz)"><div class="dua"><div><label for="t-mulai">Mulai</label><input id="t-mulai" name="mulai" type="date" value="${t.mulai || hariIni()}"></div><div><label for="t-selesai">Selesai</label><input id="t-selesai" name="selesai" type="date" value="${t.selesai || geser(hariIni(), 180)}"></div></div>${L.gridJuz(s.juzAwal)}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`);
+  },
+  pdf() { const [n] = urai(); if (n === 'laporan') { U.pdf.guru = U.guru; if (U.periode !== '1') U.pdf.v = U.periode; } if (!santriAktif().some((s) => s.musyrif === U.pdf.guru)) U.pdf.guru = ''; siapkanPDF().catch(() => {}); dialogPDF(); },
+  'pdf-rentang'(d) { if (d.v === 'pilih' && U.pdf.v !== 'pilih') [U.pdf.a, U.pdf.z] = rentangTgl(U.pdf.v); U.pdf.v = d.v; dialogPDF(); },
+  async 'pdf-buat'(d) {
+    const tb = [...dlg.querySelectorAll('[data-a=pdf-buat]')], el = $('#pdf-isi'), kata = (t, k) => { el.className = k; el.textContent = t; };
+    tb.forEach((b) => { b.disabled = true; }); kata('Membuat PDF…', 'info');
+    try {
+      const f = await buatPDF(opsiPDF());
+      if (d.v === 'bagi') { await navigator.share({ files: [f], title: 'Laporan Tahsin Tahfizh' }); dlg.close(); return; }
+      const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
+      kata('PDF sudah diunduh. Kalau tidak langsung kebuka, cek folder Download.', 'info');
+    } catch (e) {
+      if (e.name === 'AbortError') isiPDF(); else if (e.name === 'NotAllowedError') kata('PDF-nya sudah siap. Pencet Bagikan sekali lagi.', 'info'); else { kata(e.kode ? e.message : 'PDF gagal dibuat. Coba lagi.', 'salah'); if (!e.kode) console.error(e); }
+    } finally { tb.forEach((b) => { b.disabled = false; }); }
   },
   async 'buat-pin'() {
     dialog('<h2>Membuat PIN…</h2><p id="jalan-pin">Jangan tutup aplikasi dulu.</p>');
@@ -137,6 +170,7 @@ const I = {
   ...isianForm,
   cari(el) { U.cari = el.value; const t = document.createElement('div'); t.innerHTML = L.layarData(); $('#hasil-cari').innerHTML = t.querySelector('#hasil-cari').innerHTML; },
   guru(el) { U.guru = el.value; gambar(); },
+  'pdf-guru'(el) { U.pdf.guru = el.value; isiPDF(); }, 'pdf-a'(el) { U.pdf.a = el.value; isiPDF(); }, 'pdf-z'(el) { U.pdf.z = el.value; isiPDF(); },
   luring(el) { simulasi.luring = el.checked; if (el.checked) { S.luring = true; status(); } else sinkron(); },
   'l-surat'(el) { if (el.value) { dlg.close(); pindahHal(halAwal(Q.awal[+el.value])); } }, 'l-juz'(el) { if (el.value) { dlg.close(); pindahHal(halAwal(Q.juz[+el.value])); } },
   'l-hal'(el, e) { if (e.type === 'change' && el.value) { dlg.close(); pindahHal(+el.value); } }
@@ -176,7 +210,7 @@ document.addEventListener('touchend', (e) => { if (!sentuh) return; const x = e.
 
 /* ---------- mulai ---------- */
 const tema = () => { if (U.mode === 'auto') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = U.mode; };
-const hapusTampilan = () => Object.assign(U, { cari: '', guru: '', anak: '', banyak: 10, periode: '7' });
+const hapusTampilan = () => Object.assign(U, { cari: '', guru: '', anak: '', banyak: 10, periode: '7', pdf: { v: '30', guru: '' } });
 const adaIsian = () => [...layar.querySelectorAll('form input:not([type=hidden])')].some((x) => x.value !== x.defaultValue || x === document.activeElement);
 saatBerubah(() => { const [n] = urai(); if (S.habis && DIAM.includes(n)) { pesan('Sesi habis. Isianmu tersimpan, masuk lagi ya.'); } if ((DIAM.includes(n) && !S.habis) || document.activeElement?.id === 'cari' || (S.token && !S.habis && adaIsian())) status(); else gambar(); });
 addEventListener('online', () => sinkron()); addEventListener('offline', () => { S.luring = true; status(); });
