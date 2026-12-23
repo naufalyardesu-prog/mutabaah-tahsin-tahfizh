@@ -43,7 +43,7 @@ async function pindah() {
   if (n === 'setor') await bukaForm(id); if (n === 'ubah') await bukaForm('', id);
   if (dlg.open) dlg.close();
   const kini = location.hash; if (rute !== kini) { if (rute) U.banyak = 10; animasi(); } rute = kini;
-  gambar(); scrollTo(0, 0);
+  gambar(); scrollTo(0, 0); setTimeout(segarkan, 0);
 }
 addEventListener('hashchange', pindah);
 addEventListener('popstate', (e) => { dalam = (e.state && e.state.d) || 0; });
@@ -218,11 +218,24 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sink
 setInterval(() => { if (!document.hidden && (S.antre.size || Date.now() - S.terakhir > 5 * 6e4)) sinkron(); }, 45000);
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); U.pwa = e; if (urai()[0] === 'akun') gambar(); });
 
+/* ---------- versi baru: muat ulang sendiri, asal tidak lagi mengisi sesuatu ---------- */
+let adaBaru = false;
+const lagiSibuk = () => DIAM.includes(urai()[0]) || dlg.open || adaIsian() || document.activeElement?.id === 'cari';
+const segarkan = () => { if (adaBaru && !lagiSibuk()) { adaBaru = false; location.reload(); return true; } return false; };
+function pasangPembaruan() {
+  const sw = navigator.serviceWorker; let pernah = !!sw.controller;
+  sw.addEventListener('controllerchange', () => { if (!pernah) { pernah = true; return; } adaBaru = true; segarkan(); });
+  dlg.addEventListener('close', () => setTimeout(segarkan, 400));
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+    let cek = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden || segarkan() || Date.now() - cek < 6e4) return; cek = Date.now(); r.update().catch(() => {}); });
+  }).catch(() => {});
+}
+
 (async () => {
   try {
     const [, m, t] = await Promise.all([muatMeta(), kv.get('mode').catch(() => ''), kv.get('terkirim').catch(() => null), mulai()]);
     U.mode = m || 'auto'; tema(); const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
   } catch (e) { console.error(e); layar.innerHTML = '<main><p class="kosong">Aplikasi gagal dimuat. Cek internet, lalu buka ulang.</p></main>'; return; }
   await pindah(); sinkron(); setTimeout(() => muatAyat().catch(() => {}), 2500);
-  if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!DEMO && 'serviceWorker' in navigator) pasangPembaruan();
 })();

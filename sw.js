@@ -1,10 +1,41 @@
 // Simpan seluruh aplikasi + mushaf di HP, jadi bisa dibuka dan dipakai mencatat tanpa internet.
-// Naikkan angka VERSI tiap ada perubahan file.
-const VERSI = 'setoran-v10';
-const INTI = ['./', 'style.css', 'config.js', 'manifest.json', 'js/app.js', 'js/api.js', 'js/form.js', 'js/grafik.js', 'js/layar.js', 'js/pdf.js', 'js/progres.js', 'js/quran.js', 'js/store.js', 'js/util.js', 'js/wa.js',
-  'data/meta.json', 'fonts/poppins-400.woff2', 'fonts/poppins-500.woff2', 'fonts/poppins-600.woff2', 'fonts/poppins-700.woff2', 'fonts/amiri-quran.woff2', 'icons/icon-192.png', 'img/mushaf.webp'];
+// VERSI dan SEGEL diisi oleh tools/segel.mjs, jangan diubah manual.
+const VERSI = 'setoran-v11';
+const SEGEL = {
+  'style.css': 'aa6f3f3f725e98de',
+  'manifest.json': 'bbf9552fe3bb61b0',
+  'js/api.js': 'aa79358748678027',
+  'js/app.js': 'ae31fe7e2d4f14cd',
+  'js/form.js': '8d869631cb6da5e6',
+  'js/grafik.js': 'a621aabcb6047fdd',
+  'js/layar.js': '34fbd1fa76610449',
+  'js/pdf.js': 'f14463038381eef0',
+  'js/progres.js': 'c3fb72a194d29b7f',
+  'js/quran.js': '5f4c2355e0d44bcd',
+  'js/store.js': 'bf018ea439ec155c',
+  'js/util.js': '199bfdd6657c1931',
+  'js/wa.js': 'a8eea557259c070d',
+  'data/meta.json': '9d65685bdf2c7cf2',
+  'fonts/poppins-400.woff2': '7d93459d86585bfc',
+  'fonts/poppins-500.woff2': 'cd36de204aca2d5f',
+  'fonts/poppins-600.woff2': 'f4e80d9dfd374d02',
+  'fonts/poppins-700.woff2': '9338e65fc077355c',
+  'fonts/amiri-quran.woff2': '35f4f02bbde81b20',
+  'icons/icon-192.png': '3976e20244199cc5',
+  'img/mushaf.webp': '0cf7e7e9fc96bb87'
+};
 const BESAR = ['data/ayat.json'];
-self.addEventListener('install', (e) => e.waitUntil((async () => { const c = await caches.open(VERSI); await c.addAll(INTI.map((u) => new Request(u, { cache: 'reload' }))); await Promise.all(BESAR.map((u) => c.add(u).catch(() => {}))); await self.skipWaiting(); })()));
+/** Ambil file dan cocokkan sidik jarinya. Kalau server masih mengirim file versi lama, pemasangan batal dan dicoba lagi nanti. */
+async function ambil(c, u) {
+  const r = await fetch(new Request(u, { cache: 'reload' })); if (!r.ok) throw new Error(u);
+  if (SEGEL[u]) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer())); if ([...d.subarray(0, 8)].map((x) => x.toString(16).padStart(2, '0')).join('') !== SEGEL[u]) throw new Error('Versi campur: ' + u); }
+  await c.put(u, r);
+}
+self.addEventListener('install', (e) => e.waitUntil((async () => {
+  const c = await caches.open(VERSI);
+  try { await Promise.all(['./', 'config.js', ...Object.keys(SEGEL)].map((u) => ambil(c, u))); } catch (x) { await caches.delete(VERSI); throw x; }
+  await Promise.all(BESAR.map((u) => ambil(c, u).catch(() => {}))); await self.skipWaiting();
+})()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== VERSI) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);

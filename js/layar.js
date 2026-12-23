@@ -1,5 +1,5 @@
 // Semua layar selain form setoran.
-import { esc, ikon, isian, tgl, lalu, angka, inisial, hariIni, geser, selisih } from './util.js';
+import { VERSI, esc, ikon, isian, tgl, lalu, angka, inisial, hariIni, geser, selisih } from './util.js';
 import { S, setoranSantri, santriId, santriAktif, namaMusyrif } from './store.js';
 import { progres, urutBaru, aspek, pekanan, ASPEK } from './progres.js';
 import { bacaan, bacaanH } from './quran.js';
@@ -149,5 +149,5 @@ export function layarAkun() {
   ${pengurus() ? `<section class="kartu"><h2>Kiriman ke server</h2><p>${q.length ? `${q.length} setoran belum terkirim. Datanya aman di HP ini.` : `Semua setoran sudah masuk server.${S.terakhir ? ` Dicek jam ${jam(S.terakhir)}.` : ''}`}</p>${q.filter((x) => x.gagal).map((x) => `<div class="setoran"><span><b>${esc((santriId(x.santri) || {}).nama || x.namaSantri || x.santri)}</b><small>${bacaanH(x)} · ${tgl(x.tgl)}</small><small class="salah">${esc(x.gagal)}</small></span><button class="kedua" data-a="buang-antre" data-v="${esc(x.id)}">Buang</button></div>`).join('')}<button class="kedua penuh" data-a="sinkron" ${S.sibuk ? 'disabled' : ''}>${ikon('ulang')}${S.sibuk ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button></section>` : ''}
   ${DEMO ? `<section class="kartu demo"><h2>Coba mode offline</h2><label class="saklar"><input type="checkbox" data-i="luring" ${simulasi.luring ? 'checked' : ''}><span>Pura-pura internet mati</span></label><p class="kecil">Nyalain, catat setoran, lalu matiin lagi. Setorannya terkirim sendiri.</p></section>` : ''}
   <section class="kartu"><h2>Tampilan</h2><div class="seg">${[['auto', 'Ikut HP'], ['light', 'Terang'], ['dark', 'Gelap']].map(([v, t]) => `<button data-a="mode" data-v="${v}" aria-pressed="${U.mode === v}">${t}</button>`).join('')}</div>${U.pwa ? `<button class="kedua penuh" data-a="pasang">Pasang di layar utama</button>` : ''}</section>
-  <button class="kedua penuh bahaya" data-a="keluar">Keluar</button><p class="kecil tengah">Teks Al-Qur'an: The Noble Qur'an Encyclopedia lewat quran-json (CC BY-SA 4.0). Pembagian halaman: quran-meta (MIT).</p></main>`;
+  <button class="kedua penuh bahaya" data-a="keluar">Keluar</button><p class="kecil tengah">Teks Al-Qur'an: The Noble Qur'an Encyclopedia lewat quran-json (CC BY-SA 4.0). Pembagian halaman: quran-meta (MIT).</p><p class="kecil tengah">Versi ${VERSI}</p></main>`;
 }

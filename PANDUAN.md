@@ -39,7 +39,7 @@ Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi b
 
 - **Jangan bagikan Sheet-nya sembarangan.** Isinya PIN dan nomor WA orang tua. Cukup admin yang punya akses.
 - **Code.gs diubah?** Deploy ulang lewat **Kelola deployment → Edit → Versi baru**. Jangan bikin deployment baru, nanti URL-nya ganti.
-- **File tampilan diubah?** Naikkan `VERSI` di `sw.js`, misalnya `setoran-v2`. Kalau tidak, HP lama masih pakai tampilan lama.
+- **File tampilan diubah?** Naikkan `VERSI` di `js/util.js`, lalu jalankan `node tools/segel.mjs`. HP yang sudah pasang akan ganti versi sendiri. Versi yang lagi dipakai kelihatan di menu **Akun**, paling bawah.
 - **Judul kolom di Sheet jangan diganti.** Urutannya boleh digeser.
 - **Tashih teks mushaf** oleh ustadz sebelum dipakai rutin.
 
