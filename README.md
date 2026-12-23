@@ -1,0 +1,26 @@
+# Mutabaah Tahsin Tahfizh SMPIT BISA Depok
+
+Aplikasi catatan setoran untuk musyrif, admin, orang tua, dan santri. PWA statis tanpa proses build, backend Google Apps Script + Google Sheets. Cara pasang ada di `PANDUAN.md`.
+
+```
+index.html, style.css     tampilan
+config.js                 URL Apps Script (kosong = mode demo)
+sw.js                     simpanan offline
+js/app.js                 rute dan aksi tombol
+js/layar.js, js/form.js   layar-layar, form setoran, pemilih ayat
+js/store.js               data di HP, antrean offline, sinkron
+js/progres.js             hitungan hafalan, target, saran setoran berikutnya
+js/wa.js, js/grafik.js    laporan WhatsApp, grafik
+img/                      foto mushaf untuk halaman depan dan kepala layar
+data/                     teks ayat dan peta 604 halaman
+backend/Code.gs           server: login, hak akses, simpan
+tools/                    tes backend dan pembuat mode demo
+```
+
+- Tes backend: `node tools/test-backend.mjs`
+- Setelah mengubah `Code.gs`: `node tools/build-demo.mjs` supaya mode demo ikut baru.
+- Coba di laptop: `python3 -m http.server 8000`, buka `http://localhost:8000`.
+
+**Aturan hitungan hafalan:** juz awal + setoran Hafalan baru (Ziyadah) yang hasilnya Lanjut. Ayat yang disetor dua kali dihitung sekali. Target dihitung rata per hari dari tanggal mulai sampai selesai.
+
+**Sumber:** teks Al-Qur'an dari The Noble Qur'an Encyclopedia lewat [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0), kode tanwin disesuaikan ke Unicode baku. Pembagian halaman dan juz dari [quran-meta](https://www.npmjs.com/package/quran-meta) (MIT). Font Amiri Quran dan Poppins (OFL). Foto sampul: suasananya dari foto referensi, isi dua halamannya diganti teks asli halaman 598 dan 599 dari data aplikasi.

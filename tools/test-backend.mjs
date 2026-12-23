@@ -1,0 +1,56 @@
+// Tes backend: menjalankan Code.gs asli di atas tiruan Google Sheet.  node tools/test-backend.mjs
+import fs from 'fs'; import vm from 'vm'; import assert from 'assert'; import crypto from 'crypto';
+const dir = new URL('..', import.meta.url).pathname;
+const ctx = vm.createContext({ console, TextEncoder, TextDecoder, crypto: globalThis.crypto, btoa, atob, Intl, Uint8Array });
+vm.runInContext(fs.readFileSync(dir + 'tools/gas-shim.js', 'utf8'), ctx);
+vm.runInContext('var GAS=buatGAS(); var {SpreadsheetApp,PropertiesService,CacheService,LockService,ContentService,Utilities}=GAS;', ctx);
+vm.runInContext(fs.readFileSync(dir + 'backend/Code.gs', 'utf8'), ctx);
+const api = (fn, ...args) => JSON.parse(vm.runInContext('doPost', ctx)({ postData: { contents: JSON.stringify({ fn, args }) } }).getContent());
+const ok = (fn, ...a) => { const r = api(fn, ...a); assert(r.ok, fn + ': ' + r.pesan); return r; };
+const gagal = (kode, fn, ...a) => { const r = api(fn, ...a); assert(!r.ok, fn + ' seharusnya ditolak'); assert.equal(r.kode, kode, r.pesan); return r; };
+const db = vm.runInContext('GAS.db', ctx); let n = 0; const T = (nama, f) => { f(); n++; console.log('  ok  ' + nama); };
+const hari = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(Date.now() + d * 864e5));
+const S = o => ({ id: crypto.randomUUID(), tgl: hari(0), santri: '1001', keg: 'Ziyadah', materi: 'quran', dari: 5242, sampai: 5252, nilai: ['A', 'B', 'B', 'A', 'C'], hasil: 'Lanjut', catatan: '', ...o });
+
+let A, M1, M2, O, X;
+T('HMAC sama dengan implementasi standar', () => { const k = 'kunci', v = 'pesan'; const a = vm.runInContext('Utilities', ctx).computeHmacSha256Signature(v, k).map(x => x & 255); assert.deepEqual([...a], [...crypto.createHmac('sha256', k).update(v).digest()]); });
+T('sebelum setup: ditolak rapi', () => gagal('SETUP', 'login', 'A01', '123456'));
+T('cek /exec sebelum setup', () => assert.equal(JSON.parse(vm.runInContext('doGet()', ctx).getContent()).siap, false));
+T('setup bikin 4 tab + admin, aman diulang', () => { vm.runInContext("GAS.SpreadsheetApp.getActiveSpreadsheet().insertSheet('Sheet1')", ctx); vm.runInContext('setup();setup()', ctx); assert.deepEqual(Object.keys(db.tab).sort(), ['Musyrif', 'Pengaturan', 'Santri', 'Setoran']); assert.equal(db.tab.Musyrif.v.length, 2); });
+T('tab Setoran cukup lebar buat 29 kolom, lembar kosong bawaan dibuang', () => { assert.equal(db.tab.Setoran.lebar, 29); assert(!db.tab.Sheet1); const g = JSON.parse(vm.runInContext('doGet()', ctx).getContent()); assert.equal(g.siap, true); assert.equal(g.versi, 1); });
+T('jumlah ayat total 6236', () => assert.equal(vm.runInContext('SURAT.length+":"+SURAT.reduce((a,s)=>a+s[1],0)', ctx), '114:6236'));
+T('admin login', () => { A = ok('login', 'a01', db.tab.Musyrif.v[1][4]).token; });
+T('tambah musyrif & santri', () => {
+  assert.equal(ok('simpanMusyrif', A, { nama: 'Ustadz Satu', wa: '0812-3456-7890' }, true).id, 'M01'); assert.equal(ok('simpanMusyrif', A, { nama: 'Ustadz Dua' }, true).id, 'M02');
+  ok('simpanSantri', A, { id: '1001', nama: 'Santri Satu', kelas: '7A', musyrif: 'M01', wa: '081200000001', juzAwal: [30] }, true);
+  ok('simpanSantri', A, { id: '1002', nama: 'Santri Adik', kelas: '7A', musyrif: 'M02', wa: '+62 812-0000-0001' }, true);
+  ok('simpanSantri', A, { id: '1003', nama: 'Santri Tiga', kelas: '8A', musyrif: 'M02' }, true);
+  gagal('INPUT', 'simpanSantri', A, { id: '1001', nama: 'Kembar' }, true); gagal('INPUT', 'simpanSantri', A, { id: 'M01', nama: 'Bentrok' }, true); });
+T('login musyrif, ortu, santri dari form yang sama', () => {
+  M1 = ok('login', 'm01', ok('akses', A, 'musyrif', 'M01').pin).token; M2 = ok('login', 'M02', ok('akses', A, 'musyrif', 'M02').pin).token;
+  const p = ok('akses', A, 'santri', '1001'); assert.notEqual(p.pinSantri, p.pinOrtu);
+  const o = ok('login', '1001', p.pinOrtu); assert.equal(o.saya.peran, 'ortu'); O = o.token; const x = ok('login', '1001', p.pinSantri); assert.equal(x.saya.peran, 'santri'); X = x.token; });
+T('hak akses data: musyrif cuma halaqohnya, ortu + adik, santri diri sendiri', () => {
+  const ids = t => ok('sync', t).santri.map(s => s.id).join(); assert.equal(ids(A), '1001,1002,1003'); assert.equal(ids(M1), '1001'); assert.equal(ids(M2), '1002,1003'); assert.equal(ids(O), '1001,1002'); assert.equal(ids(X), '1001'); });
+T('nomor WA & PIN tidak bocor ke santri/ortu', () => { for (const t of [O, X]) { const j = JSON.stringify(ok('sync', t)); assert(!/6281|PIN|"wa"/i.test(j)); } assert(!/PIN/i.test(JSON.stringify(ok('sync', M1)))); });
+T('fungsi admin ditolak buat peran lain', () => { for (const t of [M1, O, X]) { gagal('AKSES', 'akses', t, 'santri', '1001'); gagal('AKSES', 'simpanSantri', t, { id: '1001', nama: 'x' }); gagal('AKSES', 'simpanMusyrif', t, { nama: 'x' }, true); gagal('AKSES', 'resetPin', t, 'santri', '1001'); } for (const t of [O, X]) { gagal('AKSES', 'simpanSetoran', t, [S()]); gagal('AKSES', 'simpanTarget', t, '1001', {}); } });
+let s1 = S();
+T('simpan setoran, kirim ulang TIDAK dobel', () => { ok('simpanSetoran', M1, [s1]); ok('simpanSetoran', M1, [s1]); ok('simpanSetoran', M1, [s1, s1]); assert.equal(db.tab.Setoran.v.length, 2); const r = ok('sync', X).setoran; assert.equal(r.length, 1); assert.equal(r[0].dari, 5242); assert.deepEqual(r[0].nilai, ['A', 'B', 'B', 'A', 'C']); });
+T('ID kembar di satu kiriman baru tetap 1 baris', () => { const z = S({ santri: '1003' }); ok('simpanSetoran', M2, [z, { ...z, catatan: 'versi akhir' }]); const r = ok('sync', M2).setoran.filter(x => x.id === z.id); assert.equal(r.length, 1); assert.equal(r[0].catatan, 'versi akhir'); ok('simpanSetoran', M2, [{ id: z.id, hapus: true }]); });
+T('kolom Sheet kebaca manusia', () => { const v = db.tab.Setoran.v, o = Object.fromEntries(v[0].map((h, i) => [h, v[1][i]])); assert.equal(o.SURAT_DARI + ' ' + o.AYAT_DARI + '-' + o.AYAT_SAMPAI, 'Al-Mulk 1-11'); assert.equal(o.NAMA_MUSYRIF, 'Ustadz Satu'); assert.equal(o.TANGGAL, hari(0)); });
+T('musyrif lain tidak bisa simpan/ubah/hapus', () => { assert.equal(ok('simpanSetoran', M2, [S()]).hasil[0].ok, false); assert.equal(ok('simpanSetoran', M2, [{ ...s1, hasil: 'Ulangi' }]).hasil[0].ok, false); assert.equal(ok('simpanSetoran', M2, [{ id: s1.id, hapus: true }]).hasil[0].ok, false); });
+T('ganti santri lewat edit ID lama tidak tembus', () => { ok('simpanSetoran', M1, [{ ...s1, santri: '1003', catatan: 'edit' }]); assert.equal(ok('sync', A).setoran.find(r => r.id === s1.id).santri, '1001'); });
+T('input ngaco ditolak, yang benar tetap masuk', () => {
+  const b = [S({ tgl: hari(1) }), S({ tgl: '2026-02-31' }), S({ sampai: 5241 }), S({ sampai: 6237 }), S({ nilai: ['E'] }), S({ nilai: [] }), S({ hasil: '' }), S({ keg: 'X' }), S({ dari: 1.5 }), S({ id: 'x' }), S({ materi: 'iqro', jilid: 7, dari: 1, sampai: 2 }), S({ materi: 'iqro', jilid: 3, dari: 4, sampai: 6, keg: 'Tahsin', catatan: '=IMPORTXML("http://x")' })];
+  const h = ok('simpanSetoran', M1, b).hasil; assert.deepEqual(h.map(x => x.ok), [...Array(11).fill(false), true]);
+  const r = ok('sync', M1).setoran.find(x => x.materi === 'iqro'); assert.equal(r.catatan, '=IMPORTXML("http://x")'); assert.equal([r.jilid, r.dari, r.sampai].join(), '3,4,6'); });
+T('sync cuma kirim yang berubah + santri baru dikirim penuh', () => { const a = ok('sync', M1); assert.equal(ok('sync', M1, Date.now() + 5e3, ['1001']).setoran.length, 0); assert.equal(ok('sync', M1, Date.now() + 5e3, []).setoran.length, a.setoran.length); });
+T('hapus kebawa di sync berikutnya', () => { const t = Date.now() - 1; ok('simpanSetoran', M1, [{ id: s1.id, hapus: true }]); assert.equal(ok('sync', M1, t, ['1001']).setoran.find(r => r.id === s1.id).hapus, true); assert(!ok('sync', M1).setoran.some(r => r.id === s1.id)); });
+T('target: tersimpan & divalidasi', () => { ok('simpanTarget', M1, '1001', { hal: 20, mulai: hari(-30), selesai: hari(90), juzAwal: [30, 29, 29, 40] }); const s = ok('sync', X).santri[0]; assert.equal(s.target.hal, 20); assert.deepEqual(s.juzAwal, [29, 30]); gagal('INPUT', 'simpanTarget', M1, '1001', { hal: 20, mulai: hari(5), selesai: hari(1) }); gagal('AKSES', 'simpanTarget', M1, '1003', { hal: 1 }); });
+T('reset PIN & nonaktif langsung ngeluarin sesi lama', () => { ok('resetPin', A, 'santri', '1001'); gagal('AUTH', 'sync', X); gagal('AUTH', 'sync', O); ok('simpanMusyrif', A, { id: 'M02', nama: 'Ustadz Dua', aktif: false }); gagal('AUTH', 'sync', M2); });
+T('token palsu ditolak', () => { gagal('AUTH', 'sync', 'abc'); gagal('AUTH', 'sync', A.slice(0, -2) + 'zz'); const [p, g] = M1.split('.'); const q = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(p, 'base64url')), p: 'admin', i: 'A01' })).toString('base64url'); gagal('AUTH', 'sync', q + '.' + g); });
+T('admin tidak bisa ngunci diri sendiri', () => gagal('INPUT', 'simpanMusyrif', A, { id: 'A01', nama: 'Admin', peran: 'musyrif' }));
+T('5x salah PIN dikunci', () => { for (let i = 0; i < 5; i++) gagal('LOGIN', 'login', '1003', '000000'); gagal('KUNCI', 'login', '1003', ok('akses', A, 'santri', '1003').pinSantri); });
+T('fungsi internal tidak bisa dipanggil dari luar', () => { gagal('FN', 'setup'); gagal('FN', 'rahasia_'); gagal('FN', 'constructor'); });
+T('daftar santri tempel manual (NIS angka, tanpa PIN) tetap jalan', () => { const v = db.tab.Santri.v; v.push([99990000017, 'Tempel Manual', '7B', 'P', 'Tahsin', 'M01', 81234567890, '', '', '', '', '', '', '']); vm.runInContext('CACHE_TAB={};lengkapiPin()', ctx); assert(ok('sync', M1).santri.some(s => s.id === '99990000017')); ok('login', '99990000017', ok('akses', A, 'santri', '99990000017').pinOrtu); });
+console.log(`\n${n} tes lolos`);

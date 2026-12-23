@@ -1,0 +1,52 @@
+# Panduan pasang Mutabaah Tahsin Tahfizh
+
+Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
+
+## 1. Siapkan Google Sheet
+
+1. Buat Google Sheet baru, kasih nama **Mutabaah Tahsin Tahfizh SMPIT BISA**.
+2. Buka **Ekstensi → Apps Script**. Hapus isi editornya, tempel seluruh isi `backend/Code.gs`, lalu simpan.
+3. Di atas editor, pilih fungsi **setup**, klik **Jalankan**, lalu izinkan aksesnya.
+4. Balik ke Sheet. Sekarang ada tab Musyrif, Santri, Setoran, dan Pengaturan. Di tab **Musyrif** ada akun `A01`, catat PIN-nya.
+
+## 2. Terbitkan backend
+
+1. Di Apps Script: **Deploy → Deployment baru → Aplikasi web**.
+2. Jalankan sebagai: **Saya**. Yang memiliki akses: **Siapa saja**. Klik **Deploy**.
+3. Salin URL yang ujungnya `/exec`. Buka di browser, harus muncul `"siap":true`.
+4. Buka `config.js`, tempel URL itu di antara tanda kutip. Mode demo otomatis mati.
+
+"Siapa saja" di sini artinya alamatnya bisa dipanggil dari aplikasi. Datanya tetap dikunci pakai kode dan PIN.
+
+## 3. Terbitkan aplikasi di Vercel
+
+1. Upload folder ini ke repo GitHub baru. Pakai repo **private**.
+2. Di Vercel: **Add New → Project**, pilih reponya. Framework: **Other**. Kolom build dikosongkan. Klik **Deploy**.
+3. Salin link Vercel-nya ke tab **Pengaturan**, baris `URL_APLIKASI`.
+
+## 4. Isi data
+
+1. Buka link Vercel, masuk pakai `A01` dan PIN tadi.
+2. Menu **Data → Musyrif & admin**: tambah musyrif.
+3. Menu **Data → Santri**: tambah santri, pilih musyrifnya, centang juz yang sudah hafal.
+4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
+
+Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu klik menu **Setoran → Buat PIN yang masih kosong**. Kolom KODE_MUSYRIF diisi kode, misalnya `M01`.
+
+## Yang wajib diingat
+
+- **Jangan bagikan Sheet-nya sembarangan.** Isinya PIN dan nomor WA orang tua. Cukup admin yang punya akses.
+- **Code.gs diubah?** Deploy ulang lewat **Kelola deployment → Edit → Versi baru**. Jangan bikin deployment baru, nanti URL-nya ganti.
+- **File tampilan diubah?** Naikkan `VERSI` di `sw.js`, misalnya `setoran-v2`. Kalau tidak, HP lama masih pakai tampilan lama.
+- **Judul kolom di Sheet jangan diganti.** Urutannya boleh digeser.
+- **Tashih teks mushaf** oleh ustadz sebelum dipakai rutin.
+
+## Kalau ada masalah
+
+| Gejala | Penyebab |
+|---|---|
+| "Server belum bisa dihubungi" | URL di `config.js` salah, atau akses deployment bukan "Siapa saja" |
+| "Server belum disiapkan" | Fungsi `setup` belum dijalankan |
+| "Sesi habis" | PIN baru diganti, akun dinonaktifkan, atau sudah 60 hari |
+| "Terlalu banyak salah PIN" | 5 kali salah, tunggu 10 menit |
+| Setoran "ditolak server" | Biasanya santrinya sudah pindah halaqoh. Cek di menu Akun |

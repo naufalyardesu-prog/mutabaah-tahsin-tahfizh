@@ -1,0 +1,141 @@
+// Data di HP: hasil sinkron terakhir + antrean setoran yang belum terkirim. Semua input ditulis ke HP dulu, baru ke server.
+import { panggil } from './api.js';
+
+/* ---------- simpanan di browser (IndexedDB, atau memori kalau diblokir) ---------- */
+const mem = new Map(); let dbp;
+const buka = () => (dbp = dbp || new Promise((ok) => {
+  try {
+    const r = indexedDB.open('setoran', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null);
+  } catch (e) { ok(null); }
+}));
+async function tx(mode, f) {
+  const db = await buka(); if (!db) return undefined;
+  return new Promise((ok, no) => { const t = db.transaction('kv', mode), q = f(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); });
+}
+export const kv = {
+  async get(k) { return (await buka()) ? tx('readonly', (s) => s.get(k)) : mem.get(k); },
+  async set(k, v) { mem.set(k, v); if (await buka()) await tx('readwrite', (s) => s.put(v, k)); },
+  async del(k) { mem.delete(k); if (await buka()) await tx('readwrite', (s) => s.delete(k)); },
+  async keys() { return (await buka()) ? tx('readonly', (s) => s.getAllKeys()) : [...mem.keys()]; }
+};
+
+/* ---------- keadaan aplikasi ---------- */
+export const S = { token: '', saya: null, sekolah: 'SMPIT BISA Depok', url: '', santri: [], musyrif: [], setoran: new Map(), antre: new Map(), waktu: 0, terakhir: 0, sibuk: false, luring: false, galat: '', habis: false, versi: 0 };
+let kabari = () => {};
+export const saatBerubah = (f) => { kabari = f; };
+const berubah = () => { S.versi++; kabari(); };
+const awalan = () => `q:${S.saya.id}:`;
+
+const simpanSesi = () => kv.set('sesi', { token: S.token, saya: S.saya, sekolah: S.sekolah, url: S.url, santri: S.santri, musyrif: S.musyrif, waktu: S.waktu, terakhir: S.terakhir, setoran: [...S.setoran.values()] });
+
+export async function mulai() {
+  const s = await kv.get('sesi').catch(() => null);
+  if (!s || !s.token) return;
+  Object.assign(S, s, { setoran: new Map(s.setoran.map((x) => [x.id, x])) });
+  await muatAntre();
+}
+async function muatAntre() {
+  S.antre = new Map();
+  for (const k of await kv.keys()) if (String(k).startsWith(awalan())) { const x = await kv.get(k); if (x) S.antre.set(x.id, x); }
+}
+export async function masuk(id, pin) {
+  const r = await panggil('login', id, pin);
+  const sama = S.saya && S.saya.id === r.saya.id && S.saya.peran === r.saya.peran;
+  if (!sama) Object.assign(S, { santri: [], musyrif: [], setoran: new Map(), waktu: 0, terakhir: 0 });
+  Object.assign(S, { token: r.token, saya: r.saya, habis: false, galat: '' });
+  await muatAntre(); await simpanSesi(); await sinkron();
+}
+/** Antrean sengaja tidak dihapus: kembali muncul waktu akun yang sama masuk lagi. */
+export async function keluar() {
+  await kv.del('sesi');
+  Object.assign(S, { token: '', saya: null, santri: [], musyrif: [], setoran: new Map(), antre: new Map(), waktu: 0, terakhir: 0, habis: false, galat: '' });
+}
+
+/* ---------- baca data ---------- */
+let memo = { v: -1 };
+function gabung() {
+  if (memo.v === S.versi) return memo;
+  const semua = new Map(S.setoran);
+  S.antre.forEach((x) => { if (x.hapus) semua.delete(x.id); else semua.set(x.id, { ...x, antre: true }); });
+  const per = new Map(); semua.forEach((x) => { if (!per.has(x.santri)) per.set(x.santri, []); per.get(x.santri).push(x); });
+  return (memo = { v: S.versi, semua, per });
+}
+export const setoranSantri = (id) => gabung().per.get(id) || [];
+export const satuSetoran = (id) => gabung().semua.get(id);
+export const semuaSetoran = () => [...gabung().semua.values()];
+export const santriId = (id) => S.santri.find((s) => s.id === id);
+export const santriAktif = () => S.santri.filter((s) => s.aktif);
+export const namaMusyrif = (id) => (S.musyrif.find((m) => m.id === id) || {}).nama || '-';
+
+/* ---------- tulis setoran ---------- */
+export async function catat(x) {
+  const isi = { ...x, namaMusyrif: x.namaMusyrif || namaMusyrif(x.musyrif), namaSantri: (santriId(x.santri) || x).nama || x.namaSantri, ubah: Date.now(), rev: Date.now() + Math.random() };
+  delete isi.antre; delete isi.gagal;
+  await kv.set(awalan() + isi.id, isi);                 // tersimpan di HP dulu
+  S.antre.set(isi.id, isi); berubah(); sinkron();
+}
+export async function buang(id) {
+  const x = satuSetoran(id); if (!x) return;
+  if (!S.setoran.has(id) && S.antre.get(id) && S.antre.get(id).gagal) { await kv.del(awalan() + id); S.antre.delete(id); berubah(); return; }
+  await catat({ ...x, hapus: true });
+}
+export async function cobaLagi() {
+  for (const x of S.antre.values()) if (x.gagal) { delete x.gagal; await kv.set(awalan() + x.id, x); }
+  return sinkron();
+}
+
+/* ---------- sinkron ---------- */
+let jalan = null, ulang = false;
+export function sinkron() {
+  if (!S.token || S.habis) return Promise.resolve();
+  if (jalan) { ulang = true; return jalan; }
+  jalan = (async () => {
+    S.sibuk = true; kabari();
+    const token = S.token;
+    try {
+      do { ulang = false; await kirim(token); if (S.token !== token) return; await tarik(token); } while (ulang && S.token === token);
+      S.luring = false; S.galat = '';
+    } catch (e) {
+      if (S.token !== token) return;
+      if (e.kode === 'OFFLINE') S.luring = true;
+      else if (e.kode === 'AUTH') S.habis = true;
+      else S.galat = e.kode ? e.message : 'Gagal menyimpan di HP.';
+    } finally { jalan = null; S.sibuk = false; if (S.token === token) berubah(); }
+  })();
+  return jalan;
+}
+async function kirim(token) {
+  for (;;) {
+    const paket = [...S.antre.values()].filter((x) => !x.gagal).slice(0, 25);
+    if (!paket.length) return;
+    const bersih = paket.map(({ id, tgl, santri, keg, materi, jilid, dari, sampai, nilai, hasil, catatan, hapus }) => ({ id, tgl, santri, keg, materi, jilid, dari, sampai, nilai, hasil, catatan, hapus }));
+    const r = await panggil('simpanSetoran', token, bersih);
+    if (S.token !== token) return;
+    for (const h of r.hasil) {
+      const kini = S.antre.get(h.id), tadi = paket.find((x) => x.id === h.id);
+      if (!kini || !tadi || kini.rev !== tadi.rev) continue;            // sudah diubah lagi selagi dikirim: biarkan di antrean
+      if (h.ok) {
+        const { rev, ...x } = kini; x.ubah = h.ubah;
+        if (x.hapus) S.setoran.delete(x.id); else S.setoran.set(x.id, x);
+        await kv.del(awalan() + h.id); S.antre.delete(h.id);
+      } else { kini.gagal = h.pesan; await kv.set(awalan() + h.id, kini); }
+    }
+    berubah();
+  }
+}
+async function tarik(token) {
+  const r = await panggil('sync', token, S.waktu, S.santri.map((s) => s.id));
+  if (S.token !== token) return;
+  Object.assign(S, { saya: r.saya, sekolah: r.sekolah, url: r.url, santri: r.santri, musyrif: r.musyrif, waktu: r.waktu, terakhir: Date.now() });
+  const boleh = new Set(r.santri.map((s) => s.id));
+  r.setoran.forEach((x) => { if (x.hapus) S.setoran.delete(x.id); else S.setoran.set(x.id, x); });
+  S.setoran.forEach((x, id) => { if (!boleh.has(x.santri)) S.setoran.delete(id); });
+  await simpanSesi();
+}
+/** Aksi pengurus yang butuh internet (kelola santri, musyrif, target, PIN). */
+export async function aksi(fn, ...args) {
+  try { const r = await panggil(fn, S.token, ...args); await sinkron(); return r; }
+  catch (e) { if (e.kode === 'AUTH') { S.habis = true; berubah(); } throw e; }
+}
