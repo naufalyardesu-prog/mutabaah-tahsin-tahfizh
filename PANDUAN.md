@@ -20,7 +20,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 
 ## 3. Terbitkan aplikasi di Vercel
 
-1. Upload folder ini ke repo GitHub baru. Pakai repo **private**.
+1. Upload folder ini ke repo GitHub baru. Pakai repo **public** kalau Vercel-nya paket gratis (Hobby) dan yang push bukan akun pemilik Vercel, karena paket itu menolak commit orang lain di repo private. Kode ini tidak berisi data santri.
 2. Di Vercel: **Add New → Project**, pilih reponya. Framework: **Other**. Kolom build dikosongkan. Klik **Deploy**.
 3. Salin link Vercel-nya ke tab **Pengaturan**, baris `URL_APLIKASI`.
 
