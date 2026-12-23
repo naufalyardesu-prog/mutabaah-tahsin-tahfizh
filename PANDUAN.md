@@ -31,7 +31,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 3. Menu **Data → Santri**: tambah santri, pilih musyrifnya, centang juz yang sudah hafal.
 4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
 
-Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu klik menu **Setoran → Buat PIN yang masih kosong**. Kolom KODE_MUSYRIF diisi kode, misalnya `M01`.
+Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi buka **Data → Santri → Buat PIN yang belum ada**. Kolom KODE_MUSYRIF diisi kode, misalnya `M01`.
 
 ## Yang wajib diingat
 

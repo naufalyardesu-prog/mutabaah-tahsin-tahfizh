@@ -139,3 +139,22 @@ export async function aksi(fn, ...args) {
   try { const r = await panggil(fn, S.token, ...args); await sinkron(); return r; }
   catch (e) { if (e.kode === 'AUTH') { S.habis = true; berubah(); } throw e; }
 }
+
+/**
+ * Buat PIN untuk santri yang belum punya. PIN dibuat di server dan tidak ditampilkan di sini.
+ * Server versi 1 belum punya fungsi sekali jalan, jadi santrinya dicek satu per satu.
+ */
+export async function buatPinKosong(lapor) {
+  try { const r = await panggil('buatPin', S.token); await sinkron(); return r.dibuat; }
+  catch (e) { if (e.kode !== 'FN') throw e; }
+  const antre = santriAktif().map((s) => s.id), total = antre.length; let beres = 0, dibuat = 0;
+  const kerja = async () => {
+    while (antre.length) {
+      const id = antre.shift(), p = await panggil('akses', S.token, 'santri', id);
+      if (!p.pinSantri || !p.pinOrtu) { await panggil('resetPin', S.token, 'santri', id); dibuat++; }
+      lapor(++beres, total);
+    }
+  };
+  await Promise.all([kerja(), kerja(), kerja()]);
+  return dibuat;
+}

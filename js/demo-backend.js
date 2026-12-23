@@ -143,7 +143,7 @@ const { SpreadsheetApp, PropertiesService, CacheService, LockService, ContentSer
  *   santri  : hanya dirinya sendiri
  */
 
-const VERSI = 1;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
+const VERSI = 2;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
 const TZ = 'Asia/Jakarta';
 const TOKEN_HARI = 60;          // lama login bertahan
 const MAKS_GAGAL = 5;           // salah PIN berturut-turut sebelum dikunci
@@ -220,7 +220,7 @@ function lengkapiPin() {
 /* ===================== PINTU MASUK API ===================== */
 
 const API = { login: login, sync: sync, simpanSetoran: simpanSetoran, simpanTarget: simpanTarget,
-  simpanSantri: simpanSantri, simpanMusyrif: simpanMusyrif, akses: akses, resetPin: resetPin };
+  simpanSantri: simpanSantri, simpanMusyrif: simpanMusyrif, akses: akses, resetPin: resetPin, buatPin: buatPin };
 
 /** Buka alamat /exec di browser buat cek: versi yang aktif dan apakah setup sudah dijalankan. */
 function doGet() { return json_({ ok: true, app: 'mutabaah-tahsin-tahfizh', versi: VERSI, siap: !!PropertiesService.getScriptProperties().getProperty('RAHASIA'), waktu: stempel_() }); }
@@ -513,6 +513,16 @@ function simpanMusyrif(token, d, baru) {
 function akses(token, jenis, id) {
   const u = pengguna_(token); wajib_(u, ['admin']);
   return akses_(jenis, id);
+}
+
+/** Buat PIN untuk semua akun yang belum punya. PIN yang sudah ada tidak berubah. */
+function buatPin(token) {
+  const u = pengguna_(token); wajib_(u, ['admin']);
+  return kunci_(function () {
+    const n = baca_('Santri').filter(function (s) { return s.NIS && (!s.PIN_SANTRI || !s.PIN_ORTU); }).length;
+    lengkapiPin();
+    return { dibuat: n };
+  });
 }
 
 function resetPin(token, jenis, id) {

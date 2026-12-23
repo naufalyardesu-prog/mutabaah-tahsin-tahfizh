@@ -1,5 +1,5 @@
 import { $, esc, ikon, hariIni, geser, tgl } from './util.js';
-import { S, kv, mulai, masuk, keluar, sinkron, saatBerubah, santriId, santriAktif, setoranSantri, satuSetoran, buang, cobaLagi, aksi } from './store.js';
+import { S, kv, mulai, masuk, keluar, sinkron, saatBerubah, santriId, santriAktif, setoranSantri, satuSetoran, buang, cobaLagi, aksi, buatPinKosong } from './store.js';
 import { DEMO, simulasi } from './api.js';
 import { muatMeta, muatAyat, bacaan, Q } from './quran.js';
 import { progres, ASPEK } from './progres.js';
@@ -93,6 +93,14 @@ const A = {
   target(d) {
     const s = santriId(d.v), t = s.target;
     dialog(`<h2>Target ${esc(s.nama)}</h2><form data-f="target"><input type="hidden" name="id" value="${esc(s.id)}"><label for="t-hal">Hafalan baru yang ditargetkan (halaman)</label><input id="t-hal" name="hal" type="number" inputmode="numeric" min="0" max="604" value="${t.hal || ''}" placeholder="Misal 20 (1 juz)"><div class="dua"><div><label for="t-mulai">Mulai</label><input id="t-mulai" name="mulai" type="date" value="${t.mulai || hariIni()}"></div><div><label for="t-selesai">Selesai</label><input id="t-selesai" name="selesai" type="date" value="${t.selesai || geser(hariIni(), 180)}"></div></div>${L.gridJuz(s.juzAwal)}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`);
+  },
+  async 'buat-pin'() {
+    dialog('<h2>Membuat PIN…</h2><p id="jalan-pin">Jangan tutup aplikasi dulu.</p>');
+    const tutup = '<button class="utama" data-a="tutup-dialog">Oke</button>';
+    try {
+      const n = await buatPinKosong((a, b) => { const el = $('#jalan-pin'); if (el) el.textContent = `${a} dari ${b} santri. Jangan tutup aplikasi dulu.`; });
+      dialog(`<div class="sukses">${ikon('cek')}</div><h2>${n ? `PIN ${n} santri sudah dibuat` : 'Semua santri sudah punya PIN'}</h2><p>Tiap santri punya dua PIN: satu buat orang tua, satu buat santri. Lihat atau kirim lewat WA dari halaman santrinya.</p>${tutup}`);
+    } catch (e) { dialog(`<h2>Belum selesai</h2><p class="salah">${esc(e.kode ? e.message : 'Ada yang error.')}</p><p>Yang sudah dibuat tetap aman. Pencet tombolnya lagi buat lanjut.</p>${tutup}`); if (!e.kode) console.error(e); }
   },
   async 'lihat-pin'() { const k = $('#akses'); await tampilPin(k, 'akses'); },
   async 'reset-pin'() { const k = $('#akses'); if (await tanya('Ganti PIN?', 'PIN lama langsung tidak berlaku, dan HP yang lagi masuk dengan akun ini harus masuk ulang.', 'Ganti PIN')) await tampilPin(k, 'resetPin'); },

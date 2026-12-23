@@ -1,6 +1,6 @@
 // Simpan seluruh aplikasi + mushaf di HP, jadi bisa dibuka dan dipakai mencatat tanpa internet.
 // Naikkan angka VERSI tiap ada perubahan file.
-const VERSI = 'setoran-v8';
+const VERSI = 'setoran-v9';
 const INTI = ['./', 'style.css', 'config.js', 'manifest.json', 'js/app.js', 'js/api.js', 'js/form.js', 'js/grafik.js', 'js/layar.js', 'js/progres.js', 'js/quran.js', 'js/store.js', 'js/util.js', 'js/wa.js',
   'data/meta.json', 'fonts/poppins-400.woff2', 'fonts/poppins-500.woff2', 'fonts/poppins-600.woff2', 'fonts/poppins-700.woff2', 'fonts/amiri-quran.woff2', 'icons/icon-192.png', 'img/mushaf.webp'];
 const BESAR = ['data/ayat.json'];
