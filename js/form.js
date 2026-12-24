@@ -34,7 +34,7 @@ export async function bukaForm(nis, idEdit, keg, tglInput) {
     }
   }
   if (F && !F.edit && tglInput) F.tgl = tglInput;
-  if (F && F.materi === 'quran') T.hal = halKe(F.dari);
+  if (F && F.materi === 'quran') T.hal = F.dari ? halKe(F.dari) : F.hal || 1;   // penandanya lagi dihapus: buka halaman terakhir yang dilihat
 }
 function isiSaran() {
   const s = santriId(F.santri), n = jumlahJuz(F.keg); delete F.juz;
@@ -72,12 +72,12 @@ export function gambarPanel() {
   el.innerHTML = buka ? panelNilai(q) : panelBaca();
   el.scrollTop = y;
 }
-const lengkap = () => (jumlahJuz(F.keg) ? (F.juz || []).length === jumlahJuz(F.keg) : !!F.sampai);
+const lengkap = () => (jumlahJuz(F.keg) ? (F.juz || []).length === jumlahJuz(F.keg) : !!(F.dari && F.sampai));
 function panelBaca() {
   const n = jumlahJuz(F.keg), nilai = lengkap() ? '<button type="button" class="utama" data-a="f-panel" data-v="1">Kasih nilai</button>' : '';
   if (n) return `${ringkasAkhir()}<div class="slot tasmi"><button type="button" class="${lengkap() ? '' : 'belum'}" data-a="f-juz"><b>${lengkap() ? teksJuz(F.juz) : `Pilih ${n} juz yang disetor`}</b><span class="kecil">${KEG[F.keg]}, sekali duduk</span></button>${lengkap() ? '<button type="button" class="kedua" data-a="f-juz">Ganti juz</button>' : ''}</div>${nilai || '<button type="button" class="utama" data-a="f-juz">Pilih juz</button>'}`;
   const slot = (k, t, id, kosong) => `<button type="button" class="${k}${id ? '' : ' belum'}" data-a="m-ke" data-v="${id || ''}"><small>${t}</small><b>${id ? esc(rentang(id, id)) : kosong}</b></button>`;
-  return `${ringkasAkhir()}<div class="slot">${slot('a', 'Ayat awal', F.dari, 'Ketuk di mushaf')}${slot('z', 'Ayat akhir', F.sampai, 'Ketuk di mushaf')}</div>${nilai || `<div class="cip kecil-cip"><button type="button" data-a="m-cepat" data-v="hal">Akhir halaman</button><button type="button" data-a="m-cepat" data-v="surat">Akhir surat</button>${F.keg === 'Murojaah' ? '<button type="button" data-a="m-cepat" data-v="juz">Akhir juz</button>' : ''}<button type="button" data-a="f-manual">Isi manual</button></div>`}`;
+  return `${ringkasAkhir()}<div class="slot">${slot('a', 'Ayat awal', F.dari, 'Ketuk di mushaf')}${slot('z', 'Ayat akhir', F.sampai, F.dari ? 'Ketuk di mushaf' : 'Setelah ayat awal')}</div>${nilai || `<div class="cip kecil-cip">${F.dari ? '<button type="button" data-a="m-cepat" data-v="hal">Akhir halaman</button><button type="button" data-a="m-cepat" data-v="surat">Akhir surat</button>' : ''}${F.dari && F.keg === 'Murojaah' ? '<button type="button" data-a="m-cepat" data-v="juz">Akhir juz</button>' : ''}<button type="button" data-a="f-manual">Isi manual</button></div>`}`;
 }
 function panelNilai(q) {
   const rata = F.nilai.every((n) => n && n === F.nilai[0]) ? F.nilai[0] : '';
@@ -102,9 +102,9 @@ const setHalIqro = (k, n) => { F[k] = Math.min(60, Math.max(1, Math.round(n) || 
 function pasang() {
   const el = $('#m-isi'); if (!el || !F) return;
   T.pilih = 0; const awal = Math.min(604, Math.max(1, T.hal)), tuju = F.sampai && T.panel ? F.sampai : F.dari;
-  let pertama = !F.juz;
+  let pertama = !F.juz && !!tuju;
   M = pasangMushaf(el, awal, {
-    hal(h) { T.hal = h; const a = Q.hal[h - 1], x = $('#m-sub'); if (x) x.textContent = `${Q.surat[suratKe(a)][0]}, halaman ${h}, juz ${juzKe(a)}`; },
+    hal(h) { T.hal = h; if (F && !F.dari) { F.hal = h; simpanDraf(); } const a = Q.hal[h - 1], x = $('#m-sub'); if (x) x.textContent = `${Q.surat[suratKe(a)][0]}, halaman ${h}, juz ${juzKe(a)}`; },
     gerak() { if (performance.now() - T.buka > 300) tutupPop(); },             // sisa gerakan layar sesaat setelah diketuk jangan menutup pop up
     tanda(s) { tandai(s); if (pertama && M && +s.dataset.h === halKe(tuju)) { pertama = false; M.kelihatan(tuju); } }
   });
@@ -119,8 +119,9 @@ function bukaPop(id) {
   const el = $('#m-isi'), kena = [...el.querySelectorAll(`.ay[data-v="${id}"]`)]; if (!kena.length) return;
   T.pilih = id; T.buka = performance.now(); tandai(); const lama = $('.m-pop'); if (lama) lama.remove();
   const p = document.createElement('div'); p.className = 'm-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', rentang(id, id));
-  p.innerHTML = `<b>${esc(rentang(id, id))}</b>${id === F.dari ? '' : `<button type="button" class="m-a" data-a="m-awal" data-v="${id}">Jadikan ayat awal</button>`}${id < F.dari || id === F.sampai ? '' : `<button type="button" class="m-z" data-a="m-akhir" data-v="${id}">Jadikan ayat akhir</button>`}`;
-  if (id === F.dari && id === F.sampai) p.innerHTML += '<span class="tengah kecil">Sudah jadi ayat awal dan akhir</span>';
+  p.innerHTML = `<b>${esc(rentang(id, id))}</b>${id === F.dari ? '' : `<button type="button" class="m-a" data-a="m-awal" data-v="${id}">Jadikan ayat awal</button>`}${!F.dari || id < F.dari || id === F.sampai ? '' : `<button type="button" class="m-z" data-a="m-akhir" data-v="${id}">Jadikan ayat akhir</button>`}`;
+  if (id === F.dari && id === F.sampai) p.innerHTML += '<span class="tengah">Sudah jadi ayat awal dan akhir</span>';
+  if (F.dari) p.innerHTML += '<button type="button" class="m-h" data-a="m-hapus">Hapus penanda</button>';
   el.append(p);
   const w = el.getBoundingClientRect(), kotak = kena.flatMap((x) => [...x.getClientRects()]).filter((r) => r.bottom > w.top && r.top < w.bottom), a = kotak[0] || kena[0].getBoundingClientRect(), z = kotak.at(-1) || a, t = p.offsetHeight;
   const atas = a.top - w.top - t - 10, bawah = z.bottom - w.top + 10, turun = atas < 4, r = turun ? z : a, tengah = r.left + r.width / 2 - w.left, x = Math.min(w.width - 216 - 8, Math.max(8, tengah - 108));
@@ -156,6 +157,7 @@ export const aksiForm = {
   'f-cepat'(d) { const t = $('#f-catatan'); F.catatan = ((F.catatan.trim() ? F.catatan.trim().replace(/[.,;]?$/, '. ') : '') + d.v).slice(0, 500); t.value = F.catatan; simpanDraf(); },
   'm-ayat'(d) { const i = +d.v; if (jumlahJuz(F.keg)) return; if (T.pilih === i) tutupPop(); else bukaPop(i); },
   'm-awal'(d) { F.dari = +d.v; if (F.sampai && F.sampai < F.dari) F.sampai = 0; if (!F.sampai) T.panel = false; simpanDraf(); tutupPop(); tandai(); gambarPanel(); },
+  'm-hapus'() { Object.assign(F, { dari: 0, sampai: 0, hal: T.hal }); T.panel = false; simpanDraf(); tutupPop(); tandai(); gambarPanel(); },
   'm-akhir'(d) { pilihAkhir(+d.v); simpanDraf(); tutupPop(); tandai(); gambarPanel(); M.kelihatan(F.sampai); },
   'm-ke'(d) { if (d.v) M.kelihatan(+d.v); },
   'm-hal'(d) { geserHal(+d.v); },
@@ -170,7 +172,7 @@ export const isianForm = {
 /* ---------- isi dialog ---------- */
 export function manualIsi() {
   const baris = (k, t, id) => `<div class="manual"><label for="x-${k}-s">${t}</label><select id="x-${k}-s" name="${k}S" data-i="f-surat" data-k="${k}">${Q.surat.map((x, i) => `<option value="${i}" ${i === suratKe(id) ? 'selected' : ''}>${i + 1}. ${esc(x[0])}</option>`).join('')}</select><input id="x-${k}-a" name="${k}A" type="number" inputmode="numeric" min="1" max="${Q.surat[suratKe(id)][2]}" required value="${k === 'sampai' && !F.sampai ? '' : ayatNo(id)}" placeholder="Ayat" aria-label="${t}, nomor ayat"></div>`;
-  return `<h2>Atur bacaan</h2><form data-f="bacaan">${baris('dari', 'Dari', F.dari)}${baris('sampai', 'Sampai', F.sampai || F.dari)}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Pakai</button></div></form>`;
+  return `<h2>Atur bacaan</h2><form data-f="bacaan">${baris('dari', 'Dari', F.dari || Q.hal[T.hal - 1])}${baris('sampai', 'Sampai', F.sampai || F.dari || Q.hal[T.hal - 1])}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Pakai</button></div></form>`;
 }
 /** Pakai isian manual. Mengembalikan pesan kalau urutannya salah. */
 export function pakaiManual(d) {
@@ -187,8 +189,8 @@ export function lompatIsi() {
 /** Simpan ke HP dulu. Mengembalikan data yang disimpan, atau teks alasan kalau belum lengkap. */
 export async function simpanForm(hasil) {
   if (!F.nilai[0]) return F.nilai.some(Boolean) ? 'Nilai kelancaran belum diisi.' : 'Kasih nilai dulu ya.';
-  if (F.materi === 'quran' && !lengkap()) return F.juz ? 'Pilih juznya dulu.' : 'Tentukan ayat akhirnya dulu.';
-  const { edit, asal, kapan, antre, gagal, rev, ...x } = F;
+  if (F.materi === 'quran' && !lengkap()) return F.juz ? 'Pilih juznya dulu.' : 'Tentukan ayat awal dan akhirnya dulu.';
+  const { edit, asal, hal, kapan, antre, gagal, rev, ...x } = F;
   x.hasil = hasil; if (x.materi === 'quran') delete x.jilid;
   await catat(x); hapusDraf(); return { ...x, edit };
 }
