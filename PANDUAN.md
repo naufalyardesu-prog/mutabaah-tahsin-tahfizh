@@ -37,7 +37,7 @@ Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi b
 
 ## Demo pengguna baru
 
-Tiap habis login, aplikasi bertanya apakah sudah pernah memakainya. Yang belum diajak demo singkat sesuai perannya, dan contohnya tidak masuk Sheet. Muncul lagi hanya setelah keluar akun lalu login lagi. Bisa diulang di menu **Akun → Lihat demo lagi**.
+Tiap habis login, aplikasi bertanya apakah sudah pernah memakainya. Yang belum dipandu langsung di layar aplikasinya: tombolnya disorot satu per satu sesuai perannya, pakai santri contoh. Selama demo tidak ada yang masuk Sheet. Muncul lagi hanya setelah keluar akun lalu login lagi. Bisa diulang di menu **Akun → Lihat demo lagi**.
 
 ## Input harian
 

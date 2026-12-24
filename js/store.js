@@ -22,13 +22,21 @@ export const kv = {
 };
 
 /* ---------- keadaan aplikasi ---------- */
-export const S = { token: '', saya: null, sekolah: 'SMPIT BISA Depok', url: '', santri: [], musyrif: [], setoran: new Map(), absen: new Map(), antre: new Map(), server: 0, waktu: 0, terakhir: 0, sibuk: false, luring: false, galat: '', habis: false, versi: 0 };
+export const S = { token: '', saya: null, sekolah: 'SMPIT BISA Depok', url: '', santri: [], musyrif: [], setoran: new Map(), absen: new Map(), antre: new Map(), server: 0, waktu: 0, terakhir: 0, sibuk: false, luring: false, galat: '', habis: false, latihan: false, versi: 0 };
 let kabari = () => {};
 export const saatBerubah = (f) => { kabari = f; };
 const berubah = () => { S.versi++; kabari(); };
 const awalan = () => `q:${S.saya.id}:`;
 
 const simpanSesi = () => kv.set('sesi', { token: S.token, saya: S.saya, sekolah: S.sekolah, url: S.url, santri: S.santri, musyrif: S.musyrif, server: S.server, waktu: S.waktu, terakhir: S.terakhir, setoran: [...S.setoran.values()], absen: [...S.absen.values()] });
+
+/* ---------- demo: isi S diganti data contoh di memori. Yang asli ditaruh dulu, tidak ada yang ditulis ke HP atau dikirim ---------- */
+let asli = null;
+export function masukLatihan(d) {
+  if (!asli) asli = { ...S };
+  Object.assign(S, { token: 'latihan', antre: new Map(), server: 3, sibuk: false, luring: false, galat: '', habis: false, latihan: true, versi: S.versi + 1 }, d);
+}
+export function keluarLatihan() { if (!asli) return; Object.assign(S, asli, { sibuk: !!jalan, latihan: false, versi: S.versi + 1 }); asli = null; sinkron(); }
 
 export async function mulai() {
   const s = await kv.get('sesi').catch(() => null);
@@ -74,6 +82,7 @@ export const namaMusyrif = (id) => (S.musyrif.find((m) => m.id === id) || {}).na
 export async function catat(x) {
   const isi = { ...x, namaMusyrif: x.namaMusyrif || namaMusyrif(x.musyrif), namaSantri: (santriId(x.santri) || x).nama || x.namaSantri, ubah: Date.now(), rev: Date.now() + Math.random() };
   delete isi.antre; delete isi.gagal;
+  if (S.latihan) { const m = isi.absen ? S.absen : S.setoran; if (isi.hapus) m.delete(isi.id); else m.set(isi.id, isi); berubah(); return; }
   await kv.set(awalan() + isi.id, isi);                 // tersimpan di HP dulu
   S.antre.set(isi.id, isi); berubah(); sinkron();
 }
@@ -93,7 +102,7 @@ export const tertahan = (x) => S.server < 3 && !!(x.absen || x.juz);
 const KOLOM = ['id', 'tgl', 'santri', 'hapus', 'catatan'], KOLOM_SETORAN = [...KOLOM, 'keg', 'materi', 'jilid', 'dari', 'sampai', 'juz', 'nilai', 'hasil'], KOLOM_ABSEN = [...KOLOM, 'hadir', 'alasan'];
 let jalan = null, ulang = false;
 export function sinkron() {
-  if (!S.token || S.habis) return Promise.resolve();
+  if (!S.token || S.habis || S.latihan) return Promise.resolve();
   if (jalan) { ulang = true; return jalan; }
   jalan = (async () => {
     S.sibuk = true; kabari();
@@ -143,6 +152,7 @@ async function tarik(token) {
 }
 /** Aksi pengurus yang butuh internet (kelola santri, musyrif, target, PIN). */
 export async function aksi(fn, ...args) {
+  if (S.latihan) throw Object.assign(new Error('Ini cuma contoh, jadi tidak disimpan.'), { kode: 'DEMO' });
   try { const r = await panggil(fn, S.token, ...args); await sinkron(); return r; }
   catch (e) { if (e.kode === 'AUTH') { S.habis = true; berubah(); } throw e; }
 }

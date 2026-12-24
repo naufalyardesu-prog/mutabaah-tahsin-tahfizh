@@ -129,6 +129,9 @@ function bukaPop(id) {
 }
 export function tutupPop() { const p = $('#m-isi .m-pop'); if (p) p.remove(); if (T.pilih) { T.pilih = 0; tandai(); } }
 export const pindahHal = (h) => { T.hal = Math.min(604, Math.max(1, h)); if (M) M.lompat(T.hal); };
+export const halKini = () => T.hal;
+/** Pasang atau kosongkan penanda ayat, dipakai demo. */
+export function aturPenanda(a, z) { if (!F) return; Object.assign(F, { dari: a, sampai: z, hal: T.hal }); T.panel = false; simpanDraf(); tutupPop(); tandai(); gambarPanel(); }
 export const geserHal = (n) => { if (M) M.lompat(M.hal + n, true); };
 function pilihAkhir(id) { F.sampai = id; T.panel = true; }
 /** Tasmi': simpan daftar juz dan buka mushaf di awal juz pertamanya. */
