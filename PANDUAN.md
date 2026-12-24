@@ -35,6 +35,10 @@ Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **Unduh lapor
 
 Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi buka **Data → Santri → Buat PIN yang belum ada**. Kolom KODE_MUSYRIF diisi kode, misalnya `M01`.
 
+## Demo pengguna baru
+
+Tiap habis login, aplikasi bertanya apakah sudah pernah memakainya. Yang belum diajak demo singkat sesuai perannya, dan contohnya tidak masuk Sheet. Muncul lagi hanya setelah keluar akun lalu login lagi. Bisa diulang di menu **Akun → Lihat demo lagi**.
+
 ## Input harian
 
 Pencet **+** di sebelah nama santri, lalu pilih:

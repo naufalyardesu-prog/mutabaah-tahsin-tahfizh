@@ -8,6 +8,7 @@ import { bisaSimpan, jumlahTersimpan, simpanHalaman, halamanJuz } from './mushaf
 import { gambarGrafik } from './grafik.js';
 import { bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
 import { RENTANG, rentangTgl, dataLaporan, siapkanPDF, buatPDF } from './pdf.js';
+import { mulaiDemo, batalDemo, lanjutkanDemo, lagiDemo, layarDemo, siapkanDemo, aksiDemo } from './tur.js';
 import * as L from './layar.js';
 import { KEG, pesanSetoran, pesanAbsen, pesanRekap, pesanHalaqoh, pesanAkses, pesanAksesGuru, linkWA, nomorSah } from './wa.js';
 const { U, NAV } = L;
@@ -30,7 +31,8 @@ const DIAM = ['setor', 'ubah', 'santri', 'musyrif'];             // layar berisi
 
 function gambar() {
   lepasMushaf();
-  if (!S.token || S.habis) { nav.hidden = true; if (!$('.masuk')) { layar.innerHTML = L.layarMasuk(); layar.className = ''; animasi(); pasangAnimasi(); rute = ''; scrollTo(0, 0); } status(); return; }
+  if (!S.token || S.habis) { nav.hidden = true; if (!$('.masuk:not(.sapa)')) { layar.innerHTML = L.layarMasuk(); layar.className = ''; animasi(); pasangAnimasi(); rute = ''; scrollTo(0, 0); } status(); return; }
+  if (lagiDemo()) { gambarDemo(); return; }
   const [n, id] = urai(), y = scrollY;
   if (!LAYAR[n] || !boleh[n].includes(S.saya.peran)) return;                // rute belum siap (misalnya baru masuk), nanti digambar pindah()
   layar.innerHTML = LAYAR[n](id); layar.className = 'l-' + n; pasangAnimasi();
@@ -39,6 +41,10 @@ function gambar() {
   if (n === 'setor' || n === 'ubah') siapkanForm();
   if (n === 'akun') isiMushafHP();
   gambarGrafik(layar); status(); scrollTo(0, y);
+}
+/** Demo menutupi seluruh layar dan cuma digambar waktu ganti langkah, jadi sinkron di belakang tidak mengulang latihannya. */
+function gambarDemo(paksa) {
+  if (!paksa && $('.tur, .sapa')) return; if (dlg.open) dlg.close(); nav.hidden = true; $('#status').hidden = true; layar.className = ''; layar.innerHTML = layarDemo(); if (!$('.tur')) { animasi(); pasangAnimasi(); } siapkanDemo(); scrollTo(0, 0); const h = $('h1', layar); if (h) h.focus({ preventScroll: true });
 }
 async function pindah() {
   if (!S.token || S.habis) return gambar();
@@ -55,7 +61,7 @@ document.addEventListener('click', (e) => { const a = e.target.closest('a[href^=
 function maju(h) { if ('#' + h === location.hash) return; dalam++; history.pushState({ d: dalam }, '', '#' + h); pindah(); }
 
 /* ---------- status, pesan singkat, dialog ---------- */
-function status() { const el = $('#status'), s = S.token && !S.habis ? L.statusSinkron() : null; el.hidden = !s; if (s) { el.className = s[0]; el.textContent = s[1]; } }
+function status() { const el = $('#status'), s = S.token && !S.habis && !lagiDemo() ? L.statusSinkron() : null; el.hidden = !s; if (s) { el.className = s[0]; el.textContent = s[1]; } }
 let jamPesan; const pesan = (t) => { const el = $('#pesan'); el.textContent = t; el.classList.add('tampil'); clearTimeout(jamPesan); jamPesan = setTimeout(() => el.classList.remove('tampil'), 3200); };
 const dialog = (h) => { dlg.innerHTML = `<div tabindex="-1" autofocus>${h}</div>`; if (!dlg.open) dlg.showModal(); };
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
@@ -114,6 +120,8 @@ function dialogPDF() {
 /* ---------- aksi tombol ---------- */
 const A = {
   mundur, 'tutup-dialog': () => dlg.close(),
+  tur(d) { if (!aksiDemo(d)) return; if (lagiDemo()) gambarDemo(true); else { layar.innerHTML = ''; animasi(); gambar(); scrollTo(0, 0); } },
+  'ulang-demo'() { mulaiDemo(0); gambarDemo(true); },
   jawab(d) { const j = jawab; jawab = null; dlg.close(); if (j) j(!!d.v); },
   async 'demo-masuk'(d) { await cobaMasuk(d.i1, d.p); },
   intip() { const p = $('#masuk-pin'), b = p.nextElementSibling, buka = p.type === 'password'; p.type = buka ? 'text' : 'password'; b.innerHTML = ikon(buka ? 'mata' : 'matatutup'); b.setAttribute('aria-label', buka ? 'Sembunyikan PIN' : 'Lihat PIN'); },
@@ -124,7 +132,7 @@ const A = {
   async 'buang-antre'(d) { if (await tanya('Buang setoran ini?', 'Setoran ini belum masuk server dan akan hilang dari HP.', 'Buang')) { await buang(d.v); pesan('Setoran dibuang.'); } },
   async keluar() {
     if (S.antre.size && !(await tanya('Masih ada setoran belum terkirim', `${S.antre.size} setoran tetap disimpan di HP ini, dan baru dikirim kalau akun ini masuk lagi di sini.`, 'Tetap keluar'))) return;
-    await keluar(); hapusTampilan(); history.replaceState(null, '', location.pathname); dalam = 0; gambar();
+    batalDemo(); await keluar(); hapusTampilan(); history.replaceState(null, '', location.pathname); dalam = 0; gambar();
   },
   async pasang() { const p = U.pwa; U.pwa = null; if (p) { p.prompt(); await p.userChoice.catch(() => {}); } gambar(); },
   wa(d) { const s = santriId(d.v), [n] = urai(); dialogWA(s, pesanRekap(s, n === 'laporan' ? U.periode : '7'), n === 'laporan' ? L.kunciKirim(s.id) : ''); },
@@ -232,7 +240,8 @@ const halAwal = (id) => { let h = Q.hal.findIndex((x) => x > id); return h < 0 ?
 
 async function cobaMasuk(id, pin) {
   const tb = $('.lembar-masuk .utama'), salah = $('.lembar-masuk .salah'); tb.disabled = true; tb.textContent = 'Sebentar…'; salah.hidden = true;
-  try { await masuk(id, pin); hapusTampilan(); layar.innerHTML = ''; await pindah(); setTimeout(() => siapkanHalaman().catch(() => {}), 5000); }
+  const sambung = S.habis && S.saya && S.saya.id.toUpperCase() === id.toUpperCase();   // sesi habis lalu masuk lagi, bukan login baru
+  try { await masuk(id, pin); if (!sambung) mulaiDemo(); hapusTampilan(); layar.innerHTML = ''; await pindah(); setTimeout(() => siapkanHalaman().catch(() => {}), 5000); }
   catch (e) { tb.disabled = false; tb.textContent = 'Masuk'; salah.textContent = e.kode ? e.message : 'Gagal masuk. Coba lagi.'; salah.hidden = false; $('#masuk-pin').focus(); if (!e.kode) console.error(e); }
 }
 document.addEventListener('submit', async (e) => {
@@ -270,7 +279,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); U.pwa = e; 
 
 /* ---------- versi baru: muat ulang sendiri, asal tidak lagi mengisi sesuatu ---------- */
 let adaBaru = false;
-const lagiSibuk = () => DIAM.includes(urai()[0]) || dlg.open || adaIsian() || document.activeElement?.id === 'cari';
+const lagiSibuk = () => lagiDemo() || DIAM.includes(urai()[0]) || dlg.open || adaIsian() || document.activeElement?.id === 'cari';
 const segarkan = () => { if (adaBaru && !lagiSibuk()) { adaBaru = false; location.reload(); return true; } return false; };
 function pasangPembaruan() {
   const sw = navigator.serviceWorker; let pernah = !!sw.controller;
@@ -286,6 +295,7 @@ function pasangPembaruan() {
     const [, m, t] = await Promise.all([muatMeta(), kv.get('mode').catch(() => ''), kv.get('terkirim').catch(() => null), mulai()]);
     U.mode = m || 'auto'; tema(); const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
   } catch (e) { console.error(e); layar.innerHTML = '<main><p class="kosong">Aplikasi gagal dimuat. Cek internet, lalu buka ulang.</p></main>'; return; }
+  if (S.token) await lanjutkanDemo();
   await pindah(); sinkron(); setTimeout(() => siapkanHalaman().catch(() => {}), 6000);
   if (!DEMO && 'serviceWorker' in navigator) pasangPembaruan();
 })();

@@ -18,10 +18,15 @@ function siapHuruf(h) {
   return huruf.get(h);
 }
 
-function isiCetak(h) {
+function barisCetak(h, aksi = 'data-a="m-ayat" data-v') {
   let id = Q.hal[h - 1];
   return tata[h - 1][1].split('\n').map((b) => (b[0] === 'S' ? `<div class="mj"><i>\u00f2</i><bdo dir="ltr">${esc(NAMA[b.slice(1) - 1])}\\</bdo></div>` : b === 'B' ? '<div class="mb"><bdo dir="ltr">#"!</bdo></div>'
-    : `<div class="ml">${b.split('|').map((s, k) => { if (k) id++; return s ? `<span class="ay" data-a="m-ayat" data-v="${id}">${s}</span>` : ''; }).join('')}</div>`)).join('');
+    : `<div class="ml">${b.split('|').map((s, k) => { if (k) id++; return s ? `<span class="ay" ${aksi}="${id}">${s}</span>` : ''; }).join('')}</div>`));
+}
+/** Beberapa baris mushaf buat contoh di demo. Kalau hurufnya gagal dimuat, teks ayat biasa yang dipakai. */
+export async function cuplikan(el, h, a, z, aksi) {
+  try { await Promise.all([siapTata(), siapHuruf(h)]); el.innerHTML = `<div class="mi" aria-hidden="true" style="--e:${tata[h - 1][0]};font-family:hal${h}">${barisCetak(h, aksi + ' data-n').slice(a, z).join('')}</div>`; }
+  catch (e) { await muatAyat().catch(() => {}); const d = Q.hal[h - 1]; el.innerHTML = Q.ayat ? `<div class="mc">${[0, 1, 2, 3].map((i) => `<span class="ay" ${aksi} data-n="${d + i}">${esc(Q.ayat[d + i - 1])} ﴿${ARAB(i + 1)}﴾ </span>`).join('')}</div>` : '<p class="kosong" dir="ltr">Contoh mushaf belum bisa dimuat. Cek internet, lalu ulangi langkah ini.</p>'; }
 }
 /** Cadangan waktu offline dan huruf halaman ini belum tersimpan: teks ayatnya tetap bisa dibaca dan dipilih, tapi barisnya tidak sama dengan cetakan. */
 function isiCadangan(h) {
@@ -41,7 +46,7 @@ export function pasangMushaf(el, awal, kabar) {
     let cetak = true;
     try { await Promise.all([siapTata(), siapHuruf(h)]); } catch (e) { cetak = false; try { await muatAyat(); } catch (x) { isi.delete(h); if (!mati) s.innerHTML = '<p class="kosong">Mushaf belum tersimpan di HP ini. Sambungkan internet sekali, atau pilih ayatnya lewat Isi manual.</p>'; return; } }
     if (mati || Math.abs(h - kini) > 4) { isi.delete(h); return; }
-    s.innerHTML = `<div class="kertas" lang="ar" dir="rtl"><header aria-hidden="true"><bdo dir="ltr">${esc(NAMA[suratKe(a)])}\\</bdo><span>الجزء ${ARAB(juzKe(a))}</span></header>${cetak ? `<div class="mi" aria-hidden="true" style="--e:${tata[h - 1][0]};font-family:hal${h}">${isiCetak(h)}</div>` : isiCadangan(h)}<footer aria-hidden="true">${ARAB(h)}</footer></div>`;
+    s.innerHTML = `<div class="kertas" lang="ar" dir="rtl"><header aria-hidden="true"><bdo dir="ltr">${esc(NAMA[suratKe(a)])}\\</bdo><span>الجزء ${ARAB(juzKe(a))}</span></header>${cetak ? `<div class="mi" aria-hidden="true" style="--e:${tata[h - 1][0]};font-family:hal${h}">${barisCetak(h).join('')}</div>` : isiCadangan(h)}<footer aria-hidden="true">${ARAB(h)}</footer></div>`;
     isi.set(h, cetak ? 'cetak' : 'cadangan'); kabar.tanda(s);
   }
   function sekitar() {

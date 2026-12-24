@@ -127,7 +127,7 @@ function bukaPop(id) {
   const atas = a.top - w.top - t - 10, bawah = z.bottom - w.top + 10, turun = atas < 4, r = turun ? z : a, tengah = r.left + r.width / 2 - w.left, x = Math.min(w.width - 216 - 8, Math.max(8, tengah - 108));
   p.classList.toggle('turun', turun); p.style.left = x + 'px'; p.style.top = Math.max(4, turun ? Math.min(bawah, w.height - t - 6) : atas) + 'px'; p.style.setProperty('--x', Math.min(196, Math.max(20, tengah - x)));
 }
-export function tutupPop() { const p = $('.m-pop'); if (p) p.remove(); if (T.pilih) { T.pilih = 0; tandai(); } }
+export function tutupPop() { const p = $('#m-isi .m-pop'); if (p) p.remove(); if (T.pilih) { T.pilih = 0; tandai(); } }
 export const pindahHal = (h) => { T.hal = Math.min(604, Math.max(1, h)); if (M) M.lompat(T.hal); };
 export const geserHal = (n) => { if (M) M.lompat(M.hal + n, true); };
 function pilihAkhir(id) { F.sampai = id; T.panel = true; }
