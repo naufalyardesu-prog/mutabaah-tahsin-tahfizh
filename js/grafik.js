@@ -1,5 +1,6 @@
 // Grafik SVG kecil tanpa pustaka. Tiap grafik punya keterangan saat disentuh dan tabel angkanya.
-import { esc, tgl, angka, hariIni, geser, selisih } from './util.js';
+import { esc, tgl, angka, hariIni, geser, selisih, akhirPekan } from './util.js';
+import { mestinyaPada } from './progres.js';
 
 const simpan = new Map(); let nomor = 0;
 const pengamat = new ResizeObserver((d) => d.forEach((e) => gambarSatu(e.target)));
@@ -16,30 +17,32 @@ export function grafikHafalan(p) {
   Object.keys(p.tambah).sort().forEach((k) => { if (k < a || k > akhir) return; n += p.tambah[k]; if (k === a) titik[0].n = n; else titik.push({ tgl: k, n }); });
   if (titik.at(-1).tgl < akhir) titik.push({ tgl: akhir, n });
   if (akhir < a) return '<p class="kosong">Masa target belum mulai.</p>';
-  const d = { titik, a, z, target: t ? t.hal : 0 };
+  const d = { titik, a, z, target: t ? t.hal : 0, t };
   return pasang('garis', d, `Hafalan baru ${angka(n)} halaman${t ? ` dari target ${t.hal}` : ' dalam 90 hari'}`)
-    + tabel(['Tanggal', 'Total (hal)'].concat(t ? ['Target (hal)'] : []), titik.slice().reverse().map((x) => [tgl(x.tgl, 'sedang'), angka(x.n)].concat(t ? [angka(t.hal * selisih(a, x.tgl) / (selisih(a, z) || 1))] : [])));
+    + tabel(['Tanggal', 'Total (hal)'].concat(t ? ['Target (hal)'] : []), titik.slice().reverse().map((x) => [tgl(x.tgl, 'sedang'), angka(x.n)].concat(t ? [angka(mestinyaPada(t, x.tgl))] : [])));
 }
-function garis(el, { titik, a, z, target }) {
+function garis(el, { titik, a, z, target, t }) {
   const W = el.clientWidth, H = 190, L = 30, R = 14, T = 20, B = 24, lama = selisih(a, z) || 1;
   const puncak = Math.max(target, titik.at(-1).n, 1), st = langkah(puncak), maks = Math.ceil(puncak / st) * st;
   const x = (d) => L + selisih(a, d) / lama * (W - L - R), y = (v) => H - B - v / maks * (H - B - T);
   const kisi = []; for (let v = 0; v <= maks + 1e-9; v += st) kisi.push(v);
   // Hafalan bertambah hanya di hari setoran, jadi garisnya berundak.
   const jalur = titik.map((p, i) => (i ? `H${x(p.tgl).toFixed(1)}V${y(p.n).toFixed(1)}` : `M${x(p.tgl).toFixed(1)} ${y(p.n).toFixed(1)}`)).join('');
+  // Garis target datar di Sabtu-Minggu: titiknya cukup di tiap pergantian hari sekolah dan libur.
+  let acuan = '', tadi = null; if (t) for (let i = 0; i <= lama; i++) { const h = geser(a, i), libur = akhirPekan(h); if (i && i < lama && libur === tadi && libur === akhirPekan(geser(h, 1))) continue; tadi = libur; acuan += `${acuan ? 'L' : 'M'}${x(h).toFixed(1)} ${y(mestinyaPada(t, h)).toFixed(1)}`; }
   const u = titik.at(-1), kiriU = x(u.tgl) > W - 90;
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${kisi.map((v) => `<line class="kisi" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="sumbu" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${angka(v)}</text>`).join('')}
     <text class="sumbu" x="${L}" y="${H - 6}">${tgl(a)}</text><text class="sumbu" x="${W - R}" y="${H - 6}" text-anchor="end">${tgl(z)}</text>
-    ${target ? `<line class="acuan" x1="${x(a)}" y1="${y(0)}" x2="${x(z)}" y2="${y(target)}"/><text class="label" x="${W - R}" y="${y(target) - 7}" text-anchor="end">Target ${target}</text>` : ''}
+    ${target ? `<path class="acuan" d="${acuan}"/><text class="label" x="${W - R}" y="${y(target) - 7}" text-anchor="end">Target ${target}</text>` : ''}
     <path class="luas" d="${jalur}V${y(0)}H${x(a)}Z"/><path class="data" d="${jalur}"/>
     <circle class="ujung" cx="${x(u.tgl)}" cy="${y(u.n)}" r="5"/><text class="label tebal" x="${x(u.tgl) + (kiriU ? -9 : 9)}" y="${y(u.n) + (kiriU ? -9 : 4)}" text-anchor="${kiriU ? 'end' : 'start'}">${angka(u.n)} hal</text>
     <line class="jarum" y1="${T}" y2="${H - B}" hidden/></svg><div class="tip" hidden></div>`;
   const jarum = el.querySelector('.jarum'), tip = el.querySelector('.tip');
   const gerak = (e) => {
     const px = Math.min(W - R, Math.max(L, e.clientX - el.getBoundingClientRect().left)), d = geser(a, Math.round((px - L) / (W - L - R) * lama));
-    const t = titik.filter((p) => p.tgl <= d).at(-1) || titik[0], depan = d > u.tgl;
+    const kena = titik.filter((p) => p.tgl <= d).at(-1) || titik[0], depan = d > u.tgl;
     jarum.removeAttribute('hidden'); jarum.setAttribute('x1', px); jarum.setAttribute('x2', px); tip.hidden = false;
-    tip.innerHTML = `<b>${tgl(d, 'sedang')}</b>${depan ? '' : `<span>Hafalan ${angka(t.n)} hal</span>`}${target ? `<span>Target ${angka(target * selisih(a, d) / lama)} hal</span>` : ''}`;
+    tip.innerHTML = `<b>${tgl(d, 'sedang')}</b>${depan ? '' : `<span>Hafalan ${angka(kena.n)} hal</span>`}${target ? `<span>Target ${angka(mestinyaPada(t, d))} hal</span>` : ''}`;
     tip.style.left = Math.min(W - tip.offsetWidth - 4, Math.max(4, px - tip.offsetWidth / 2)) + 'px';
   };
   el.onpointermove = el.onpointerdown = gerak; el.onpointerleave = () => { jarum.setAttribute('hidden', ''); tip.hidden = true; };

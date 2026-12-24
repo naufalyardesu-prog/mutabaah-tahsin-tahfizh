@@ -3,11 +3,14 @@ import { S, setoranSantri, namaMusyrif } from './store.js';
 import { progres, urutBaru, ASPEK } from './progres.js';
 import { bacaan } from './quran.js';
 import { tgl, angka, hariIni, geser, nomorWA } from './util.js';
+import { absenBerlaku, kehadiran, teksAbsen, teksHadir, labelAbsen } from './absen.js';
 import { DEMO } from './api.js';
 
-export const KEG = { Ziyadah: 'Hafalan baru', Murojaah: 'Murojaah', Tahsin: 'Tahsin', "Tasmi'": "Tasmi'", Ujian: 'Ujian' };
+export const PILIH_KEG = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz"];
+export const KEG = { Ziyadah: 'Hafalan baru', Murojaah: 'Murojaah', Tahsin: 'Tahsin', "Tasmi' 1 juz": "Tasmi' 1 juz", "Tasmi' 3 juz": "Tasmi' 3 juz", "Tasmi' 5 juz": "Tasmi' 5 juz", "Tasmi'": "Tasmi'", Ujian: 'Ujian' };   // dua terakhir: catatan versi lama
 const nilaiTeks = (n) => ASPEK.map((a, i) => (n[i] ? `${a} ${n[i]}` : '')).filter(Boolean).join(', ');
-const penutup = (s) => `\n\nMohon dibantu murojaah di rumah ya, Ayah/Bunda. Jazakumullahu khairan.\n\n${S.saya.peran === 'musyrif' ? S.saya.nama : namaMusyrif(s.musyrif) === '-' ? S.saya.nama : namaMusyrif(s.musyrif)}\n${S.sekolah}`;
+const pengirim = (s) => (S.saya.peran === 'musyrif' || namaMusyrif(s.musyrif) === '-' ? S.saya.nama : namaMusyrif(s.musyrif));
+const penutup = (s) => `\n\nMohon dibantu murojaah di rumah ya, Ayah/Bunda. Jazakumullahu khairan.\n\n${pengirim(s)}\n${S.sekolah}`;
 const totalTeks = (p) => `${angka(p.jumlahJuz)} juz (${angka(p.hal)} halaman)`;
 
 export function pesanSetoran(s, x) {
@@ -15,20 +18,36 @@ export function pesanSetoran(s, x) {
   return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nSetoran ${tgl(x.tgl, 'hari')}:\n*${KEG[x.keg]}*: ${bacaan(x)}\nNilai: ${nilaiTeks(x.nilai)}\nHasil: *${x.hasil === 'Lanjut' ? 'Lanjut' : 'Diulang di pertemuan berikutnya'}*`
     + (x.catatan ? `\nCatatan: ${x.catatan}` : '') + (p.hal > 0 ? `\n\nTotal hafalan: ${totalTeks(p)}` : '') + penutup(s);
 }
+export function pesanAbsen(s, x) {
+  const hadir = x.hadir !== 'Tidak hadir';
+  return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\n${tgl(x.tgl, 'hari')}, ananda tercatat:\n*${hadir ? 'Hadir, tidak setor' : 'Tidak hadir'}: ${labelAbsen(x)}*${x.catatan && x.alasan !== 'Lainnya' ? `\nCatatan: ${x.catatan}` : ''}${x.alasan === 'Alpha' ? '\n\nKalau ada kabar dari rumah, mohon balas pesan ini ya.' : ''}\n\nJazakumullahu khairan.\n\n${pengirim(s)}\n${S.sekolah}`;
+}
 export const PERIODE = [['1', 'Hari ini'], ['7', '7 hari'], ['30', '30 hari']];
 export function dalamPeriode(id, hari) { const a = geser(hariIni(), 1 - Number(hari)); return setoranSantri(id).filter((x) => x.tgl >= a && x.tgl <= hariIni()).sort(urutBaru); }
+export const absenPeriode = (id, hari) => absenBerlaku(id, geser(hariIni(), 1 - Number(hari)), hariIni()).sort(urutBaru);
 export function pesanRekap(s, hari) {
   const d = dalamPeriode(s.id, hari), p = progres(s, setoranSantri(s.id)), a = geser(hariIni(), 1 - Number(hari)), t = p.target;
+  const ab = absenPeriode(s.id, hari), k = kehadiran(s.id, a, hariIni());
   if (hari === '1' && d.length === 1) return pesanSetoran(s, d[0]);
+  if (hari === '1' && !d.length && ab.length) return pesanAbsen(s, ab[0]);
   const kapan = hari === '1' ? tgl(hariIni(), 'hari') : `${tgl(a)} – ${tgl(hariIni(), 'sedang')}`;
-  const tampil = d.slice(0, 12).reverse().map((x) => `• ${tgl(x.tgl)}: ${KEG[x.keg]}, ${bacaan(x)} (${x.hasil}${x.nilai[0] ? ', kelancaran ' + x.nilai[0] : ''})`).join('\n');
+  const semua = [...d, ...ab].sort(urutBaru), tampil = semua.slice(0, 12).reverse().map((x) => `• ${tgl(x.tgl)}: ${x.hadir ? teksAbsen(x) : `${KEG[x.keg]}, ${bacaan(x)} (${x.hasil}${x.nilai[0] ? ', kelancaran ' + x.nilai[0] : ''})`}`).join('\n');
   const baru = p.antara(a, hariIni()), catatan = d.find((x) => x.catatan);
-  return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nRekap tahsin-tahfizh ${kapan}:\nJumlah setoran: *${d.length}*`
-    + (baru >= 0.05 ? `\nHafalan baru: *${angka(baru)} halaman*` : '') + (tampil ? `\n\n${tampil}` : '') + (d.length > 12 ? `\n(dan ${d.length - 12} setoran sebelumnya)` : '')
+  return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nRekap tahsin-tahfizh ${kapan}:\nJumlah setoran: *${d.length}*${k.tercatat && hari !== '1' ? `\nKehadiran: ${teksHadir(k)}` : ''}`
+    + (baru >= 0.05 ? `\nHafalan baru: *${angka(baru)} halaman*` : '') + (tampil ? `\n\n${tampil}` : '') + (semua.length > 12 ? `\n(dan ${semua.length - 12} catatan sebelumnya)` : '')
     + (catatan ? `\n\nCatatan terakhir: ${catatan.catatan}` : '') + (p.hal > 0 ? `\n\nTotal hafalan: ${totalTeks(p)}` : '')
     + (t ? `\nTarget: ${angka(t.dapat)} dari ${t.hal} halaman sampai ${tgl(t.selesai, 'sedang')}` : '') + penutup(s);
 }
 export const pesanAkses = (s, jenis, pin) => `Assalamu'alaikum ${jenis === 'ortu' ? `Ayah/Bunda ananda *${s.nama}*` : `*${s.nama}*`}.\n\nIni akses ${jenis === 'ortu' ? 'orang tua ' : ''}untuk melihat perkembangan tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}NIS: *${s.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;
 export const pesanAksesGuru = (m, pin) => `Assalamu'alaikum ${m.nama}.\n\nIni akses untuk mencatat setoran tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}Kode: *${m.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;
-/** Mode demo tidak pernah mengarah ke nomor mana pun, WhatsApp akan minta pilih kontak. */
-export const linkWA = (nomor, teks) => `https://wa.me/${DEMO ? '' : nomorWA(nomor)}?text=${encodeURIComponent(teks)}`;
+/** Pesan ke musyrif: siapa yang sudah dan belum diinput hari ini di halaqohnya. */
+export function pesanHalaqoh(m, santri) {
+  const kini = hariIni(), d = santri.map((s) => ({ s, n: setoranSantri(s.id).filter((x) => x.tgl === kini).length, a: absenBerlaku(s.id, kini, kini)[0] })), daftar = (t, x) => (x.length ? `\n\n*${t} (${x.length})*\n${x.join('\n')}` : '');
+  return `Assalamu'alaikum ${m.nama}.\n\nRekap halaqoh ${tgl(kini, 'hari')}, ${d.length} santri:` + (d.length ? daftar('Sudah setor', d.filter((x) => x.n).map((x) => `• ${x.s.nama}`)) + daftar('Tidak setor', d.filter((x) => !x.n && x.a).map((x) => `• ${x.s.nama}: ${teksAbsen(x.a)}`)) + daftar('Belum diinput', d.filter((x) => !x.n && !x.a).map((x) => `• ${x.s.nama}`)) : '\nBelum ada santri di halaqoh ini.') + `\n\nJazakumullahu khairan.\n\n${S.saya.nama}\n${S.sekolah}`;
+}
+export const nomorSah = (x) => { const n = nomorWA(x); return n.length >= 10 && n.length <= 15 ? n : ''; };
+/**
+ * Link WhatsApp resmi. Tanpa nomor yang benar, WhatsApp yang minta pilih kontaknya. Mode demo tidak pernah mengarah ke nomor mana pun.
+ * Semua tanda baca ikut dikodekan supaya pesannya utuh di tengah jalan.
+ */
+export const linkWA = (nomor, teks) => `https://wa.me/${DEMO ? '' : nomorSah(nomor)}?text=${encodeURIComponent(teks).replace(/['()*!]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`;

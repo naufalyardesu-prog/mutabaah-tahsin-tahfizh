@@ -1,20 +1,22 @@
 // Simpan seluruh aplikasi + mushaf di HP, jadi bisa dibuka dan dipakai mencatat tanpa internet.
 // VERSI dan SEGEL diisi oleh tools/segel.mjs, jangan diubah manual.
-const VERSI = 'setoran-v11';
+const VERSI = 'setoran-v12';
 const SEGEL = {
-  'style.css': 'aa6f3f3f725e98de',
+  'style.css': 'c77be0c161c7bd4e',
   'manifest.json': 'bbf9552fe3bb61b0',
+  'js/absen.js': 'e996dcac64c35772',
   'js/api.js': 'aa79358748678027',
-  'js/app.js': 'ae31fe7e2d4f14cd',
-  'js/form.js': '8d869631cb6da5e6',
-  'js/grafik.js': 'a621aabcb6047fdd',
-  'js/layar.js': '34fbd1fa76610449',
-  'js/pdf.js': 'f14463038381eef0',
-  'js/progres.js': 'c3fb72a194d29b7f',
-  'js/quran.js': '5f4c2355e0d44bcd',
-  'js/store.js': 'bf018ea439ec155c',
-  'js/util.js': '199bfdd6657c1931',
-  'js/wa.js': 'a8eea557259c070d',
+  'js/app.js': '61f4bdea90b51436',
+  'js/form.js': '0897e187cb334ec9',
+  'js/grafik.js': '246d61d627a6e8ba',
+  'js/layar.js': '836a0629f1a072dd',
+  'js/mushaf.js': '05cfd2c75a2d43ac',
+  'js/pdf.js': 'a0036588d01a0bda',
+  'js/progres.js': '363de598e3ed9480',
+  'js/quran.js': 'd0d16c6f5235eb98',
+  'js/store.js': '813badeb452efc7a',
+  'js/util.js': 'aabb9ad717e1b18f',
+  'js/wa.js': '8d19be1615b4d8cb',
   'data/meta.json': '9d65685bdf2c7cf2',
   'fonts/poppins-400.woff2': '7d93459d86585bfc',
   'fonts/poppins-500.woff2': 'cd36de204aca2d5f',
@@ -24,7 +26,8 @@ const SEGEL = {
   'icons/icon-192.png': '3976e20244199cc5',
   'img/mushaf.webp': '0cf7e7e9fc96bb87'
 };
-const BESAR = ['data/ayat.json'];
+const BESAR = ['data/mushaf.json', 'fonts/qcf-bsml.woff2', 'data/ayat.json'];
+const MUSHAF = 'mushaf-1';                                                  // huruf tiap halaman mushaf, tidak dihapus waktu ganti versi
 /** Ambil file dan cocokkan sidik jarinya. Kalau server masih mengirim file versi lama, pemasangan batal dan dicoba lagi nanti. */
 async function ambil(c, u) {
   const r = await fetch(new Request(u, { cache: 'reload' })); if (!r.ok) throw new Error(u);
@@ -36,7 +39,7 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
   try { await Promise.all(['./', 'config.js', ...Object.keys(SEGEL)].map((u) => ambil(c, u))); } catch (x) { await caches.delete(VERSI); throw x; }
   await Promise.all(BESAR.map((u) => ambil(c, u).catch(() => {}))); await self.skipWaiting();
 })()));
-self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== VERSI) await caches.delete(k); await self.clients.claim(); })()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== VERSI && k !== MUSHAF) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;           // panggilan ke Google tidak pernah disimpan
@@ -48,5 +51,6 @@ self.addEventListener('fetch', (e) => {
       catch (_) { return (await c.match(kunci)) || Response.error(); }
     })()); return;
   }
-  e.respondWith((async () => { const c = await caches.open(VERSI), ada = await c.match(r); if (ada) return ada; const x = await fetch(r); if (x.ok) c.put(r, x.clone()); return x; })());
+  const lemari = /\/mushaf\/p\d+\.woff2$/.test(u.pathname) ? MUSHAF : VERSI;
+  e.respondWith((async () => { const c = await caches.open(lemari), ada = await c.match(r); if (ada) return ada; const x = await fetch(r); if (x.ok) c.put(r, x.clone()); return x; })());
 });

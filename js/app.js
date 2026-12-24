@@ -1,13 +1,15 @@
 import { $, esc, ikon, hariIni, geser, tgl } from './util.js';
-import { S, kv, mulai, masuk, keluar, sinkron, saatBerubah, santriId, santriAktif, setoranSantri, satuSetoran, buang, cobaLagi, aksi, buatPinKosong } from './store.js';
+import { S, kv, mulai, masuk, keluar, sinkron, saatBerubah, santriId, santriAktif, setoranSantri, satuSetoran, satuAbsen, catat, buang, cobaLagi, aksi, buatPinKosong } from './store.js';
 import { DEMO, simulasi } from './api.js';
-import { muatMeta, muatAyat, bacaan, Q } from './quran.js';
-import { progres, ASPEK } from './progres.js';
+import { muatMeta, bacaan, halKe, KURIKULUM, Q } from './quran.js';
+import { saran, ASPEK } from './progres.js';
+import { idAbsen, absenPada, labelAbsen, teksAbsen } from './absen.js';
+import { bisaSimpan, jumlahTersimpan, simpanHalaman, halamanJuz } from './mushaf.js';
 import { gambarGrafik } from './grafik.js';
-import { bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, halamanKini, bisaUsap } from './form.js';
+import { bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
 import { RENTANG, rentangTgl, dataLaporan, siapkanPDF, buatPDF } from './pdf.js';
 import * as L from './layar.js';
-import { KEG, pesanSetoran, pesanRekap, pesanAkses, pesanAksesGuru, linkWA } from './wa.js';
+import { KEG, pesanSetoran, pesanAbsen, pesanRekap, pesanHalaqoh, pesanAkses, pesanAksesGuru, linkWA, nomorSah } from './wa.js';
 const { U, NAV } = L;
 
 /* ---------- rute: #nama atau #nama-id ---------- */
@@ -27,6 +29,7 @@ const LAYAR = {
 const DIAM = ['setor', 'ubah', 'santri', 'musyrif'];             // layar berisi isian: jangan digambar ulang saat sinkron
 
 function gambar() {
+  lepasMushaf();
   if (!S.token || S.habis) { nav.hidden = true; if (!$('.masuk')) { layar.innerHTML = L.layarMasuk(); layar.className = ''; animasi(); pasangAnimasi(); rute = ''; scrollTo(0, 0); } status(); return; }
   const [n, id] = urai(), y = scrollY;
   if (!LAYAR[n] || !boleh[n].includes(S.saya.peran)) return;                // rute belum siap (misalnya baru masuk), nanti digambar pindah()
@@ -34,13 +37,14 @@ function gambar() {
   nav.hidden = DIAM.includes(n);
   nav.innerHTML = NAV[S.saya.peran].map(([r, i, t]) => `<a href="#${r}" ${r === n || (n === 'detail' && r === NAV[S.saya.peran][0][0]) ? 'aria-current="page"' : ''}>${ikon(i)}<span>${t}</span></a>`).join('');
   if (n === 'setor' || n === 'ubah') siapkanForm();
+  if (n === 'akun') isiMushafHP();
   gambarGrafik(layar); status(); scrollTo(0, y);
 }
 async function pindah() {
   if (!S.token || S.habis) return gambar();
   const [n, id] = urai();
   if (!LAYAR[n] || !boleh[n].includes(S.saya.peran)) return pergi(NAV[S.saya.peran][0][0], true);
-  if (n === 'setor') await bukaForm(id); if (n === 'ubah') await bukaForm('', id);
+  if (n === 'setor') { const m = U.minta && U.minta.id === id ? U.minta : {}; U.minta = null; await bukaForm(id, '', m.keg, m.tgl); } if (n === 'ubah') await bukaForm('', id);
   if (dlg.open) dlg.close();
   const kini = location.hash; if (rute !== kini) { if (rute) U.banyak = 10; animasi(); } rute = kini;
   gambar(); scrollTo(0, 0); setTimeout(segarkan, 0);
@@ -53,15 +57,40 @@ function maju(h) { if ('#' + h === location.hash) return; dalam++; history.pushS
 /* ---------- status, pesan singkat, dialog ---------- */
 function status() { const el = $('#status'), s = S.token && !S.habis ? L.statusSinkron() : null; el.hidden = !s; if (s) { el.className = s[0]; el.textContent = s[1]; } }
 let jamPesan; const pesan = (t) => { const el = $('#pesan'); el.textContent = t; el.classList.add('tampil'); clearTimeout(jamPesan); jamPesan = setTimeout(() => el.classList.remove('tampil'), 3200); };
-const dialog = (h) => { dlg.innerHTML = `<div>${h}</div>`; if (!dlg.open) dlg.showModal(); };
+const dialog = (h) => { dlg.innerHTML = `<div tabindex="-1" autofocus>${h}</div>`; if (!dlg.open) dlg.showModal(); };
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 let jawab = null;
 const tanya = (judul, isi, ya) => new Promise((ok) => { dialog(`<h2>${esc(judul)}</h2><p>${esc(isi)}</p><div class="dua"><button class="kedua" data-a="jawab" data-v="">Batal</button><button class="utama bahaya" data-a="jawab" data-v="1">${esc(ya)}</button></div>`); jawab = ok; });
 dlg.addEventListener('close', () => { if (jawab && !dlg.open) { jawab(false); jawab = null; } });
 
 function dialogWA(s, teks, kunci, judul) {
-  const ada = DEMO || s.wa;
-  dialog(`<h2>${esc(judul || `Laporan buat ortu ${s.nama}`)}</h2><pre class="surat-wa">${esc(teks)}</pre>${ada ? `<a class="utama wa" target="_blank" rel="noopener" href="${esc(linkWA(s.wa, teks))}" data-a="wa-buka" data-v="${esc(kunci || '')}">Buka di WhatsApp</a>` : '<p class="info">Nomor WA-nya belum diisi. Lengkapi dulu di menu Data, atau salin pesannya.</p>'}<div class="dua"><button class="kedua" data-a="salin">Salin pesan</button><button class="kedua" data-a="tutup-dialog">Tutup</button></div>`);
+  const sah = DEMO || nomorSah(s.wa), alamat = `${s.halaqoh ? 'santri' : 'musyrif'}-${s.id}`;
+  dialog(`<h2>${esc(judul || `Laporan buat ortu ${s.nama}`)}</h2><pre class="surat-wa">${esc(teks)}</pre><a class="utama wa" target="_blank" rel="noopener" href="${esc(linkWA(s.wa, teks))}" data-a="wa-buka" data-v="${esc(kunci || '')}">${ikon('laporan')}${sah ? 'Buka di WhatsApp' : 'Buka WhatsApp, pilih kontak'}</a>${sah ? '' : `<p class="info">Nomor WA-nya ${s.wa ? 'belum benar' : 'belum diisi'}, jadi kontaknya dipilih sendiri di WhatsApp.${S.saya.peran === 'admin' ? ` <a class="taut" href="#${esc(alamat)}">Isi nomornya</a>` : ' Kalau admin sudah mengisi, langsung masuk ke chat-nya.'}</p>`}<div class="dua"><button class="kedua" data-a="salin">Salin pesan</button><button class="kedua" data-a="tutup-dialog">Tutup</button></div>`);
+}
+
+/* ---------- Input data: absen atau setoran ---------- */
+const bukaInput = (id, t, buka = '') => { U.input = { id, tgl: t || hariIni(), buka, lain: '' }; dialog(L.isiInput()); };
+/** Santri berikutnya di halaqoh yang sama yang belum diinput hari ini. */
+const berikutnya = (s) => { const kini = hariIni(); return santriAktif().find((y) => y.id !== s.id && y.musyrif === s.musyrif && !absenPada(y.id, kini) && !setoranSantri(y.id).some((z) => z.tgl === kini)); };
+const tombolLanjut = (s) => { const y = berikutnya(s); return y ? `<button class="utama" data-a="input" data-v="${esc(y.id)}">Lanjut ke ${esc(y.nama)}</button>` : ''; };
+async function simpanAbsen(hadir, alasan, catatan) {
+  const { id, tgl: t } = U.input, s = santriId(id), lama = absenPada(id, t);
+  const x = { id: idAbsen(id, t), absen: true, tgl: t, santri: id, musyrif: S.saya.peran === 'musyrif' ? S.saya.id : (s.musyrif || S.saya.id), hadir, alasan, catatan: catatan ?? (lama && lama.hadir === hadir && lama.alasan === alasan ? lama.catatan : '') };
+  await catat(x); selesaiAbsen(x);
+}
+function selesaiAbsen(x) {
+  const s = santriId(x.santri), lanjut = tombolLanjut(s);
+  dialog(`<div class="sukses">${ikon('cek')}</div><h2>${esc(s.nama)}: ${esc(labelAbsen(x))}</h2><p>${x.hadir === 'Tidak hadir' ? 'Tidak hadir' : 'Hadir, tidak setor'}, ${tgl(x.tgl, 'hari')}.${x.catatan && x.alasan !== 'Lainnya' ? ` ${esc(x.catatan)}` : ''}</p>${lanjut}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="wa-absen" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua">${x.alasan === 'Lainnya' ? `<button class="kedua" data-a="ubah-absen" data-v="${esc(x.id)}">Ubah</button>` : `<button class="kedua" data-a="catatan-absen" data-v="${esc(x.id)}">${x.catatan ? 'Ubah catatan' : 'Tambah catatan'}</button>`}<button class="kedua" data-a="tutup-dialog">Selesai</button></div>`);
+}
+
+/* ---------- mushaf di HP buat offline ---------- */
+const tulisMushaf = (t) => { U.mushaf = t; const el = $('#mushaf-isi'); if (el) el.textContent = t; };
+let lagiUnduh = false;
+async function isiMushafHP() { if (lagiUnduh || !$('#mushaf-isi')) return; const n = await jumlahTersimpan(); if (!lagiUnduh) tulisMushaf(n >= 604 ? 'Semua 604 halaman sudah tersimpan di HP ini.' : `${n} dari 604 halaman tersimpan di HP ini. Halaman yang pernah dibuka tersimpan sendiri.`); }
+/** Diam-diam simpan halaman hafalan tiap santri dan dua halaman sesudahnya, supaya besok tetap jalan tanpa sinyal. */
+async function siapkanHalaman() {
+  if (DEMO || !bisaSimpan() || !S.saya || S.saya.peran !== 'musyrif' || (navigator.connection && navigator.connection.saveData)) return;
+  await simpanHalaman(santriAktif().flatMap((s) => { const h = halKe(saran(s, setoranSantri(s.id), 'Ziyadah', 'quran').dari); return [h, h + 1, h + 2].filter((x) => x < 605); }));
 }
 
 /* ---------- laporan PDF (admin) ---------- */
@@ -106,6 +135,28 @@ const A = {
     dialog(`<h2>${esc(bacaan(x))}</h2><p>${KEG[x.keg]}, ${tgl(x.tgl, 'panjang')}. Dicatat ${esc(x.namaMusyrif)}.</p><div class="nilai-ringkas">${ASPEK.map((a, i) => (x.nilai[i] ? `<span class="n${x.nilai[i]}"><b>${x.nilai[i]}</b>${a}</span>` : '')).join('')}</div>${x.catatan ? `<blockquote>${esc(x.catatan)}</blockquote>` : ''}${x.gagal ? `<p class="salah">${esc(x.gagal)}</p>` : ''}
       <button class="kedua penuh" data-a="wa-satu" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">${ikon('ubah')}Ubah</button><button class="kedua bahaya" data-a="hapus" data-v="${esc(x.id)}">${ikon('hapus')}Hapus</button></div>`);
   },
+  input(d) { bukaInput(d.v); },
+  lipat(d) {
+    const buka = U.input.buka === d.v ? '' : d.v; U.input.buka = buka;
+    dlg.querySelectorAll('.lipat').forEach((x) => { const b = x.firstElementChild, on = b.dataset.v === buka; x.classList.toggle('buka', on); b.setAttribute('aria-expanded', on); x.lastElementChild.inert = !on; });
+    if (buka) setTimeout(() => { const x = $('.lipat.buka', dlg); if (x) x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 240);
+  },
+  async absen(d) { if (d.v === 'Lainnya') { U.input.lain = d.h; dialog(L.isiInput()); $('#i-lain').focus(); return; } await simpanAbsen(d.h, d.v); },
+  'input-keg'(d) { U.minta = { id: U.input.id, keg: d.v, tgl: U.input.tgl }; dlg.close(); maju('setor-' + U.input.id); },
+  async 'hapus-absen'(d) { await buang(d.v); pesan('Catatan absen dihapus.'); if (d.tutup) dlg.close(); else dialog(L.isiInput()); },
+  'ubah-absen'(d) { const x = satuAbsen(d.v); bukaInput(x.santri, x.tgl, x.hadir); },
+  'catatan-absen'(d) { const x = satuAbsen(d.v); dialog(`<h2>${esc(labelAbsen(x))}, ${esc(santriId(x.santri).nama)}</h2><form data-f="catatan-absen"><input type="hidden" name="id" value="${esc(x.id)}"><label for="i-cat">Catatan</label><input id="i-cat" name="catatan" maxlength="200" autocomplete="off" placeholder="${x.alasan === 'Persiapan' ? 'Misalnya lomba MTQ' : 'Dibaca santri dan orang tua'}" value="${esc(x.catatan || '')}"><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`); $('#i-cat').focus(); },
+  'lihat-absen'(d) {
+    const x = satuAbsen(d.v); if (!x) return;
+    dialog(`<h2>${esc(teksAbsen(x))}</h2><p>${tgl(x.tgl, 'panjang')}. Dicatat ${esc(x.namaMusyrif)}.</p>${x.gagal ? `<p class="salah">${esc(x.gagal)}</p>` : ''}<button class="kedua penuh" data-a="wa-absen" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah-absen" data-v="${esc(x.id)}">${ikon('ubah')}Ubah</button><button class="kedua bahaya" data-a="hapus-absen" data-tutup="1" data-v="${esc(x.id)}">${ikon('hapus')}Hapus</button></div>`);
+  },
+  'wa-absen'(d) { const x = satuAbsen(d.v), s = santriId(x.santri); dialogWA(s, pesanAbsen(s, x)); },
+  'wa-guru'(d) { const m = S.musyrif.find((x) => x.id === d.v); dialogWA(m, pesanHalaqoh(m, santriAktif().filter((s) => s.musyrif === m.id)), '', `Rekap halaqoh ${m.nama}`); },
+  async 'simpan-mushaf'(d) {
+    if (lagiUnduh) return; lagiUnduh = true; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    let gagal = 1; try { gagal = await simpanHalaman((d.v === 'semua' ? KURIKULUM : [30, 29, 28, 27, 26]).flatMap(halamanJuz), (a, b) => tulisMushaf(`Menyimpan ${a} dari ${b} halaman. Jangan tutup aplikasi dulu.`)); } catch (e) { console.error(e); } finally { lagiUnduh = false; }
+    await isiMushafHP(); pesan(gagal ? 'Sebagian belum tersimpan. Cek internet, lalu coba lagi.' : 'Mushaf tersimpan di HP.');
+  },
   'wa-satu'(d) { const x = satuSetoran(d.v), s = santriId(x.santri); dialogWA(s, pesanSetoran(s, x)); },
   ubah(d) { dlg.close(); maju('ubah-' + d.v); },
   async hapus(d) { const x = satuSetoran(d.v); dlg.close(); if (await tanya('Hapus setoran ini?', `${bacaan(x)}, ${tgl(x.tgl, 'sedang')}. Hafalan yang dihitung dari setoran ini ikut berkurang.`, 'Hapus')) { await buang(d.v); pesan('Setoran dihapus.'); } },
@@ -141,15 +192,15 @@ const A = {
     if (d.v === 'guru') { const m = S.musyrif.find((x) => x.id === d.id); dialogWA(m, pesanAksesGuru(m, d.pin), '', `Akses buat ${m.nama}`); return; }
     const s = santriId($('#akses').dataset.id); dialogWA(s, pesanAkses(s, d.v, d.pin), '', `Akses buat ${d.v === 'ortu' ? 'ortu ' : ''}${s.nama}`);
   },
-  'm-lompat'() { dialog(lompatIsi()); }, 'f-manual'() { dialog(manualIsi()); }, 'f-tanggal'() { dialog(tanggalIsi()); },
+  'm-lompat'() { dialog(lompatIsi()); }, 'f-manual'() { dialog(manualIsi()); }, 'f-keg-ganti'() { dialog(gantiKegIsi()); }, 'f-juz'() { dialog(juzIsi()); }, 'f-tanggal'() { dialog(tanggalIsi()); },
   async 'f-simpan'(d) {
     const x = await simpanForm(d.v); if (typeof x === 'string') { pesan(x); return; }
+    const ab = absenPada(x.santri, x.tgl); if (ab) await buang(ab.id);          // santrinya setor, jadi catatan absen hari itu tidak berlaku lagi
     if (x.edit) { pesan('Perubahan disimpan.'); mundur(); return; }
-    const s = santriId(x.santri), kini = hariIni(), lanjut = santriAktif().filter((y) => y.id !== s.id && y.musyrif === s.musyrif && !setoranSantri(y.id).some((z) => z.tgl === kini))[0];
+    const s = santriId(x.santri), lanjut = tombolLanjut(s);
     pergi('detail-' + s.id, true);
-    dialog(`<div class="sukses">${ikon('cek')}</div><h2>Setoran ${esc(s.nama)} tersimpan</h2><p>${esc(bacaan(x))}, ${x.hasil.toLowerCase()}.</p>${lanjut ? `<button class="utama" data-a="berikut" data-v="${esc(lanjut.id)}">Lanjut ke ${esc(lanjut.nama)}</button>` : ''}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="wa-satu" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">Salah pencet, ubah</button><button class="kedua" data-a="tutup-dialog">Selesai</button></div>`);
-  },
-  berikut(d) { dlg.close(); pergi('setor-' + d.v, true); }
+    dialog(`<div class="sukses">${ikon('cek')}</div><h2>Setoran ${esc(s.nama)} tersimpan</h2><p>${esc(bacaan(x))}, ${x.hasil.toLowerCase()}.${ab ? ` Catatan "${esc(labelAbsen(ab))}" di hari itu dihapus karena santrinya setor.` : ''}</p>${lanjut}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="wa-satu" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">Salah pencet, ubah</button><button class="kedua" data-a="tutup-dialog">Selesai</button></div>`);
+  }
 };
 async function tampilPin(k, fn) {
   const { jenis, id } = k.dataset; k.innerHTML = '<h2>Akses masuk</h2><p class="kecil">Mengambil PIN…</p>';
@@ -160,10 +211,10 @@ async function tampilPin(k, fn) {
 }
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
-  const n = el.dataset.a; if (aksiForm[n]) { aksiForm[n](el.dataset, gambar); return; }
+  const n = el.dataset.a; if (aksiForm[n]) { aksiForm[n](el.dataset, gambar); if (n === 'f-keg') dlg.close(); return; }
   if (A[n]) try { await A[n](el.dataset); } catch (err) { pesan(err.kode ? err.message : 'Ada yang error. Coba lagi.'); if (!err.kode) console.error(err); }
 });
-document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ayat')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('keydown', (e) => { if (!$('.rak') || dlg.open || e.target.matches('input,textarea,select')) return; if (e.key === 'ArrowLeft') geserHal(1); if (e.key === 'ArrowRight') geserHal(-1); });
 
 /* ---------- isian ---------- */
 const I = {
@@ -171,6 +222,7 @@ const I = {
   cari(el) { U.cari = el.value; const t = document.createElement('div'); t.innerHTML = L.layarData(); $('#hasil-cari').innerHTML = t.querySelector('#hasil-cari').innerHTML; },
   guru(el) { U.guru = el.value; gambar(); },
   'pdf-guru'(el) { U.pdf.guru = el.value; isiPDF(); }, 'pdf-a'(el) { U.pdf.a = el.value; isiPDF(); }, 'pdf-z'(el) { U.pdf.z = el.value; isiPDF(); },
+  'input-tgl'(el, e) { if (e.type !== 'change' || !el.value) return; U.input.tgl = el.value > hariIni() ? hariIni() : el.value; dialog(L.isiInput()); },
   luring(el) { simulasi.luring = el.checked; if (el.checked) { S.luring = true; status(); } else sinkron(); },
   'l-surat'(el) { if (el.value) { dlg.close(); pindahHal(halAwal(Q.awal[+el.value])); } }, 'l-juz'(el) { if (el.value) { dlg.close(); pindahHal(halAwal(Q.juz[+el.value])); } },
   'l-hal'(el, e) { if (e.type === 'change' && el.value) { dlg.close(); pindahHal(+el.value); } }
@@ -180,13 +232,16 @@ const halAwal = (id) => { let h = Q.hal.findIndex((x) => x > id); return h < 0 ?
 
 async function cobaMasuk(id, pin) {
   const tb = $('.lembar-masuk .utama'), salah = $('.lembar-masuk .salah'); tb.disabled = true; tb.textContent = 'Sebentar…'; salah.hidden = true;
-  try { await masuk(id, pin); hapusTampilan(); layar.innerHTML = ''; await pindah(); }
+  try { await masuk(id, pin); hapusTampilan(); layar.innerHTML = ''; await pindah(); setTimeout(() => siapkanHalaman().catch(() => {}), 5000); }
   catch (e) { tb.disabled = false; tb.textContent = 'Masuk'; salah.textContent = e.kode ? e.message : 'Gagal masuk. Coba lagi.'; salah.hidden = false; $('#masuk-pin').focus(); if (!e.kode) console.error(e); }
 }
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)), jenis = f.dataset.f, salah = f.querySelector('.salah[hidden], .salah'), tb = f.querySelector('button.utama');
   if (jenis === 'masuk') return cobaMasuk(d.id.trim(), d.pin.trim());
   if (jenis === 'bacaan') { const g = pakaiManual(d); if (g) { salah.hidden = false; salah.textContent = g; } else dlg.close(); return; }
+  if (jenis === 'juz') { const j = [...f.querySelectorAll('[name=juz]:checked')].map((x) => +x.value), n = +f.dataset.n; if (j.length !== n) { salah.hidden = false; salah.textContent = `Pilih pas ${n} juz. Sekarang ${j.length ? j.length : 'belum ada'} yang dipilih.`; } else { juzDipilih(j); dlg.close(); } return; }
+  if (jenis === 'absen') { await simpanAbsen(f.dataset.h, 'Lainnya', d.catatan.trim()); return; }
+  if (jenis === 'catatan-absen') { const x = { ...satuAbsen(d.id), absen: true, catatan: d.catatan.trim() }; await catat(x); selesaiAbsen(x); return; }
   if (jenis === 'tanggal') { pakaiTanggal(d.tgl); dlg.close(); return; }
   const teks = tb.textContent; tb.disabled = true; tb.textContent = 'Menyimpan…';
   const juzAwal = [...f.querySelectorAll('[name=juz]:checked')].map((x) => +x.value), aktif = f.elements.aktif ? f.elements.aktif.checked : true;
@@ -202,11 +257,6 @@ document.addEventListener('submit', async (e) => {
   } catch (err) { if (salah) { salah.hidden = false; salah.textContent = err.kode ? err.message : 'Gagal menyimpan.'; } if (!err.kode) console.error(err); }
   finally { tb.disabled = false; tb.textContent = teks; }
 });
-
-/* ---------- geser halaman mushaf: usap ke kanan = halaman berikutnya ---------- */
-let sentuh = null;
-document.addEventListener('touchstart', (e) => { sentuh = bisaUsap() && e.target.closest('.lembar') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
-document.addEventListener('touchend', (e) => { if (!sentuh) return; const x = e.changedTouches[0].clientX - sentuh[0], y = e.changedTouches[0].clientY - sentuh[1]; sentuh = null; if (Math.abs(x) > 55 && Math.abs(x) > Math.abs(y) * 1.6) pindahHal(halamanKini() + (x > 0 ? 1 : -1)); }, { passive: true });
 
 /* ---------- mulai ---------- */
 const tema = () => { if (U.mode === 'auto') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = U.mode; };
@@ -236,6 +286,6 @@ function pasangPembaruan() {
     const [, m, t] = await Promise.all([muatMeta(), kv.get('mode').catch(() => ''), kv.get('terkirim').catch(() => null), mulai()]);
     U.mode = m || 'auto'; tema(); const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
   } catch (e) { console.error(e); layar.innerHTML = '<main><p class="kosong">Aplikasi gagal dimuat. Cek internet, lalu buka ulang.</p></main>'; return; }
-  await pindah(); sinkron(); setTimeout(() => muatAyat().catch(() => {}), 2500);
+  await pindah(); sinkron(); setTimeout(() => siapkanHalaman().catch(() => {}), 6000);
   if (!DEMO && 'serviceWorker' in navigator) pasangPembaruan();
 })();

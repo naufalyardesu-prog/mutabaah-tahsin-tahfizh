@@ -35,10 +35,21 @@ Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **Unduh lapor
 
 Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi buka **Data → Santri → Buat PIN yang belum ada**. Kolom KODE_MUSYRIF diisi kode, misalnya `M01`.
 
+## Input harian
+
+Pencet **+** di sebelah nama santri, lalu pilih:
+
+- **Tidak hadir**: Alpha, Izin, Sakit, Lainnya. Masuk ke tab **Absen**.
+- **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Lainnya. Masuk ke tab **Absen**.
+- **Setoran**: Hafalan baru, Murojaah, Tahsin, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir.
+
+Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku. Target hafalan dibagi rata ke hari Senin–Jumat.
+
 ## Yang wajib diingat
 
 - **Jangan bagikan Sheet-nya sembarangan.** Isinya PIN dan nomor WA orang tua. Cukup admin yang punya akses.
 - **Code.gs diubah?** Deploy ulang lewat **Kelola deployment → Edit → Versi baru**. Jangan bikin deployment baru, nanti URL-nya ganti.
+- **Kode server (Code.gs) berubah?** Buka Sheet, **Ekstensi → Apps Script**, ganti seluruh isinya dengan `backend/Code.gs` yang baru, simpan. Lalu **Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy**. Jangan bikin deployment baru, nanti alamatnya beda. Tab dan kolom yang kurang ditambah sendiri di pemakaian pertama. Cek alamat `/exec`: angka `versi` harus ikut naik.
 - **File tampilan diubah?** Naikkan `VERSI` di `js/util.js`, lalu jalankan `node tools/segel.mjs`. HP yang sudah pasang akan ganti versi sendiri. Versi yang lagi dipakai kelihatan di menu **Akun**, paling bawah.
 - **Judul kolom di Sheet jangan diganti.** Urutannya boleh digeser.
 - **Tashih teks mushaf** oleh ustadz sebelum dipakai rutin.

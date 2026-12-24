@@ -9,7 +9,9 @@ function isiDemo(api, GAS) {
   const santri = [['1001', 'Contoh Ahmad', '7A', 'L', 'Tahfizh', 'M01', [30], 0.95, 24], ['1002', 'Contoh Bilal', '7A', 'L', 'Tahfizh', 'M01', [], 0.6, 20], ['1003', 'Contoh Hamzah', '8A', 'L', 'Tahfizh', 'M01', [29, 30], 0.9, 30],
     ['1004', 'Contoh Umar', '8B', 'L', 'Tahsin', 'M01', [], 0.8, 0], ['1005', 'Contoh Zaid', '9A', 'L', 'Tahfizh', 'M01', [28, 29, 30], 0.35, 24], ['1006', 'Contoh Salman', '7B', 'L', 'Tahsin', 'M01', [], 0.7, 0],
     ['2001', 'Contoh Aisyah', '7A', 'P', 'Tahfizh', 'M02', [30], 0.95, 24], ['2002', 'Contoh Hafshah', '8A', 'P', 'Tahfizh', 'M02', [30], 0.75, 20], ['2003', 'Contoh Maryam', '8B', 'P', 'Tahsin', 'M02', [], 0.85, 0], ['2004', 'Contoh Zainab', '9B', 'P', 'Tahfizh', 'M02', [29, 30], 0.8, 28]];
-  const JUZ = { 28: 5105, 29: 5242, 27: 4706, 30: 5673 }, AKHIR = { 27: 5104, 28: 5241, 29: 5672, 30: 6236 }, kirim = [];
+  const JUZ = { 28: 5105, 29: 5242, 27: 4706, 30: 5673 }, AKHIR = { 27: 5104, 28: 5241, 29: 5672, 30: 6236 }, kirim = [], absen = [];
+  const ALASAN = [['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Sakit', ''], ['Hadir tidak setor', 'Persiapan', 'Lomba cerdas cermat'], ['Tidak hadir', 'Izin', ''], ['Hadir tidak setor', 'Ujian', ''], ['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Alpha', ''], ['Tidak hadir', 'Lainnya', 'Acara keluarga']];
+  const pekanan = (d) => [0, 6].includes(new Date(hari(d) + 'T00:00:00Z').getUTCDay());
   const nilai = (mutu) => Array.from({ length: 5 }, (_, i) => { const x = acak() * (i === 4 ? 0.8 : 1); return x < mutu * 0.55 ? 'A' : x < mutu * 1.05 ? 'B' : x < 0.97 ? 'C' : 'D'; });
   const bagus = ['Alhamdulillah lancar, pertahankan', 'Bacaannya makin tenang', 'Ghunnah sudah lebih jelas'], perbaiki = ["Panjang mad thabi'i masih kurang", 'Makhraj ض perlu dilatih', 'Perlu murojaah sebelum lanjut'];
   santri.forEach((s, k) => {
@@ -19,7 +21,11 @@ function isiDemo(api, GAS) {
     if (hal) api('simpanTarget', A, id, { hal, mulai: hari(-63), selesai: hari(56) });
     let juz = juzAwal.length ? Math.min(...juzAwal) - 1 : 30, ayat = JUZ[juz], jilid = 3 + k % 3, lembar = 4;
     for (let d = -62; d <= 0; d++) {
-      if ((d + 700) % 7 > 4 || acak() > rajin * 0.62 || (d === 0 && k % 2) || (id === '1005' && d > -11)) continue;
+      if (pekanan(d)) continue;
+      if (acak() > rajin * 0.78 || (d === 0 && k % 2) || (id === '1005' && d > -11)) {
+        const s = id === '1005' && d > -11 ? ALASAN[1] : pilih(ALASAN); if (d !== 0 || k === 1 || k === 3) absen.push({ id: 'absen-' + id + '-' + hari(d).replace(/-/g, ''), tgl: hari(d), santri: id, hadir: s[0], alasan: s[1], catatan: s[2] });
+        continue;
+      }
       const n = nilai(rajin), lanjut = n[0] < 'C' || acak() < 0.3, x = { id: 'demo-' + id + '-' + (d + 100), tgl: hari(d), santri: id, nilai: n, hasil: lanjut ? 'Lanjut' : 'Ulangi', catatan: acak() < 0.35 ? pilih(lanjut ? bagus : perbaiki) : '' };
       if (halaqoh === 'Tahsin') { Object.assign(x, { keg: 'Tahsin', materi: 'iqro', jilid, dari: lembar, sampai: lembar + 1 }); if (lanjut) { lembar += 2; if (lembar > 30) { lembar = 1; jilid = Math.min(6, jilid + 1); } } }
       else if (acak() < 0.3 && juzAwal.length) { const a = JUZ[30] + Math.floor(acak() * 400); Object.assign(x, { keg: 'Murojaah', materi: 'quran', dari: a, sampai: a + 20 }); }
@@ -27,5 +33,6 @@ function isiDemo(api, GAS) {
       kirim.push(x);
     }
   });
-  for (let i = 0; i < kirim.length; i += 50) api('simpanSetoran', A, kirim.slice(i, i + 50)).hasil.forEach((h) => { if (!h.ok) throw new Error(h.id + ' ' + h.pesan); });
+  kirim.push({ id: 'demo-tasmi-1003', tgl: hari(-9), santri: '1003', keg: "Tasmi' 1 juz", juz: [30], materi: 'quran', nilai: ['A', 'B', 'A', 'B', 'A'], hasil: 'Lanjut', catatan: '' });
+  [['simpanSetoran', kirim], ['simpanAbsen', absen]].forEach(([fn, d]) => { for (let i = 0; i < d.length; i += 50) api(fn, A, d.slice(i, i + 50)).hasil.forEach((h) => { if (!h.ok) throw new Error(h.id + ' ' + h.pesan); }); });
 }

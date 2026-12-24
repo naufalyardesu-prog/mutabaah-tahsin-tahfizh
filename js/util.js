@@ -1,6 +1,6 @@
 // Pembantu kecil: teks aman, tanggal WIB, ikon.
 /** Naikkan tiap rilis, lalu jalankan `node tools/segel.mjs`. */
-export const VERSI = 11;
+export const VERSI = 12;
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''));
@@ -10,6 +10,10 @@ const fWIB = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 
 export const hariIni = () => fWIB.format(new Date());
 const utc = (t) => { const [y, m, d] = t.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 export const geser = (t, n) => new Date(utc(t) + n * 864e5).toISOString().slice(0, 10);
+/** Sekolah aktif Senin–Jumat. Jumlah hari sekolah dari a sampai b, dua-duanya ikut dihitung. */
+const seninKe = (t) => utc(t) / 864e5 + 3, sampaiHari = (n) => Math.floor(n / 7) * 5 + Math.min(5, n % 7 + 1);
+export const hariSekolah = (a, b) => (b < a ? 0 : sampaiHari(seninKe(b)) - sampaiHari(seninKe(a) - 1));
+export const akhirPekan = (t) => seninKe(t) % 7 > 4;
 export const selisih = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 const GAYA = {
   pendek: { day: 'numeric', month: 'short' }, sedang: { day: 'numeric', month: 'short', year: 'numeric' },
@@ -39,6 +43,7 @@ const P = {
   cari: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', luring: '<path d="M3 3l18 18M8 18h9M5.500 9.500A5 5 0 0 0 7 18M10 6.300A6 6 0 0 1 17.500 11c1.900.2 3.300 1.700 3.300 3.500 0 .8-.3 1.600-.8 2.200"/>',
   rumah: '<path d="M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z"/>', riwayat: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
   unduh: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', bagi: '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.2 10.8l7-4M8.2 13.2l7 4"/>',
+  absen: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9.5 13.2l5 5M14.5 13.2l-5 5"/>', hadir: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8.8 15.5l2.4 2.3 4-4.3"/>',
   kunci: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l3 3"/>'
 };
 export const ikon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;

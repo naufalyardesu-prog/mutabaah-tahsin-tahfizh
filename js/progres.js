@@ -1,6 +1,6 @@
 // Hitung hafalan dari riwayat setoran. Yang dihitung: juz awal + Ziyadah yang hasilnya Lanjut.
-import { Q, halKe, juzKe, akhirHal, akhirJuz } from './quran.js';
-import { hariIni, geser, selisih } from './util.js';
+import { Q, KURIKULUM, juzKe, akhirHal, akhirJuz } from './quran.js';
+import { hariIni, geser, hariSekolah } from './util.js';
 
 let bobot, bobotJuz;
 function siapkan() {
@@ -12,6 +12,8 @@ function siapkan() {
 const urutLama = (a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : (a.ubah || 0) - (b.ubah || 0));
 export const urutBaru = (a, b) => urutLama(b, a);
 
+/** Halaman yang mestinya sudah tercapai di akhir tanggal d. Target dibagi rata ke hari sekolah, jadi Sabtu-Minggu datar. */
+export const mestinyaPada = (t, d) => t.hal * hariSekolah(t.mulai, d < t.selesai ? d : t.selesai) / (hariSekolah(t.mulai, t.selesai) || 1);
 /** `kini`: hitung keadaan target per tanggal itu (laporan bulan lalu dihitung per akhir bulannya). */
 export function progres(santri, daftar, kini = hariIni()) {
   siapkan();
@@ -26,12 +28,12 @@ export function progres(santri, daftar, kini = hariIni()) {
   let target = null;
   if (t.hal && t.mulai && t.selesai) {
     const dapat = antara(t.mulai, t.selesai);
-    const lama = selisih(t.mulai, t.selesai) || 1, jalan = Math.min(lama, Math.max(0, selisih(t.mulai, kini)));
-    const mestinya = t.hal * jalan / lama, beda = dapat - mestinya, sisaHari = Math.max(0, selisih(kini, t.selesai));
+    const mestinya = mestinyaPada(t, kini < hariIni() ? kini : geser(kini, -1));   // hari ini belum ditagih, setorannya bisa jadi belum masuk
+    const beda = dapat - mestinya, sisaHari = hariSekolah(kini, t.selesai);
     target = { ...t, dapat, mestinya, beda, sisaHari, status: dapat >= t.hal - 1e-6 ? 'tercapai' : beda >= -0.5 ? 'sesuai' : 'kurang',
-      perPekan: sisaHari ? Math.max(0, t.hal - dapat) / (sisaHari / 7) : 0 };
+      perHari: sisaHari ? Math.max(0, t.hal - dapat) / sisaHari : 0 };
   }
-  return { hafal, hal: total, awal, tambah, antara, target, juz: Array.from({ length: 30 }, (_, i) => ({ no: i + 1, ada: juz[i + 1], dari: bobotJuz[i + 1] })),
+  return { hafal, hal: total, awal, tambah, antara, target, juz: KURIKULUM.map((no) => ({ no, ada: juz[no], dari: bobotJuz[no] })),
     jumlahJuz: juz.reduce((x, v, i) => x + (i ? v / bobotJuz[i] : 0), 0) };
 }
 
@@ -47,9 +49,9 @@ export function saran(santri, daftar, keg, materi) {
   let dari = akhir ? akhir.sampai + 1 : 0;
   if (keg === 'Ziyadah') {
     const { hafal } = progres(santri, daftar);
-    if (!dari || dari > 6236 || hafal[dari]) {                           // juz ini habis: mundur ke juz tertinggi yang belum selesai
+    if (!dari || dari > 6236 || hafal[dari]) {                           // juz ini habis: lanjut ke juz berikutnya di kurikulum yang belum selesai
       dari = 0;
-      for (let j = 30; j >= 1 && !dari; j--) for (let i = Q.juz[j - 1]; i <= akhirJuz(j); i++) if (!hafal[i]) { dari = i; break; }
+      for (const j of KURIKULUM) { for (let i = Q.juz[j - 1]; i <= akhirJuz(j); i++) if (!hafal[i]) { dari = i; break; } if (dari) break; }
     }
   }
   if (!dari || dari > 6236) dari = akhir ? 1 : Q.juz[29];
@@ -68,4 +70,4 @@ export function pekanan(daftar) {
   const kini = hariIni();
   return Array.from({ length: 8 }, (_, i) => { const b = geser(kini, -7 * (7 - i)), a = geser(b, -6); return { a, b, n: daftar.filter((s) => s.tgl >= a && s.tgl <= b).length }; });
 }
-export const halTeks = (id) => halKe(id);
+

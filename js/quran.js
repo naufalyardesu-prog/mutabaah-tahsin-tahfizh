@@ -20,11 +20,14 @@ export const juzKe = (id) => cari(Q.juz, id) + 1;
 export const akhirHal = (h) => (h >= 604 ? 6236 : Q.hal[h] - 1);
 export const akhirSurat = (s) => Q.awal[s] + Q.surat[s][2] - 1;
 export const akhirJuz = (j) => (j >= 30 ? 6236 : Q.juz[j] - 1);
+/** Urutan hafalan di kurikulum sekolah. */
+export const KURIKULUM = [30, 29, 28, 27, 26, ...Array.from({ length: 25 }, (_, i) => i + 1)];
+export const teksJuz = (d) => { const j = [...d].sort((a, b) => a - b), n = j.length; return `Juz ${n > 1 && j[n - 1] - j[0] === n - 1 ? `${j[0]}–${j[n - 1]}` : [...d].sort((a, b) => KURIKULUM.indexOf(a) - KURIKULUM.indexOf(b)).join(', ')}`; };
 export function rentang(a, b) {
   const x = suratKe(a), y = suratKe(b), n = ayatNo(a), m = ayatNo(b);
   if (x === y) return n === 1 && m === Q.surat[x][2] ? `${Q.surat[x][0]} (lengkap)` : n === m ? `${Q.surat[x][0]} ${n}` : `${Q.surat[x][0]} ${n}–${m}`;
   return `${Q.surat[x][0]} ${n} – ${Q.surat[y][0]} ${m}`;
 }
-export const bacaan = (s) => (s.materi === 'iqro' ? `Iqro' ${s.jilid} hal ${s.dari}${s.sampai > s.dari ? '–' + s.sampai : ''}` : rentang(s.dari, s.sampai));
+export const bacaan = (s) => (s.juz ? teksJuz(s.juz) : s.materi === 'iqro' ? `Iqro' ${s.jilid} hal ${s.dari}${s.sampai > s.dari ? '–' + s.sampai : ''}` : rentang(s.dari, s.sampai));
 /** Versi HTML: nama surat dan nomor ayatnya tidak terpotong di tengah baris. */
 export const bacaanH = (s) => bacaan(s).split(' – ').map((t) => `<span class="nb">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join(' – ');
