@@ -33,7 +33,17 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 
 Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **Unduh laporan PDF**, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
 
-Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi buka **Data → Santri → Buat PIN yang belum ada**. Kolom KODE_MUSYRIF diisi kode, misalnya `M01`.
+Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi buka **Data → Santri → Buat PIN yang belum ada**. Aturan mengisinya:
+
+| Kolom | Isi |
+|---|---|
+| NIS | Angka atau huruf tanpa spasi. Jangan diganti setelah ada setoran, nanti riwayatnya terputus |
+| KODE_MUSYRIF | Kodenya, misalnya `M01`, bukan namanya |
+| WA_ORTU | Satu nomor saja, misalnya `081234567890`. Saudara kandung pakai nomor yang sama, nanti ortu melihat semuanya |
+| JUZ_AWAL | Nomor juz dipisah koma, misalnya `29,30` |
+| TARGET_MULAI, TARGET_SELESAI | Tanggal seperti `2027-01-31`. `31/1/2027` juga terbaca |
+
+Ada isian yang salah bentuk? Aplikasi melewatinya dan menulis daftarnya di **Ringkasan** admin, di kartu "isian di Sheet perlu dibetulkan".
 
 ## Demo pengguna baru
 
@@ -56,13 +66,17 @@ Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yan
 - **Kode server (Code.gs) berubah?** Buka Sheet, **Ekstensi → Apps Script**, ganti seluruh isinya dengan `backend/Code.gs` yang baru, simpan. Lalu **Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy**. Jangan bikin deployment baru, nanti alamatnya beda. Tab dan kolom yang kurang ditambah sendiri di pemakaian pertama. Cek alamat `/exec`: angka `versi` harus ikut naik.
 - **File tampilan diubah?** Naikkan `VERSI` di `js/util.js`, lalu jalankan `node tools/segel.mjs`. HP yang sudah pasang akan ganti versi sendiri. Versi yang lagi dipakai kelihatan di menu **Akun**, paling bawah.
 - **Judul kolom di Sheet jangan diganti.** Urutannya boleh digeser.
+- **Tab Setoran dan Absen jangan diedit atau dihapus langsung di Sheet.** Ubah dan hapus lewat aplikasi, supaya semua HP ikut berubah. Kalau telanjur, HP yang sudah pernah membukanya harus keluar akun lalu masuk lagi.
 - **Tashih teks mushaf** oleh ustadz sebelum dipakai rutin.
 
 ## Kalau ada masalah
 
 | Gejala | Penyebab |
 |---|---|
-| "Server belum bisa dihubungi" | URL di `config.js` salah, atau akses deployment bukan "Siapa saja" |
+| "Server lagi sibuk" | Google lagi penuh, dicoba lagi sendiri. Kalau terus-terusan: URL di `config.js` salah, atau akses deployment bukan "Siapa saja" |
+| "Tanggal atau jam HP ini salah" | Nyalakan tanggal dan jam otomatis di pengaturan HP. Yang telanjur dicatat, betulkan tanggalnya di riwayat santri |
+| "Jangan tutup aplikasi dulu" | Memori HP penuh atau browsernya mode privat, jadi datanya belum tersimpan di HP. Tunggu sampai terkirim |
+| Santri tidak muncul di halaqoh | KODE_MUSYRIF kosong atau salah tulis. Cek Ringkasan admin |
 | "Server belum disiapkan" | Fungsi `setup` belum dijalankan |
 | "Sesi habis" | PIN baru diganti, akun dinonaktifkan, atau sudah 60 hari |
 | "Terlalu banyak salah PIN" | 5 kali salah, tunggu 10 menit |

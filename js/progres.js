@@ -43,7 +43,8 @@ export function saran(santri, daftar, keg, materi) {
   if (materi === 'iqro') {
     if (!akhir) return { jilid: 1, dari: 1, sampai: 1, dariSetoran: null };
     if (akhir.hasil === 'Ulangi') return { jilid: akhir.jilid, dari: akhir.dari, sampai: akhir.sampai, dariSetoran: akhir };
-    return { jilid: akhir.jilid, dari: akhir.sampai + 1, sampai: akhir.sampai + 1, dariSetoran: akhir };
+    const habis = akhir.sampai >= 60, h = habis ? 1 : akhir.sampai + 1;     // 60 halaman batas paling jauh satu jilid di server
+    return { jilid: habis ? Math.min(6, akhir.jilid + 1) : akhir.jilid, dari: h, sampai: h, dariSetoran: akhir };
   }
   if (akhir && akhir.hasil === 'Ulangi') return { dari: akhir.dari, sampai: akhir.sampai, dariSetoran: akhir };
   let dari = akhir ? akhir.sampai + 1 : 0;

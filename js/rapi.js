@@ -1,0 +1,43 @@
+// Rapikan data dari Sheet sebelum dipakai. Admin boleh mengetik langsung di Sheet, jadi bentuknya bisa macam-macam:
+// yang masih terbaca dibetulkan, yang tidak terbaca dilewati dan dilaporkan ke admin. Satu isian salah tidak boleh bikin layar kosong.
+import { nomorWA } from './util.js';
+
+const BULAN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+/** 2027-1-5, 5/1/2027, 5-1-2027, atau 5 Januari 2027 jadi 2027-01-05. Tidak terbaca: ''. */
+export function tglRapi(t) {
+  const s = String(t ?? '').trim().toLowerCase(), a = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(s), b = a ? null : /^(\d{1,2})[-/.\s]+(\d{1,2}|[a-z]{3,9})[-/.\s]+(\d{4})$/.exec(s);
+  if (!a && !b) return '';
+  const [y, bln, h] = a ? [+a[1], +a[2], +a[3]] : [+b[3], +b[2] || BULAN[b[2].slice(0, 3)] || 0, +b[1]], d = new Date(Date.UTC(y, bln - 1, h));
+  return y > 2000 && y < 2100 && d.getUTCMonth() === bln - 1 && d.getUTCDate() === h ? d.toISOString().slice(0, 10) : '';
+}
+const cocok = (daftar, x) => daftar.find((v) => v.toLowerCase() === String(x ?? '').trim().toLowerCase());
+
+/** Mengembalikan santri yang sudah rapi. Isian yang salah ditulis ke `salah` sebagai kalimat pendek buat admin. */
+export function rapiSantri(s, salah = []) {
+  const nama = String(s.nama || '').trim() || `NIS ${s.id}`, t = s.target || {}, hal = Math.round(+t.hal) || 0; let target = { hal: 0, mulai: '', selesai: '' };
+  if (hal) {
+    const mulai = tglRapi(t.mulai), selesai = tglRapi(t.selesai);
+    if (hal < 0 || hal > 604) salah.push(`${nama}: TARGET_HAL harus 1 sampai 604`);
+    else if (!mulai || !selesai) salah.push(`${nama}: tanggal target kosong atau tidak terbaca, tulis seperti 2027-01-31`);
+    else if (selesai <= mulai) salah.push(`${nama}: TARGET_SELESAI harus setelah TARGET_MULAI`);
+    else target = { hal, mulai, selesai };
+  }
+  if (!s.nama) salah.push(`${nama}: namanya kosong`);
+  if (!/^[A-Za-z0-9.-]{1,40}$/.test(s.id)) salah.push(`${nama}: NIS cuma boleh angka, huruf, titik, dan strip`);
+  if (s.wa) { const n = nomorWA(s.wa).length; if (n < 10 || n > 15) salah.push(`${nama}: nomor WA orang tua belum benar, isi satu nomor saja`); }
+  return { ...s, nama, kelas: String(s.kelas || ''), halaqoh: /tahsin/i.test(s.halaqoh) ? 'Tahsin' : 'Tahfizh', juzAwal: s.juzAwal || [], target };
+}
+
+const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", "Tasmi'", 'Ujian'];
+/** null: barisnya tidak bisa dibaca. */
+export function rapiSetoran(x) {
+  const tgl = tglRapi(x.tgl), keg = cocok(KEGIATAN, x.keg), hasil = cocok(['Lanjut', 'Ulangi'], x.hasil), urut = Number.isInteger(x.dari) && Number.isInteger(x.sampai) && x.dari > 0 && x.sampai >= x.dari;
+  if (!tgl || !keg || !hasil || !(x.materi === 'iqro' ? urut && x.jilid >= 1 && x.jilid <= 6 : (urut && x.sampai <= 6236) || (x.juz && x.juz.length))) return null;
+  return { ...x, tgl, keg, hasil, nilai: [0, 1, 2, 3, 4].map((i) => cocok(['A', 'B', 'C', 'D'], (x.nilai || [])[i]) || '') };
+}
+const ALASAN = { 'Tidak hadir': ['Alpha', 'Izin', 'Sakit', 'Lainnya'], 'Hadir tidak setor': ['Persiapan', 'Ujian', 'Belum siap', 'Lainnya'] };
+export function rapiAbsen(x) {
+  const tgl = tglRapi(x.tgl), hadir = cocok(Object.keys(ALASAN), x.hadir); if (!tgl || !hadir) return null;
+  const alasan = cocok(ALASAN[hadir], x.alasan), catatan = String(x.catatan || '').trim();
+  return { ...x, tgl, hadir, alasan: alasan || 'Lainnya', catatan: alasan && alasan !== 'Lainnya' ? catatan : catatan || (alasan ? '' : String(x.alasan || '').trim()) || 'tanpa keterangan' };
+}

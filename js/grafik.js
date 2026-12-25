@@ -4,7 +4,7 @@ import { mestinyaPada } from './progres.js';
 
 const simpan = new Map(); let nomor = 0;
 const pengamat = new ResizeObserver((d) => d.forEach((e) => gambarSatu(e.target)));
-const pasang = (jenis, data, label) => { const id = 'g' + ++nomor; simpan.set(id, { jenis, data }); return `<div class="grafik" data-g="${id}" role="img" aria-label="${esc(label)}"></div>`; };
+const pasang = (jenis, data, label) => { const id = 'g' + ++nomor; simpan.set(id, { jenis, data }); return `<div class="grafik" data-g="${id}" style="min-height:${jenis === 'garis' ? 190 : 130}px" role="img" aria-label="${esc(label)}"></div>`; };
 export function gambarGrafik(akar) { pengamat.disconnect(); const ada = new Set(); akar.querySelectorAll('[data-g]').forEach((el) => { ada.add(el.dataset.g); pengamat.observe(el); }); simpan.forEach((_, k) => { if (!ada.has(k)) simpan.delete(k); }); }
 function gambarSatu(el) { const g = simpan.get(el.dataset.g); if (!g || el.clientWidth < 40 || el.dataset.w === String(el.clientWidth)) return; el.dataset.w = el.clientWidth; ({ garis, batang })[g.jenis](el, g.data); }
 const langkah = (m) => { const k = 10 ** Math.floor(Math.log10(m / 3 || 1)); return [1, 2, 5, 10].map((x) => x * k).find((x) => m / x <= 4) || 1; };

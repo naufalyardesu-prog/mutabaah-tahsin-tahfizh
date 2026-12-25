@@ -1,6 +1,6 @@
 // Pembantu kecil: teks aman, tanggal WIB, ikon.
 /** Naikkan tiap rilis, lalu jalankan `node tools/segel.mjs`. */
-export const VERSI = 19;
+export const VERSI = 20;
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''));
@@ -19,10 +19,10 @@ const GAYA = {
   pendek: { day: 'numeric', month: 'short' }, sedang: { day: 'numeric', month: 'short', year: 'numeric' },
   panjang: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, hari: { weekday: 'long', day: 'numeric', month: 'long' }
 };
-export const tgl = (t, gaya = 'pendek') => (t ? new Intl.DateTimeFormat('id-ID', { ...GAYA[gaya], timeZone: 'UTC' }).format(utc(t)) : '-');
+export const tgl = (t, gaya = 'pendek') => { const n = t ? utc(t) : NaN; return Number.isNaN(n) ? '-' : new Intl.DateTimeFormat('id-ID', { ...GAYA[gaya], timeZone: 'UTC' }).format(n); };
 export const lalu = (t) => { const n = selisih(t, hariIni()); return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : n < 14 ? `${n} hari lalu` : tgl(t); };
 export const angka = (n, d = 1) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: d }).format(n);
-export const inisial = (n) => n.replace(/^(ustadz|ustadzah|ust\.?)\s+/i, '').split(/\s+/).slice(0, 2).map((x) => x[0] || '').join('').toUpperCase();
+export const inisial = (n) => n.replace(/^(ustadzah|ustadz|ust)(\.\s*|\s+)/i, '').split(/\s+/).slice(0, 2).map((x) => x[0] || '').join('').toUpperCase();
 export const nomorWA = (x) => { let n = String(x || '').replace(/\D/g, ''); if (n.startsWith('0')) n = '62' + n.slice(1); else if (n.startsWith('8')) n = '62' + n; return n; };
 
 const P = {

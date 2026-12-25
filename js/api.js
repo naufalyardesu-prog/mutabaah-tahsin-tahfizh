@@ -15,10 +15,10 @@ async function panggilDemo(fn, args) {
 async function panggilServer(fn, args) {
   if (navigator.onLine === false) throw LURING();
   const henti = new AbortController(), jam = setTimeout(() => henti.abort(), 30000);
-  let r;
-  try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: henti.signal }); }
+  let teks;
+  try { teks = await (await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }), signal: henti.signal })).text(); }   // batas waktunya sampai jawabannya selesai diunduh
   catch (e) { throw LURING(); } finally { clearTimeout(jam); }
-  try { return await r.json(); } catch (e) { throw new Galat('Server belum bisa dihubungi. Cek deployment Apps Script.', 'SERVER'); }
+  try { return JSON.parse(teks); } catch (e) { throw new Galat('Server lagi sibuk. Coba lagi sebentar.', 'SIBUK'); }   // Google membalas halaman web, bukan data
 }
 export async function panggil(fn, ...args) {
   const j = await (DEMO ? panggilDemo(fn, args) : panggilServer(fn, args));

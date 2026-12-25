@@ -6,7 +6,7 @@ import { saran, ASPEK } from './progres.js';
 import { idAbsen, absenPada, labelAbsen, teksAbsen, WAKTU } from './absen.js';
 import { bisaSimpan, jumlahTersimpan, simpanHalaman, halamanJuz } from './mushaf.js';
 import { gambarGrafik } from './grafik.js';
-import { bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
+import { F, bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
 import { RENTANG, rentangTgl, dataLaporan, siapkanPDF, buatPDF } from './pdf.js';
 import { mulaiDemo, batalDemo, lanjutkanDemo, lagiDemo, lagiSapa, layarSapa, jalankanDemo, aksiTur, pasangAlat } from './tur.js';
 import * as L from './layar.js';
@@ -19,7 +19,7 @@ let animAwal = -1e4, animIsi = false;                                      // ka
 const animasi = (isi = false) => { animAwal = performance.now(); animIsi = isi; };
 const pasangAnimasi = () => { const lewat = performance.now() - animAwal, on = lewat < 900; layar.classList.toggle('muncul', on); layar.classList.toggle('isi', on && animIsi); layar.style.setProperty('--lewat', Math.round(lewat) + 'ms'); };
 let rute = '', dalam = (history.state && history.state.d) || 0;
-const urai = () => { const h = decodeURIComponent(location.hash.slice(1)), i = h.indexOf('-'); return i < 0 ? [h, ''] : [h.slice(0, i), h.slice(i + 1)]; };
+const urai = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* alamatnya terpotong */ } const i = h.indexOf('-'); return i < 0 ? [h, ''] : [h.slice(0, i), h.slice(i + 1)]; };
 const pergi = (h, ganti) => { if (ganti) { history.replaceState({ d: dalam }, '', '#' + h); pindah(); } else location.hash = h; };
 const mundur = () => { if (dalam > 0) history.back(); else pergi(NAV[S.saya.peran][0][0], true); };
 const boleh = { halaqoh: ['musyrif'], ringkasan: ['admin'], data: ['admin'], santri: ['admin'], musyrif: ['admin'], laporan: ['admin', 'musyrif'], detail: ['admin', 'musyrif'], setor: ['admin', 'musyrif'], ubah: ['admin', 'musyrif'], progres: ['ortu', 'santri'], riwayat: ['ortu', 'santri'], akun: ['admin', 'musyrif', 'ortu', 'santri'] };
@@ -37,7 +37,8 @@ function gambar() {
   if (lagiSapa()) { gambarSapa(); return; }
   const [n, id] = urai(), y = scrollY;
   if (!LAYAR[n] || !boleh[n].includes(S.saya.peran)) return;                // rute belum siap (misalnya baru masuk), nanti digambar pindah()
-  layar.innerHTML = LAYAR[n](id); layar.className = 'l-' + n; pasangAnimasi();
+  let isi; try { isi = LAYAR[n](id); } catch (e) { console.error(e); isi = L.layarGagal(); }
+  layar.innerHTML = isi; layar.className = 'l-' + n; pasangAnimasi();
   nav.hidden = DIAM.includes(n);
   nav.innerHTML = NAV[S.saya.peran].map(([r, i, t]) => `<a href="#${r}" ${r === n || (n === 'detail' && r === NAV[S.saya.peran][0][0]) ? 'aria-current="page"' : ''}>${ikon(i)}<span>${t}</span></a>`).join('');
   if (n === 'setor' || n === 'ubah') siapkanForm();
@@ -65,7 +66,7 @@ document.addEventListener('click', (e) => { const a = e.target.closest('a[href^=
 function maju(h) { if ('#' + h === location.hash) return; if (S.latihan) { pergi(h, true); return; } dalam++; history.pushState({ d: dalam }, '', '#' + h); pindah(); }
 
 /* ---------- status, pesan singkat, dialog ---------- */
-function status() { const el = $('#status'), s = S.token && !S.habis && !lagiSapa() ? L.statusSinkron() : null; el.hidden = !s; if (s) { el.className = s[0]; el.textContent = s[1]; } }
+function status() { const el = $('#status'), s = S.token && !S.habis && !lagiSapa() ? L.statusSinkron() : null; el.hidden = !s; if (s) { el.className = s[0]; el.textContent = s[1]; document.documentElement.style.setProperty('--status', el.offsetHeight + 'px'); } }   // tingginya bisa dua baris atau kena poni HP
 let jamPesan; const pesan = (t) => { const el = $('#pesan'); el.textContent = t; el.classList.add('tampil'); clearTimeout(jamPesan); jamPesan = setTimeout(() => el.classList.remove('tampil'), 3200); };
 const dialog = (h) => { dlg.innerHTML = `<div tabindex="-1" autofocus>${h}</div>`; if (!dlg.open) { if (S.latihan) dlg.show(); else dlg.showModal(); } };   // waktu demo tidak modal, supaya sorotannya bisa di atasnya
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
@@ -79,12 +80,13 @@ function dialogWA(s, teks, kunci, judul) {
 }
 
 /* ---------- Input data: absen atau setoran ---------- */
-const bukaInput = (id, t, buka = '') => { U.input = { id, tgl: t || hariIni(), buka, lain: '' }; dialog(L.isiInput()); };
+const adaSantri = (id) => santriId(id) || (dlg.close(), pesan('Santri ini sudah tidak ada di akun ini.'), null);   // baru saja dipindah atau dinonaktifkan admin
+const bukaInput = (id, t, buka = '') => { if (!adaSantri(id)) return; U.input = { id, tgl: t || hariIni(), buka, lain: '' }; dialog(L.isiInput()); };
 /** Santri berikutnya di halaqoh yang sama yang belum diinput hari ini. */
 const berikutnya = (s) => { const kini = hariIni(); return santriAktif().find((y) => y.id !== s.id && y.musyrif === s.musyrif && !absenPada(y.id, kini) && !setoranSantri(y.id).some((z) => z.tgl === kini)); };
 const tombolLanjut = (s) => { const y = berikutnya(s); return y ? `<button class="utama" data-a="input" data-v="${esc(y.id)}">Lanjut ke ${esc(y.nama)}</button>` : ''; };
 async function simpanAbsen(hadir, alasan, catatan) {
-  const { id, tgl: t } = U.input, s = santriId(id), lama = absenPada(id, t);
+  const { id, tgl: t } = U.input, s = adaSantri(id), lama = absenPada(id, t); if (!s) return;
   const x = { id: idAbsen(id, t), absen: true, tgl: t, santri: id, musyrif: S.saya.peran === 'musyrif' ? S.saya.id : (s.musyrif || S.saya.id), hadir, alasan, catatan: catatan ?? (lama && lama.hadir === hadir && lama.alasan === alasan ? lama.catatan : '') };
   await catat(x); selesaiAbsen(x);
 }
@@ -139,7 +141,7 @@ const A = {
   intip() { const p = $('#masuk-pin'), b = p.nextElementSibling, buka = p.type === 'password'; p.type = buka ? 'text' : 'password'; b.innerHTML = ikon(buka ? 'mata' : 'matatutup'); b.setAttribute('aria-label', buka ? 'Sembunyikan PIN' : 'Lihat PIN'); },
   periode(d) { U.periode = d.v; animasi(true); gambar(); }, 'tab-data'(d) { U.data = d.v; U.cari = ''; animasi(true); gambar(); }, anak(d) { U.anak = d.v; animasi(); gambar(); }, lebih() { U.banyak += 20; gambar(); },
   juz(d) { $('#ket-juz').textContent = d.v; },
-  mode(d) { U.mode = d.v; tema(); kv.set('mode', d.v); gambar(); },
+  mode(d) { U.mode = d.v; tema(); kv.set('mode', d.v).catch(() => {}); gambar(); }, 'muat-ulang'() { location.reload(); },
   async sinkron() { await cobaLagi(); pesan(S.luring ? 'Masih offline. Setoran tetap aman di HP.' : S.galat || 'Sudah sinkron.'); },
   async 'buang-antre'(d) { if (await tanya('Buang setoran ini?', 'Setoran ini belum masuk server dan akan hilang dari HP.', 'Buang')) { await buang(d.v); pesan('Setoran dibuang.'); } },
   async keluar() {
@@ -147,7 +149,7 @@ const A = {
     batalDemo(); await keluar(); hapusTampilan(); history.replaceState(null, '', location.pathname); dalam = 0; gambar();
   },
   async pasang() { const p = U.pwa; U.pwa = null; if (p) { p.prompt(); await p.userChoice.catch(() => {}); } gambar(); },
-  wa(d) { const s = santriId(d.v), [n] = urai(); dialogWA(s, pesanRekap(s, n === 'laporan' ? U.periode : '7'), n === 'laporan' ? L.kunciKirim(s.id) : ''); },
+  wa(d) { const s = adaSantri(d.v), [n] = urai(); if (s) dialogWA(s, pesanRekap(s, n === 'laporan' ? U.periode : '7'), n === 'laporan' ? L.kunciKirim(s.id) : ''); },
   'wa-buka'(d) { if (d.v) { U.terkirim[d.v] = Date.now(); kv.set('terkirim', U.terkirim).catch(() => {}); } setTimeout(() => { dlg.close(); gambar(); }, 400); return 'biarkan'; },
   async salin() { try { await navigator.clipboard.writeText($('.surat-wa').textContent); pesan('Pesan disalin.'); } catch (e) { getSelection().selectAllChildren($('.surat-wa')); pesan('Teksnya sudah diblok, tinggal salin.'); } },
   lihat(d) {
@@ -164,24 +166,24 @@ const A = {
   async absen(d) { if (d.v === 'Lainnya') { U.input.lain = d.h; dialog(L.isiInput()); $('#i-lain').focus(); return; } if (d.v === WAKTU) await simpanAbsen(d.h, 'Lainnya', WAKTU); else await simpanAbsen(d.h, d.v); },
   'input-keg'(d) { U.minta = { id: U.input.id, keg: d.v, tgl: U.input.tgl }; dlg.close(); maju('setor-' + U.input.id); },
   async 'hapus-absen'(d) { await buang(d.v); pesan('Catatan absen dihapus.'); if (d.tutup) dlg.close(); else dialog(L.isiInput()); },
-  'ubah-absen'(d) { const x = satuAbsen(d.v); bukaInput(x.santri, x.tgl, x.hadir); },
-  'catatan-absen'(d) { const x = satuAbsen(d.v); dialog(`<h2>${esc(labelAbsen(x))}, ${esc(santriId(x.santri).nama)}</h2><form data-f="catatan-absen"><input type="hidden" name="id" value="${esc(x.id)}"><label for="i-cat">Catatan</label><input id="i-cat" name="catatan" maxlength="200" autocomplete="off" placeholder="${x.alasan === 'Persiapan' ? 'Misalnya lomba MTQ' : 'Dibaca santri dan orang tua'}" value="${esc(x.catatan || '')}"><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`); $('#i-cat').focus(); },
+  'ubah-absen'(d) { const x = satuAbsen(d.v); if (x) bukaInput(x.santri, x.tgl, x.hadir); },
+  'catatan-absen'(d) { const x = satuAbsen(d.v); if (!x || !adaSantri(x.santri)) return; dialog(`<h2>${esc(labelAbsen(x))}, ${esc(santriId(x.santri).nama)}</h2><form data-f="catatan-absen"><input type="hidden" name="id" value="${esc(x.id)}"><label for="i-cat">Catatan</label><input id="i-cat" name="catatan" maxlength="200" autocomplete="off" placeholder="${x.alasan === 'Persiapan' ? 'Misalnya lomba MTQ' : 'Dibaca santri dan orang tua'}" value="${esc(x.catatan || '')}"><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`); $('#i-cat').focus(); },
   'lihat-absen'(d) {
     const x = satuAbsen(d.v); if (!x) return;
     dialog(`<h2>${esc(teksAbsen(x))}</h2><p>${tgl(x.tgl, 'panjang')}. Dicatat ${esc(x.namaMusyrif)}.</p>${x.gagal ? `<p class="salah">${esc(x.gagal)}</p>` : ''}<button class="kedua penuh" data-a="wa-absen" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah-absen" data-v="${esc(x.id)}">${ikon('ubah')}Ubah</button><button class="kedua bahaya" data-a="hapus-absen" data-tutup="1" data-v="${esc(x.id)}">${ikon('hapus')}Hapus</button></div>`);
   },
-  'wa-absen'(d) { const x = satuAbsen(d.v), s = santriId(x.santri); dialogWA(s, pesanAbsen(s, x)); },
+  'wa-absen'(d) { const x = satuAbsen(d.v), s = x && adaSantri(x.santri); if (s) dialogWA(s, pesanAbsen(s, x)); },
   'wa-guru'(d) { const m = S.musyrif.find((x) => x.id === d.v); dialogWA(m, pesanHalaqoh(m, santriAktif().filter((s) => s.musyrif === m.id)), '', `Rekap halaqoh ${m.nama}`); },
   async 'simpan-mushaf'(d) {
     if (lagiUnduh) return; lagiUnduh = true; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     let gagal = 1; try { gagal = await simpanHalaman((d.v === 'semua' ? KURIKULUM : [30, 29, 28, 27, 26]).flatMap(halamanJuz), (a, b) => tulisMushaf(`Menyimpan ${a} dari ${b} halaman. Jangan tutup aplikasi dulu.`)); } catch (e) { console.error(e); } finally { lagiUnduh = false; }
     await isiMushafHP(); pesan(gagal ? 'Sebagian belum tersimpan. Cek internet, lalu coba lagi.' : 'Mushaf tersimpan di HP.');
   },
-  'wa-satu'(d) { const x = satuSetoran(d.v), s = santriId(x.santri); dialogWA(s, pesanSetoran(s, x)); },
+  'wa-satu'(d) { const x = satuSetoran(d.v), s = x && adaSantri(x.santri); if (s) dialogWA(s, pesanSetoran(s, x)); },
   ubah(d) { dlg.close(); maju('ubah-' + d.v); },
-  async hapus(d) { const x = satuSetoran(d.v); dlg.close(); if (await tanya('Hapus setoran ini?', `${bacaan(x)}, ${tgl(x.tgl, 'sedang')}. Hafalan yang dihitung dari setoran ini ikut berkurang.`, 'Hapus')) { await buang(d.v); pesan('Setoran dihapus.'); } },
+  async hapus(d) { const x = satuSetoran(d.v); dlg.close(); if (x && await tanya('Hapus setoran ini?', `${bacaan(x)}, ${tgl(x.tgl, 'sedang')}. Hafalan yang dihitung dari setoran ini ikut berkurang.`, 'Hapus')) { await buang(d.v); pesan('Setoran dihapus.'); } },
   target(d) {
-    const s = santriId(d.v), t = s.target;
+    const s = adaSantri(d.v); if (!s) return; const t = s.target;
     dialog(`<h2>Target ${esc(s.nama)}</h2><form data-f="target"><input type="hidden" name="id" value="${esc(s.id)}"><label for="t-hal">Ziyadah yang ditargetkan (halaman)</label><input id="t-hal" name="hal" type="number" inputmode="numeric" min="0" max="604" value="${t.hal || ''}" placeholder="Misal 20 (1 juz)"><div class="dua"><div><label for="t-mulai">Mulai</label><input id="t-mulai" name="mulai" type="date" value="${t.mulai || hariIni()}"></div><div><label for="t-selesai">Selesai</label><input id="t-selesai" name="selesai" type="date" value="${t.selesai || geser(hariIni(), 180)}"></div></div>${L.gridJuz(s.juzAwal)}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`);
   },
   pdf() { const [n] = urai(); if (n === 'laporan') { U.pdf.guru = U.guru; if (U.periode !== '1') U.pdf.v = U.periode; } if (!santriAktif().some((s) => s.musyrif === U.pdf.guru)) U.pdf.guru = ''; siapkanPDF().catch(() => {}); dialogPDF(); },
@@ -214,6 +216,7 @@ const A = {
   },
   'm-lompat'() { dialog(lompatIsi()); }, 'f-manual'() { dialog(manualIsi()); }, 'f-keg-ganti'() { dialog(gantiKegIsi()); }, 'f-juz'() { dialog(juzIsi()); }, 'f-tanggal'() { dialog(tanggalIsi()); },
   async 'f-simpan'(d) {
+    if (!F || !adaSantri(F.santri)) return;
     const x = await simpanForm(d.v); if (typeof x === 'string') { pesan(x); return; }
     const ab = absenPada(x.santri, x.tgl); if (ab) await buang(ab.id);          // santrinya setor, jadi catatan absen hari itu tidak berlaku lagi
     if (x.edit) { pesan('Perubahan disimpan.'); mundur(); return; }
@@ -229,10 +232,13 @@ async function tampilPin(k, fn) {
     k.innerHTML = `<h2>Akses masuk</h2>${jenis === 'santri' ? brs('PIN orang tua', r.pinOrtu, 'ortu') + brs('PIN santri', r.pinSantri, 'santri') : brs('PIN', r.pin, 'guru')}<button class="kedua penuh" data-a="reset-pin">Ganti PIN</button>`;
   } catch (e) { k.innerHTML = `<h2>Akses masuk</h2><p class="salah">${esc(e.message)}</p><button class="kedua penuh" data-a="lihat-pin">Coba lagi</button>`; }
 }
+const lagiJalan = new Set();                                               // tombol yang aksinya belum selesai: pencetan kedua diabaikan
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
   const n = el.dataset.a; if (aksiForm[n]) { aksiForm[n](el.dataset, gambar); if (n === 'f-keg') dlg.close(); return; }
-  if (A[n]) try { await A[n](el.dataset); } catch (err) { pesan(err.kode ? err.message : 'Ada yang error. Coba lagi.'); if (!err.kode) console.error(err); }
+  const kunci = `${n}|${el.dataset.v || ''}`; if (!A[n] || lagiJalan.has(kunci)) return;
+  lagiJalan.add(kunci);
+  try { await A[n](el.dataset); } catch (err) { pesan(err.kode ? err.message : 'Ada yang error. Coba lagi.'); if (!err.kode) console.error(err); } finally { lagiJalan.delete(kunci); }
 });
 document.addEventListener('keydown', (e) => { if (!$('.rak') || dlg.open || e.target.matches('input,textarea,select')) return; if (e.key === 'ArrowLeft') geserHal(1); if (e.key === 'ArrowRight') geserHal(-1); });
 
@@ -292,9 +298,9 @@ malam.addEventListener?.('change', tema);
 const hapusTampilan = () => Object.assign(U, { cari: '', data: 'santri', input: null, guru: '', anak: '', banyak: 10, periode: '7', pdf: { v: '30', guru: '' } });
 const adaIsian = () => [...layar.querySelectorAll('form input:not([type=hidden])')].some((x) => x.value !== x.defaultValue || x === document.activeElement);
 saatBerubah(() => { const [n] = urai(); if (S.habis && DIAM.includes(n)) { pesan('Sesi habis. Isianmu tersimpan, masuk lagi ya.'); } if ((DIAM.includes(n) && !S.habis) || document.activeElement?.id === 'cari' || (S.token && !S.habis && adaIsian())) status(); else gambar(); });
-addEventListener('online', () => sinkron()); addEventListener('offline', () => { if (S.latihan) return; S.luring = true; status(); });
+addEventListener('resize', status); addEventListener('online', () => sinkron()); addEventListener('offline', () => { if (S.latihan) return; S.luring = true; status(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sinkron(); });
-setInterval(() => { if (!document.hidden && (S.antre.size || Date.now() - S.terakhir > 5 * 6e4)) sinkron(); }, 45000);
+setInterval(() => { if (!document.hidden && (S.antre.size || S.galat || S.luring || S.jamSalah || Date.now() - S.terakhir > 5 * 6e4)) sinkron(); }, 45000);
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); U.pwa = e; if (urai()[0] === 'akun') gambar(); });
 
 /* ---------- versi baru: muat ulang sendiri, asal tidak lagi mengisi sesuatu ---------- */
