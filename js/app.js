@@ -281,7 +281,14 @@ document.addEventListener('submit', async (e) => {
 });
 
 /* ---------- mulai ---------- */
-const tema = () => { if (U.mode === 'auto') delete document.documentElement.dataset.mode; else document.documentElement.dataset.mode = U.mode; };
+const malam = matchMedia('(prefers-color-scheme:dark)');
+/** Ikut HP, Terang, atau Gelap. Disalin ke localStorage supaya index.html sudah tahu warnanya sebelum aplikasi selesai dimuat. */
+const tema = () => {
+  const el = document.documentElement; if (U.mode === 'auto') delete el.dataset.mode; else el.dataset.mode = U.mode;
+  $('meta[name=theme-color]').content = (U.mode === 'auto' ? malam.matches : U.mode === 'dark') ? '#062a66' : '#0049b2';
+  try { localStorage.setItem('mode', U.mode); } catch (e) { /* diblokir: cuma warna awalnya yang ikut HP */ }
+};
+malam.addEventListener?.('change', tema);
 const hapusTampilan = () => Object.assign(U, { cari: '', data: 'santri', input: null, guru: '', anak: '', banyak: 10, periode: '7', pdf: { v: '30', guru: '' } });
 const adaIsian = () => [...layar.querySelectorAll('form input:not([type=hidden])')].some((x) => x.value !== x.defaultValue || x === document.activeElement);
 saatBerubah(() => { const [n] = urai(); if (S.habis && DIAM.includes(n)) { pesan('Sesi habis. Isianmu tersimpan, masuk lagi ya.'); } if ((DIAM.includes(n) && !S.habis) || document.activeElement?.id === 'cari' || (S.token && !S.habis && adaIsian())) status(); else gambar(); });
@@ -306,8 +313,7 @@ function pasangPembaruan() {
 (async () => {
   try {
     const [, m, t] = await Promise.all([muatMeta(), kv.get('mode').catch(() => ''), kv.get('terkirim').catch(() => null), mulai()]);
-    U.mode = m || 'light'; tema();   // bawaan: biru putih, yang mau gelap memilih sendiri di Akun
-    const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
+    U.mode = m || 'auto'; tema(); const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
   } catch (e) { console.error(e); layar.innerHTML = '<main><p class="kosong">Aplikasi gagal dimuat. Cek internet, lalu buka ulang.</p></main>'; return; }
   if (S.token) await lanjutkanDemo();
   if (lagiDemo() && !lagiSapa()) await jalankanDemo(); else await pindah();
