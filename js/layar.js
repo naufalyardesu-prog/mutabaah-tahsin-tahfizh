@@ -37,8 +37,8 @@ const lenAbsen = (x) => `<span class="len ${x.hadir === 'Tidak hadir' ? 'ulang' 
 const terakhir = (id) => setoranSantri(id).slice().sort(urutBaru)[0];
 
 /* ---------- masuk ---------- */
-export const layarMasuk = () => `<div class="masuk"><div class="sampul"><i class="pita"></i></div>
-  <div class="lembar-masuk"><header><h1>Mutabaah Alquran</h1><p>${esc(S.sekolah)}</p></header>
+export const layarMasuk = () => `<div class="masuk"><div class="sampul"><img class="foto" src="img/mushaf.webp" alt="Mushaf terbuka, halaman Surat Al-Qadr dan Al-Bayyinah"><i class="pita"></i></div>
+  <div class="lembar-masuk"><header><img class="logo" src="icons/bisa-logo.webp" alt="Logo ${esc(S.sekolah)}"><h1>Mutabaah Alquran</h1><p>${esc(S.sekolah)}</p></header>
   <form data-f="masuk">${S.habis ? '<p class="info">Sesi habis atau PIN diganti. Masuk lagi ya, setoran yang belum terkirim masih aman di HP ini.</p>' : ''}
     <label for="masuk-id" class="sr">NIS atau kode musyrif</label>${isian('akun', `<input id="masuk-id" name="id" autocapitalize="characters" autocomplete="username" required maxlength="30" placeholder="NIS atau kode musyrif" value="${S.habis && S.saya ? esc(S.saya.id) : ''}">`)}
     <label for="masuk-pin" class="sr">PIN</label>${isian('gembok', `<input id="masuk-pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="12" placeholder="PIN"><button type="button" data-a="intip" aria-label="Lihat PIN">${ikon('matatutup')}</button>`)}

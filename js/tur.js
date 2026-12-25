@@ -108,7 +108,7 @@ export function batalDemo() { berhenti(); D = null; kv.del('demo').catch(() => {
 export async function lanjutkanDemo() { const d = await kv.get('demo').catch(() => null); if (!d || !S.saya || d.id !== S.saya.id) return; if (d.peran === S.saya.peran) D = d; else mulaiDemo(); }   // sisa demo versi lama: mulai lagi dari sapaan
 const daftar = () => LANGKAH[D.peran], titikKe = (i) => { while (i > 0 && !daftar()[i].titik) i--; return i; };
 
-export const layarSapa = () => `<div class="masuk sapa"><div class="sampul"><img class="foto" src="img/mushaf.webp" alt=""><i class="pita"></i></div><div class="lembar-masuk"><header><img class="logo" src="icons/bisa-192.png" alt=""><h1 tabindex="-1">Assalamu'alaikum</h1><p>${D.peran === 'ortu' ? 'Ayah/Bunda ' : ''}${esc(D.nama)}</p></header>
+export const layarSapa = () => `<div class="masuk sapa"><div class="sampul"><img class="foto" src="img/mushaf.webp" alt=""><i class="pita"></i></div><div class="lembar-masuk"><header><img class="logo siap" src="icons/bisa-logo.webp" alt=""><h1 tabindex="-1">Assalamu'alaikum</h1><p>${D.peran === 'ortu' ? 'Ayah/Bunda ' : ''}${esc(D.nama)}</p></header>
   <p class="tengah">Selamat datang di <b>Mutabaah Alquran ${esc(S.sekolah)}</b>. Sudah pernah memakai aplikasi ini sebelumnya?</p><div class="sapa-tombol"><button type="button" class="utama" data-a="tur" data-v="mulai">Belum, tunjukkan caranya</button><button type="button" class="kedua penuh" data-a="tur" data-v="sudah">Sudah pernah</button></div><p class="kecil tengah">Dipandu langsung di aplikasinya, pakai data contoh.</p></div></div>`;
 
 /** Masuk ke aplikasi dengan data contoh, mulai dari bagian terdekat sebelum langkah i. */

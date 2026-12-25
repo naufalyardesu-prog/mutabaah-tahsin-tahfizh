@@ -9,7 +9,6 @@ import { gambarGrafik } from './grafik.js';
 import { bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
 import { RENTANG, rentangTgl, dataLaporan, siapkanPDF, buatPDF } from './pdf.js';
 import { mulaiDemo, batalDemo, lanjutkanDemo, lagiDemo, lagiSapa, layarSapa, jalankanDemo, aksiTur, pasangAlat } from './tur.js';
-import { pasangGerbang, lepasGerbang, gerbangSibuk, lewatGerbang } from './gerbang.js';
 import * as L from './layar.js';
 import { KEG, labelHasil, pesanSetoran, pesanAbsen, pesanRekap, pesanHalaqoh, pesanAkses, pesanAksesGuru, linkWA, nomorSah } from './wa.js';
 const { U, NAV } = L;
@@ -30,11 +29,11 @@ const LAYAR = {
 };
 const DIAM = ['setor', 'ubah', 'santri', 'musyrif'];             // layar berisi isian: jangan digambar ulang saat sinkron
 
+let lagiMasuk = false;
 function gambar() {
-  if (gerbangSibuk()) return;                                              // lagi login: layar berikutnya digambar setelah gapuranya terbuka
+  if (lagiMasuk) return;                                                   // lagi login: layar berikutnya digambar setelah datanya siap
   lepasMushaf();
-  if (!S.token || S.habis) { nav.hidden = true; if (!$('.masuk:not(.sapa)')) { layar.innerHTML = L.layarMasuk(); layar.className = ''; animasi(); pasangAnimasi(); rute = ''; scrollTo(0, 0); } pasangGerbang(); status(); return; }
-  lepasGerbang();
+  if (!S.token || S.habis) { nav.hidden = true; if (!$('.masuk:not(.sapa)')) { layar.innerHTML = L.layarMasuk(); layar.className = ''; animasi(); pasangAnimasi(); rute = ''; scrollTo(0, 0); munculLogo(); } status(); return; }
   if (lagiSapa()) { gambarSapa(); return; }
   const [n, id] = urai(), y = scrollY;
   if (!LAYAR[n] || !boleh[n].includes(S.saya.peran)) return;                // rute belum siap (misalnya baru masuk), nanti digambar pindah()
@@ -45,6 +44,8 @@ function gambar() {
   if (n === 'akun') isiMushafHP();
   gambarGrafik(layar); status(); scrollTo(0, y);
 }
+/** Logo fade in setelah gambarnya benar-benar siap, jadi tidak nongol tiba-tiba waktu internetnya lambat. */
+function munculLogo() { const l = $('.logo', layar), siap = () => { l.getBoundingClientRect(); l.classList.add('siap'); }; l.decode().then(siap, siap); }
 function gambarSapa() { if ($('.sapa')) return; if (dlg.open) dlg.close(); nav.hidden = true; layar.className = ''; layar.innerHTML = layarSapa(); animasi(); pasangAnimasi(); status(); scrollTo(0, 0); $('h1', layar).focus({ preventScroll: true }); }
 async function pindah() {
   if (!S.token || S.habis) return gambar();
@@ -252,8 +253,9 @@ const halAwal = (id) => { let h = Q.hal.findIndex((x) => x > id); return h < 0 ?
 async function cobaMasuk(id, pin) {
   const tb = $('.lembar-masuk .utama'), salah = $('.lembar-masuk .salah'); tb.disabled = true; tb.textContent = 'Sebentar…'; salah.hidden = true;
   const sambung = S.habis && S.saya && S.saya.id.toUpperCase() === id.toUpperCase();   // sesi habis lalu masuk lagi, bukan login baru
-  try { await lewatGerbang(() => masuk(id, pin), () => { if (!sambung) mulaiDemo(); hapusTampilan(); layar.innerHTML = ''; return pindah(); }); setTimeout(() => siapkanHalaman().catch(() => {}), 5000); }
-  catch (e) { tb.disabled = false; tb.textContent = 'Masuk'; salah.textContent = e.kode ? e.message : 'Gagal masuk. Coba lagi.'; salah.hidden = false; $('#masuk-pin').focus({ preventScroll: true }); if (!e.kode) console.error(e); }
+  lagiMasuk = true;
+  try { await masuk(id, pin); lagiMasuk = false; if (!sambung) mulaiDemo(); hapusTampilan(); layar.innerHTML = ''; await pindah(); setTimeout(() => siapkanHalaman().catch(() => {}), 5000); }
+  catch (e) { lagiMasuk = false; tb.disabled = false; tb.textContent = 'Masuk'; salah.textContent = e.kode ? e.message : 'Gagal masuk. Coba lagi.'; salah.hidden = false; $('#masuk-pin').focus({ preventScroll: true }); if (!e.kode) console.error(e); }
 }
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)), jenis = f.dataset.f, salah = f.querySelector('.salah[hidden], .salah'), tb = f.querySelector('button.utama');
@@ -290,7 +292,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); U.pwa = e; 
 
 /* ---------- versi baru: muat ulang sendiri, asal tidak lagi mengisi sesuatu ---------- */
 let adaBaru = false;
-const lagiSibuk = () => gerbangSibuk() || lagiDemo() || DIAM.includes(urai()[0]) || dlg.open || adaIsian() || document.activeElement?.id === 'cari';
+const lagiSibuk = () => lagiMasuk || lagiDemo() || DIAM.includes(urai()[0]) || dlg.open || adaIsian() || document.activeElement?.id === 'cari';
 const segarkan = () => { if (adaBaru && !lagiSibuk()) { adaBaru = false; location.reload(); return true; } return false; };
 function pasangPembaruan() {
   const sw = navigator.serviceWorker; let pernah = !!sw.controller;
