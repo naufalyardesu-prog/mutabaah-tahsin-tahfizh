@@ -304,7 +304,8 @@ function pasangPembaruan() {
 (async () => {
   try {
     const [, m, t] = await Promise.all([muatMeta(), kv.get('mode').catch(() => ''), kv.get('terkirim').catch(() => null), mulai()]);
-    U.mode = m || 'auto'; tema(); const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
+    U.mode = m || 'light'; tema();   // bawaan: biru putih, yang mau gelap memilih sendiri di Akun
+    const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
   } catch (e) { console.error(e); layar.innerHTML = '<main><p class="kosong">Aplikasi gagal dimuat. Cek internet, lalu buka ulang.</p></main>'; return; }
   if (S.token) await lanjutkanDemo();
   if (lagiDemo() && !lagiSapa()) await jalankanDemo(); else await pindah();
