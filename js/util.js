@@ -1,6 +1,6 @@
 // Pembantu kecil: teks aman, tanggal WIB, ikon.
 /** Naikkan tiap rilis, lalu jalankan `node tools/segel.mjs`. */
-export const VERSI = 15;
+export const VERSI = 16;
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''));

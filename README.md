@@ -1,4 +1,4 @@
-# Mutabaah Tahsin Tahfizh SMPIT BISA Depok
+# Mutabaah Alquran SMPIT BISA Depok
 
 Aplikasi catatan setoran untuk musyrif, admin, orang tua, dan santri. PWA statis tanpa proses build, backend Google Apps Script + Google Sheets. Cara pasang ada di `PANDUAN.md`.
 
@@ -21,6 +21,6 @@ tools/                    tes backend dan pembuat mode demo
 - Setelah mengubah `Code.gs`: `node tools/build-demo.mjs` supaya mode demo ikut baru.
 - Coba di laptop: `python3 -m http.server 8000`, buka `http://localhost:8000`.
 
-**Aturan hitungan hafalan:** juz awal + setoran Hafalan baru (Ziyadah) yang hasilnya Lanjut. Ayat yang disetor dua kali dihitung sekali. Target dihitung rata per hari dari tanggal mulai sampai selesai.
+**Aturan hitungan hafalan:** juz awal + setoran Ziyadah yang hasilnya Lanjut. Ujian kenaikan juz tidak menambah hafalan. Ayat yang disetor dua kali dihitung sekali. Target dihitung rata per hari dari tanggal mulai sampai selesai.
 
 **Sumber:** huruf dan ornamen mushaf (`mushaf/`, `fonts/qcf-bsml.woff2`) adalah font QCF milik King Fahd Glorious Qur'an Printing Complex, disalin apa adanya lewat [mushaf-layout](https://github.com/zonetecde/mushaf-layout), hak cipta tetap milik mereka. Susunan baris per halaman (`data/mushaf.json`) dari repo yang sama, dicek silang dengan [qpc-fonts](https://github.com/nuqayah/qpc-fonts). Tiga halaman di data sumbernya salah patah baris atau kurang penanda ayat (177, 254, 443) dan sudah dibetulkan sesuai cetakan. Teks cadangan Al-Qur'an dari The Noble Qur'an Encyclopedia lewat [quran-json](https://github.com/risan/quran-json) (CC BY-SA 4.0), kode tanwin disesuaikan ke Unicode baku. Pembagian halaman dan juz dari [quran-meta](https://www.npmjs.com/package/quran-meta) (MIT). Font Amiri Quran dan Poppins (OFL). Laporan PDF dibuat di HP dengan [jsPDF](https://github.com/parallax/jsPDF) 4.2.1 (MIT). Foto sampul: suasananya dari foto referensi, isi dua halamannya diganti teks asli halaman 598 dan 599 dari data aplikasi.

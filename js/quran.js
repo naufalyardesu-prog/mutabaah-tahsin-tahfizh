@@ -28,6 +28,8 @@ export function rentang(a, b) {
   if (x === y) return n === 1 && m === Q.surat[x][2] ? `${Q.surat[x][0]} (lengkap)` : n === m ? `${Q.surat[x][0]} ${n}` : `${Q.surat[x][0]} ${n}–${m}`;
   return `${Q.surat[x][0]} ${n} – ${Q.surat[y][0]} ${m}`;
 }
-export const bacaan = (s) => (s.juz ? teksJuz(s.juz) : s.materi === 'iqro' ? `Iqro' ${s.jilid} hal ${s.dari}${s.sampai > s.dari ? '–' + s.sampai : ''}` : rentang(s.dari, s.sampai));
+/** Nomor juz yang diuji. Server menyimpan ujian sebagai rentang ayat satu juz penuh, tanpa nomor juznya. */
+export const juzUjian = (s) => { if (s.juz && s.juz.length) return s.juz; const j = juzKe(s.dari); return s.keg === 'Ujian' && s.materi === 'quran' && s.dari === Q.juz[j - 1] && s.sampai === akhirJuz(j) ? [j] : null; };
+export const bacaan = (s) => (juzUjian(s) ? teksJuz(juzUjian(s)) : s.materi === 'iqro' ? `Iqro' ${s.jilid} hal ${s.dari}${s.sampai > s.dari ? '–' + s.sampai : ''}` : rentang(s.dari, s.sampai));
 /** Versi HTML: nama surat dan nomor ayatnya tidak terpotong di tengah baris. */
 export const bacaanH = (s) => bacaan(s).split(' – ').map((t) => `<span class="nb">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join(' – ');

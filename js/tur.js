@@ -35,7 +35,7 @@ const absenSakit = [
 ];
 const setoranBaru = (di) => [
   { titik: 1, d: 1, di, sudah: ['sakit'], siap: () => { if (!($('#dialog').open && U.input && U.input.id === '1001')) alat.bukaInput('1001'); }, sel: '.lipat>button[data-v=Setoran]', t: 'Ahmad mau setor hafalan. Pencet <b>Setoran</b>. Hadirnya nanti tercatat sendiri.', tekan: 1 },
-  { d: 1, sel: '[data-a=input-keg][data-v=Ziyadah]', t: "Ada hafalan baru, murojaah, tahsin, dan tasmi' sekali duduk. Pencet <b>Hafalan baru</b>.", tekan: 1 },
+  { d: 1, sel: '[data-a=input-keg][data-v=Ziyadah]', t: "Ada ziyadah (hafalan baru), murojaah, tahsin, ujian kenaikan juz, dan tasmi'. Pencet <b>Ziyadah</b>.", tekan: 1 },
   { titik: 1, di: 'setor-1001', sudah: ['sakit'], sel: '.lembar', t: 'Ini mushaf Madinah, isinya sama dengan cetakan. Coba geser ke samping buat pindah halaman, seperti buku.', lulus: () => $('.rak') && halKini() !== 604 },
   { siap: () => { aturPenanda(0, 0); pindahHal(604); }, sel: ayat(6222), t: 'Santri mulai membaca dari ayat ini. Ketuk ayatnya.', tekan: 1 },
   { sel: '.m-pop [data-a=m-awal]', balik: 1, hindar: '.m-pop', t: 'Pencet <b>Jadikan ayat awal</b>. Biasanya ayat awal sudah terisi dari setoran terakhir.', tekan: 1 },
@@ -48,7 +48,7 @@ const setoranBaru = (di) => [
 ];
 const halamanSantri = [
   { titik: 1, di: 'detail-1001', sudah: ['sakit', 'setor'], sel: '.tombol3', t: 'Ini halaman tiap santri: input data, kirim laporan, dan atur target hafalan.' },
-  { sel: kartu('.peta'), t: 'Juz yang hijau sudah dihafal. Urutannya ikut kurikulum, mulai juz 30.' },
+  { sel: kartu('.peta'), t: 'Juz yang biru sudah dihafal. Urutannya ikut kurikulum, mulai juz 30.' },
   { sel: '.riwayat .setoran', t: 'Semua catatan ada di riwayat. Salah input? Pencet catatannya.', tekan: 1 },
   { d: 1, sel: () => { const x = $('#dialog [data-a=ubah]'); return x && x.parentElement; }, t: 'Di sini catatannya bisa diubah atau dihapus.' }
 ];
@@ -65,8 +65,8 @@ const penutup = [
 const wali = (anak) => [
   { titik: 1, di: 'progres', sel: '.kepala h1', t: `Total hafalan ${anak} sampai hari ini.` },
   { sel: '.kartu.akhir', t: 'Setoran terakhir, nilai, dan catatan musyrif. A paling baik, D paling perlu dilatih. <b>Lanjut</b>: boleh tambah ayat baru. <b>Ulangi</b>: setor ulang dulu.' },
-  { sel: kartu('.grafik'), t: 'Garis hijau hafalan yang sudah dicapai, garis putus-putus targetnya.' },
-  { sel: '.peta button', t: 'Juz yang hijau sudah dihafal, urutannya ikut kurikulum. Coba pencet <b>juz 30</b>.', tekan: 1 },
+  { sel: kartu('.grafik'), t: 'Garis biru hafalan yang sudah dicapai, garis putus-putus targetnya.' },
+  { sel: '.peta button', t: 'Juz yang biru sudah dihafal, urutannya ikut kurikulum. Coba pencet <b>juz 30</b>.', tekan: 1 },
   { sel: '#ket-juz', t: 'Jumlah halaman yang sudah dihafal muncul di sini.' },
   { sel: kartu('.tumpuk'), t: 'Kehadiran 30 hari terakhir: hadir, izin, sakit, atau alpha.' },
   { sel: '#nav a[href="#riwayat"]', t: 'Sekarang buka menu <b>Riwayat</b>.', tekan: 1 },
@@ -108,8 +108,8 @@ export function batalDemo() { berhenti(); D = null; kv.del('demo').catch(() => {
 export async function lanjutkanDemo() { const d = await kv.get('demo').catch(() => null); if (!d || !S.saya || d.id !== S.saya.id) return; if (d.peran === S.saya.peran) D = d; else mulaiDemo(); }   // sisa demo versi lama: mulai lagi dari sapaan
 const daftar = () => LANGKAH[D.peran], titikKe = (i) => { while (i > 0 && !daftar()[i].titik) i--; return i; };
 
-export const layarSapa = () => `<div class="masuk sapa"><div class="sampul"><img class="foto" src="img/mushaf.webp" alt=""></div><div class="lembar-masuk"><header><img class="logo" src="icons/icon-192.png" alt=""><h1 tabindex="-1">Assalamu'alaikum</h1><p>${D.peran === 'ortu' ? 'Ayah/Bunda ' : ''}${esc(D.nama)}</p></header>
-  <p class="tengah">Selamat datang di <b>Mutabaah Tahsin Tahfizh ${esc(S.sekolah)}</b>. Sudah pernah memakai aplikasi ini sebelumnya?</p><div class="sapa-tombol"><button type="button" class="utama" data-a="tur" data-v="mulai">Belum, tunjukkan caranya</button><button type="button" class="kedua penuh" data-a="tur" data-v="sudah">Sudah pernah</button></div><p class="kecil tengah">Dipandu langsung di aplikasinya, pakai data contoh.</p></div></div>`;
+export const layarSapa = () => `<div class="masuk sapa"><div class="sampul"><img class="foto" src="img/mushaf.webp" alt=""><i class="pita"></i></div><div class="lembar-masuk"><header><img class="logo" src="icons/bisa-192.png" alt=""><h1 tabindex="-1">Assalamu'alaikum</h1><p>${D.peran === 'ortu' ? 'Ayah/Bunda ' : ''}${esc(D.nama)}</p></header>
+  <p class="tengah">Selamat datang di <b>Mutabaah Alquran ${esc(S.sekolah)}</b>. Sudah pernah memakai aplikasi ini sebelumnya?</p><div class="sapa-tombol"><button type="button" class="utama" data-a="tur" data-v="mulai">Belum, tunjukkan caranya</button><button type="button" class="kedua penuh" data-a="tur" data-v="sudah">Sudah pernah</button></div><p class="kecil tengah">Dipandu langsung di aplikasinya, pakai data contoh.</p></div></div>`;
 
 /** Masuk ke aplikasi dengan data contoh, mulai dari bagian terdekat sebelum langkah i. */
 export async function jalankanDemo(i = D.i) {

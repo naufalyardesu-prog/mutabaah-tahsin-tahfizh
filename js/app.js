@@ -3,14 +3,15 @@ import { S, kv, mulai, masuk, keluar, sinkron, saatBerubah, santriId, santriAkti
 import { DEMO, simulasi } from './api.js';
 import { muatMeta, bacaan, halKe, KURIKULUM, Q } from './quran.js';
 import { saran, ASPEK } from './progres.js';
-import { idAbsen, absenPada, labelAbsen, teksAbsen } from './absen.js';
+import { idAbsen, absenPada, labelAbsen, teksAbsen, WAKTU } from './absen.js';
 import { bisaSimpan, jumlahTersimpan, simpanHalaman, halamanJuz } from './mushaf.js';
 import { gambarGrafik } from './grafik.js';
 import { bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
 import { RENTANG, rentangTgl, dataLaporan, siapkanPDF, buatPDF } from './pdf.js';
 import { mulaiDemo, batalDemo, lanjutkanDemo, lagiDemo, lagiSapa, layarSapa, jalankanDemo, aksiTur, pasangAlat } from './tur.js';
+import { pasangGerbang, lepasGerbang, gerbangSibuk, lewatGerbang } from './gerbang.js';
 import * as L from './layar.js';
-import { KEG, pesanSetoran, pesanAbsen, pesanRekap, pesanHalaqoh, pesanAkses, pesanAksesGuru, linkWA, nomorSah } from './wa.js';
+import { KEG, labelHasil, pesanSetoran, pesanAbsen, pesanRekap, pesanHalaqoh, pesanAkses, pesanAksesGuru, linkWA, nomorSah } from './wa.js';
 const { U, NAV } = L;
 
 /* ---------- rute: #nama atau #nama-id ---------- */
@@ -30,8 +31,10 @@ const LAYAR = {
 const DIAM = ['setor', 'ubah', 'santri', 'musyrif'];             // layar berisi isian: jangan digambar ulang saat sinkron
 
 function gambar() {
+  if (gerbangSibuk()) return;                                              // lagi login: layar berikutnya digambar setelah gapuranya terbuka
   lepasMushaf();
-  if (!S.token || S.habis) { nav.hidden = true; if (!$('.masuk:not(.sapa)')) { layar.innerHTML = L.layarMasuk(); layar.className = ''; animasi(); pasangAnimasi(); rute = ''; scrollTo(0, 0); } status(); return; }
+  if (!S.token || S.habis) { nav.hidden = true; if (!$('.masuk:not(.sapa)')) { layar.innerHTML = L.layarMasuk(); layar.className = ''; animasi(); pasangAnimasi(); rute = ''; scrollTo(0, 0); } pasangGerbang(); status(); return; }
+  lepasGerbang();
   if (lagiSapa()) { gambarSapa(); return; }
   const [n, id] = urai(), y = scrollY;
   if (!LAYAR[n] || !boleh[n].includes(S.saya.peran)) return;                // rute belum siap (misalnya baru masuk), nanti digambar pindah()
@@ -157,7 +160,7 @@ const A = {
     dlg.querySelectorAll('.lipat').forEach((x) => { const b = x.firstElementChild, on = b.dataset.v === buka; x.classList.toggle('buka', on); b.setAttribute('aria-expanded', on); x.lastElementChild.inert = !on; });
     if (buka) setTimeout(() => { const x = $('.lipat.buka', dlg); if (x) x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 240);
   },
-  async absen(d) { if (d.v === 'Lainnya') { U.input.lain = d.h; dialog(L.isiInput()); $('#i-lain').focus(); return; } await simpanAbsen(d.h, d.v); },
+  async absen(d) { if (d.v === 'Lainnya') { U.input.lain = d.h; dialog(L.isiInput()); $('#i-lain').focus(); return; } if (d.v === WAKTU) await simpanAbsen(d.h, 'Lainnya', WAKTU); else await simpanAbsen(d.h, d.v); },
   'input-keg'(d) { U.minta = { id: U.input.id, keg: d.v, tgl: U.input.tgl }; dlg.close(); maju('setor-' + U.input.id); },
   async 'hapus-absen'(d) { await buang(d.v); pesan('Catatan absen dihapus.'); if (d.tutup) dlg.close(); else dialog(L.isiInput()); },
   'ubah-absen'(d) { const x = satuAbsen(d.v); bukaInput(x.santri, x.tgl, x.hadir); },
@@ -178,7 +181,7 @@ const A = {
   async hapus(d) { const x = satuSetoran(d.v); dlg.close(); if (await tanya('Hapus setoran ini?', `${bacaan(x)}, ${tgl(x.tgl, 'sedang')}. Hafalan yang dihitung dari setoran ini ikut berkurang.`, 'Hapus')) { await buang(d.v); pesan('Setoran dihapus.'); } },
   target(d) {
     const s = santriId(d.v), t = s.target;
-    dialog(`<h2>Target ${esc(s.nama)}</h2><form data-f="target"><input type="hidden" name="id" value="${esc(s.id)}"><label for="t-hal">Hafalan baru yang ditargetkan (halaman)</label><input id="t-hal" name="hal" type="number" inputmode="numeric" min="0" max="604" value="${t.hal || ''}" placeholder="Misal 20 (1 juz)"><div class="dua"><div><label for="t-mulai">Mulai</label><input id="t-mulai" name="mulai" type="date" value="${t.mulai || hariIni()}"></div><div><label for="t-selesai">Selesai</label><input id="t-selesai" name="selesai" type="date" value="${t.selesai || geser(hariIni(), 180)}"></div></div>${L.gridJuz(s.juzAwal)}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`);
+    dialog(`<h2>Target ${esc(s.nama)}</h2><form data-f="target"><input type="hidden" name="id" value="${esc(s.id)}"><label for="t-hal">Ziyadah yang ditargetkan (halaman)</label><input id="t-hal" name="hal" type="number" inputmode="numeric" min="0" max="604" value="${t.hal || ''}" placeholder="Misal 20 (1 juz)"><div class="dua"><div><label for="t-mulai">Mulai</label><input id="t-mulai" name="mulai" type="date" value="${t.mulai || hariIni()}"></div><div><label for="t-selesai">Selesai</label><input id="t-selesai" name="selesai" type="date" value="${t.selesai || geser(hariIni(), 180)}"></div></div>${L.gridJuz(s.juzAwal)}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`);
   },
   pdf() { const [n] = urai(); if (n === 'laporan') { U.pdf.guru = U.guru; if (U.periode !== '1') U.pdf.v = U.periode; } if (!santriAktif().some((s) => s.musyrif === U.pdf.guru)) U.pdf.guru = ''; siapkanPDF().catch(() => {}); dialogPDF(); },
   'pdf-rentang'(d) { if (d.v === 'pilih' && U.pdf.v !== 'pilih') [U.pdf.a, U.pdf.z] = rentangTgl(U.pdf.v); U.pdf.v = d.v; dialogPDF(); },
@@ -187,7 +190,7 @@ const A = {
     tb.forEach((b) => { b.disabled = true; }); kata('Membuat PDF…', 'info');
     try {
       const f = await buatPDF(opsiPDF());
-      if (d.v === 'bagi') { await navigator.share({ files: [f], title: 'Laporan Tahsin Tahfizh' }); dlg.close(); return; }
+      if (d.v === 'bagi') { await navigator.share({ files: [f], title: 'Laporan Mutabaah Alquran' }); dlg.close(); return; }
       const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
       kata('PDF sudah diunduh. Kalau tidak langsung kebuka, cek folder Download.', 'info');
     } catch (e) {
@@ -215,7 +218,7 @@ const A = {
     if (x.edit) { pesan('Perubahan disimpan.'); mundur(); return; }
     const s = santriId(x.santri), lanjut = tombolLanjut(s);
     pergi('detail-' + s.id, true);
-    dialog(`<div class="sukses">${ikon('cek')}</div><h2>Setoran ${esc(s.nama)} tersimpan</h2><p>${esc(bacaan(x))}, ${x.hasil.toLowerCase()}.${ab ? ` Catatan "${esc(labelAbsen(ab))}" di hari itu dihapus karena santrinya setor.` : ''}</p>${lanjut}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="wa-satu" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">Salah pencet, ubah</button><button class="kedua" data-a="tutup-dialog">Selesai</button></div>`);
+    dialog(`<div class="sukses">${ikon('cek')}</div><h2>${x.keg === 'Ujian' ? 'Ujian' : 'Setoran'} ${esc(s.nama)} tersimpan</h2><p>${esc(bacaan(x))}, ${labelHasil(x).toLowerCase()}.${ab ? ` Catatan "${esc(labelAbsen(ab))}" di hari itu dihapus karena santrinya setor.` : ''}</p>${lanjut}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="wa-satu" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">Salah pencet, ubah</button><button class="kedua" data-a="tutup-dialog">Selesai</button></div>`);
   }
 };
 async function tampilPin(k, fn) {
@@ -249,8 +252,8 @@ const halAwal = (id) => { let h = Q.hal.findIndex((x) => x > id); return h < 0 ?
 async function cobaMasuk(id, pin) {
   const tb = $('.lembar-masuk .utama'), salah = $('.lembar-masuk .salah'); tb.disabled = true; tb.textContent = 'Sebentar…'; salah.hidden = true;
   const sambung = S.habis && S.saya && S.saya.id.toUpperCase() === id.toUpperCase();   // sesi habis lalu masuk lagi, bukan login baru
-  try { await masuk(id, pin); if (!sambung) mulaiDemo(); hapusTampilan(); layar.innerHTML = ''; await pindah(); setTimeout(() => siapkanHalaman().catch(() => {}), 5000); }
-  catch (e) { tb.disabled = false; tb.textContent = 'Masuk'; salah.textContent = e.kode ? e.message : 'Gagal masuk. Coba lagi.'; salah.hidden = false; $('#masuk-pin').focus(); if (!e.kode) console.error(e); }
+  try { await lewatGerbang(() => masuk(id, pin), () => { if (!sambung) mulaiDemo(); hapusTampilan(); layar.innerHTML = ''; return pindah(); }); setTimeout(() => siapkanHalaman().catch(() => {}), 5000); }
+  catch (e) { tb.disabled = false; tb.textContent = 'Masuk'; salah.textContent = e.kode ? e.message : 'Gagal masuk. Coba lagi.'; salah.hidden = false; $('#masuk-pin').focus({ preventScroll: true }); if (!e.kode) console.error(e); }
 }
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f)), jenis = f.dataset.f, salah = f.querySelector('.salah[hidden], .salah'), tb = f.querySelector('button.utama');
@@ -287,7 +290,7 @@ addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); U.pwa = e; 
 
 /* ---------- versi baru: muat ulang sendiri, asal tidak lagi mengisi sesuatu ---------- */
 let adaBaru = false;
-const lagiSibuk = () => lagiDemo() || DIAM.includes(urai()[0]) || dlg.open || adaIsian() || document.activeElement?.id === 'cari';
+const lagiSibuk = () => gerbangSibuk() || lagiDemo() || DIAM.includes(urai()[0]) || dlg.open || adaIsian() || document.activeElement?.id === 'cari';
 const segarkan = () => { if (adaBaru && !lagiSibuk()) { adaBaru = false; location.reload(); return true; } return false; };
 function pasangPembaruan() {
   const sw = navigator.serviceWorker; let pernah = !!sw.controller;

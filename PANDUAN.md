@@ -1,10 +1,10 @@
-# Panduan pasang Mutabaah Tahsin Tahfizh
+# Panduan pasang Mutabaah Alquran
 
 Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 
 ## 1. Siapkan Google Sheet
 
-1. Buat Google Sheet baru, kasih nama **Mutabaah Tahsin Tahfizh SMPIT BISA**.
+1. Buat Google Sheet baru, kasih nama **Mutabaah Alquran SMPIT BISA Depok**.
 2. Buka **Ekstensi → Apps Script**. Hapus isi editornya, tempel seluruh isi `backend/Code.gs`, lalu simpan.
 3. Di atas editor, pilih fungsi **setup**, klik **Jalankan**, lalu izinkan aksesnya.
 4. Balik ke Sheet. Sekarang ada tab Musyrif, Santri, Setoran, dan Pengaturan. Di tab **Musyrif** ada akun `A01`, catat PIN-nya.
@@ -44,8 +44,8 @@ Tiap habis login, aplikasi bertanya apakah sudah pernah memakainya. Yang belum d
 Pencet **+** di sebelah nama santri, lalu pilih:
 
 - **Tidak hadir**: Alpha, Izin, Sakit, Lainnya. Masuk ke tab **Absen**.
-- **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Lainnya. Masuk ke tab **Absen**.
-- **Setoran**: Hafalan baru, Murojaah, Tahsin, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir.
+- **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Waktu tidak cukup, Lainnya. Masuk ke tab **Absen**. Waktu tidak cukup tertulis sebagai ALASAN `Lainnya` dengan CATATAN `Waktu tidak cukup`.
+- **Setoran**: Ziyadah, Murojaah, Tahsin, Ujian kenaikan juz, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir. Ujian kenaikan juz tertulis sebagai KEGIATAN `Ujian`, dari ayat pertama sampai terakhir juz itu. Lulus tertulis `Lanjut`, belum lulus tertulis `Ulangi`.
 
 Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku. Target hafalan dibagi rata ke hari Senin–Jumat.
 

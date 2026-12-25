@@ -18,6 +18,11 @@ export const kv = {
   async get(k) { return (await buka()) ? tx('readonly', (s) => s.get(k)) : mem.get(k); },
   async set(k, v) { mem.set(k, v); if (await buka()) await tx('readwrite', (s) => s.put(v, k)); },
   async del(k) { mem.delete(k); if (await buka()) await tx('readwrite', (s) => s.delete(k)); },
+  /** Ganti (atau hapus, kalau v kosong) hanya kalau isinya masih versi `rev` itu. Dicek dan ditulis dalam satu transaksi. */
+  async ubahJika(k, rev, v) {
+    const m = mem.get(k); if (m && m.rev === rev) { if (v) mem.set(k, v); else mem.delete(k); }
+    if (await buka()) await tx('readwrite', (s) => { const q = s.get(k); q.onsuccess = () => { if (!q.result || q.result.rev !== rev) return; if (v) s.put(v, k); else s.delete(k); }; });
+  },
   async keys() { return (await buka()) ? tx('readonly', (s) => s.getAllKeys()) : [...mem.keys()]; }
 };
 
@@ -133,8 +138,8 @@ async function kirim(token) {
       if (h.ok) {
         const { rev, ...x } = kini; x.ubah = h.ubah;
         const m = x.absen ? S.absen : S.setoran; if (x.hapus) m.delete(x.id); else m.set(x.id, x);
-        await kv.del(awalan() + h.id); S.antre.delete(h.id);
-      } else { kini.gagal = h.pesan; await kv.set(awalan() + h.id, kini); }
+        await kv.ubahJika(awalan() + h.id, rev); if (S.antre.get(h.id) === kini) S.antre.delete(h.id);   // bisa jadi diubah lagi persis di sela ini
+      } else { kini.gagal = h.pesan; await kv.ubahJika(awalan() + h.id, kini.rev, kini); }
     }
     berubah();
   }

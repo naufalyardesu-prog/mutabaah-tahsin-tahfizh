@@ -1,31 +1,32 @@
 // Simpan seluruh aplikasi + mushaf di HP, jadi bisa dibuka dan dipakai mencatat tanpa internet.
 // VERSI dan SEGEL diisi oleh tools/segel.mjs, jangan diubah manual.
-const VERSI = 'setoran-v15';
+const VERSI = 'setoran-v16';
 const SEGEL = {
-  'style.css': '28305d7b4c256d27',
-  'manifest.json': 'bbf9552fe3bb61b0',
-  'js/absen.js': 'e996dcac64c35772',
+  'style.css': 'b69ff5371882c73a',
+  'manifest.json': '4b0da3b9bc4ff85b',
+  'js/absen.js': 'c9d72365df509d5a',
   'js/api.js': 'aa79358748678027',
-  'js/app.js': 'cd8fee1133837524',
-  'js/form.js': '48c140688041f0ec',
-  'js/grafik.js': '246d61d627a6e8ba',
-  'js/layar.js': '6dd225c710c9928d',
+  'js/app.js': 'df13fd392614c8fd',
+  'js/form.js': 'c7f59625290bc184',
+  'js/gerbang.js': 'f1ff884d0b5d5f62',
+  'js/grafik.js': 'a8f92589abb8fab5',
+  'js/layar.js': 'f46b141118d8fa5c',
   'js/mushaf.js': '05cfd2c75a2d43ac',
-  'js/pdf.js': 'a0036588d01a0bda',
+  'js/pdf.js': '058ce526eafe98ab',
   'js/progres.js': '363de598e3ed9480',
-  'js/quran.js': 'd0d16c6f5235eb98',
-  'js/store.js': '7c72e46e069b1f6c',
-  'js/tur.js': '1936578cd42daa89',
-  'js/util.js': '73996ef43c119d01',
-  'js/wa.js': '8d19be1615b4d8cb',
+  'js/quran.js': '28620440496eb559',
+  'js/store.js': '1a41069b40fc35f3',
+  'js/tur.js': 'bf7586a645588fd4',
+  'js/util.js': 'f7bb25f63bb6ba8a',
+  'js/wa.js': 'b1e44eea2622f48e',
   'data/meta.json': '9d65685bdf2c7cf2',
   'fonts/poppins-400.woff2': '7d93459d86585bfc',
   'fonts/poppins-500.woff2': 'cd36de204aca2d5f',
   'fonts/poppins-600.woff2': 'f4e80d9dfd374d02',
   'fonts/poppins-700.woff2': '9338e65fc077355c',
   'fonts/amiri-quran.woff2': '35f4f02bbde81b20',
-  'icons/icon-192.png': '3976e20244199cc5',
-  'img/mushaf.webp': '0cf7e7e9fc96bb87'
+  'icons/bisa-192.png': '88a89fc6636540a2',
+  'img/mushaf.webp': 'd25364b1a267111b'
 };
 const BESAR = ['data/mushaf.json', 'fonts/qcf-bsml.woff2', 'data/ayat.json'];
 const MUSHAF = 'mushaf-1';                                                  // huruf tiap halaman mushaf, tidak dihapus waktu ganti versi

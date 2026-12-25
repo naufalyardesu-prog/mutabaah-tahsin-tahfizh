@@ -3,8 +3,11 @@ import { absenSantri, setoranSantri } from './store.js';
 
 export const ABSEN = {
   'Tidak hadir': [['Alpha', 'Alpha', 'tanpa kabar'], ['Izin', 'Izin', ''], ['Sakit', 'Sakit', ''], ['Lainnya', 'Lainnya', 'tulis alasannya']],
-  'Hadir tidak setor': [['Persiapan', 'Persiapan', 'lomba dan lainnya'], ['Ujian', 'Ujian', 'atau persiapan ujian'], ['Belum siap', 'Belum hafal', 'atau belum siap'], ['Lainnya', 'Lainnya', 'tulis alasannya']]
+  'Hadir tidak setor': [['Persiapan', 'Persiapan', 'lomba dan lainnya'], ['Ujian', 'Ujian', 'sekolah atau persiapannya'], ['Belum siap', 'Belum hafal', 'atau belum siap'], ['Waktu tidak cukup', 'Waktu tidak cukup', ''], ['Lainnya', 'Lainnya', 'tulis alasannya']]
 };
+/** Kode server belum kenal alasan ini, jadi masuk Sheet sebagai Lainnya dengan catatan yang sama persis. */
+export const WAKTU = 'Waktu tidak cukup';
+export const pilihanAbsen = (x) => (x.alasan === 'Lainnya' && x.catatan === WAKTU ? WAKTU : x.alasan);
 export const idAbsen = (nis, tgl) => `absen-${nis}-${tgl.replace(/-/g, '')}`;
 export const labelAbsen = (x) => (x.alasan === 'Lainnya' ? x.catatan : x.alasan === 'Belum siap' ? 'Belum hafal / belum siap' : x.alasan);
 /** Kalimat lengkap: "Tidak hadir (Sakit)", "Hadir, tidak setor (Persiapan: lomba)". */

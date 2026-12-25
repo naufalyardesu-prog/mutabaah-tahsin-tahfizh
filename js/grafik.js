@@ -10,7 +10,7 @@ function gambarSatu(el) { const g = simpan.get(el.dataset.g); if (!g || el.clien
 const langkah = (m) => { const k = 10 ** Math.floor(Math.log10(m / 3 || 1)); return [1, 2, 5, 10].map((x) => x * k).find((x) => m / x <= 4) || 1; };
 const tabel = (kepala, baris) => `<details class="tabel"><summary>Lihat angkanya</summary><div class="gulir"><table><thead><tr>${kepala.map((k) => `<th>${k}</th>`).join('')}</tr></thead><tbody>${baris.map((b) => `<tr>${b.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
 
-/** Hafalan baru kumulatif. Ada target: sepanjang masa target plus garis target. Tanpa target: 90 hari terakhir. */
+/** Ziyadah kumulatif. Ada target: sepanjang masa target plus garis target. Tanpa target: 90 hari terakhir. */
 export function grafikHafalan(p) {
   const t = p.target, kini = hariIni(), a = t ? t.mulai : geser(kini, -90), z = t ? t.selesai : kini;
   const akhir = kini < z ? kini : z, titik = [{ tgl: a, n: 0 }]; let n = 0;
@@ -18,7 +18,7 @@ export function grafikHafalan(p) {
   if (titik.at(-1).tgl < akhir) titik.push({ tgl: akhir, n });
   if (akhir < a) return '<p class="kosong">Masa target belum mulai.</p>';
   const d = { titik, a, z, target: t ? t.hal : 0, t };
-  return pasang('garis', d, `Hafalan baru ${angka(n)} halaman${t ? ` dari target ${t.hal}` : ' dalam 90 hari'}`)
+  return pasang('garis', d, `Ziyadah ${angka(n)} halaman${t ? ` dari target ${t.hal}` : ' dalam 90 hari'}`)
     + tabel(['Tanggal', 'Total (hal)'].concat(t ? ['Target (hal)'] : []), titik.slice().reverse().map((x) => [tgl(x.tgl, 'sedang'), angka(x.n)].concat(t ? [angka(mestinyaPada(t, x.tgl))] : [])));
 }
 function garis(el, { titik, a, z, target, t }) {
