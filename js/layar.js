@@ -156,7 +156,7 @@ export function geserPantau(n) {
   do { t = geser(t, n); i++; } while (i < 90 && t < kini && bukanSekolah(t) && !ada.has(t));
   U.tgl = t < kini ? t : '';
 }
-const cincin = (t, n, N, w = '') => `<div class="cincin" role="img" aria-label="${t} ${n} dari ${N} santri"${w ? ` style="--w:${w}"` : ''}><div><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/>${n ? `<circle class="isi" cx="30" cy="30" r="26" pathLength="100" stroke-dasharray="${(n / N * 100).toFixed(1)} 100"/>` : ''}</svg><b>${n}</b></div><span>${t}</span></div>`;
+const cincin = (t, n, N, w = '') => `<div class="cincin" role="img" aria-label="${t} ${n} dari ${N} santri"${w ? ` style="--w:${w}"` : ''}><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/>${n ? `<circle class="isi" cx="30" cy="30" r="26" pathLength="100" stroke-dasharray="${(n / N * 100).toFixed(1)} 100"/>` : ''}</svg><div><span>${t}</span><b>${n}<small>/${N}</small></b></div></div>`;
 const namaHalaqoh = (s) => esc(namaMusyrif(s.musyrif) === '-' ? 'Belum ada musyrif' : namaMusyrif(s.musyrif));
 /** Setoran terakhir dalam satu baris, dipakai buat santri yang belum diinput. */
 const barisTerakhir = (s) => { const x = terakhir(s.id); return x ? `${x.keg === 'Ujian' ? 'Ujian ' : ''}${bacaanH(x)} · ${x.hasil === 'Ulangi' ? (x.keg === 'Ujian' ? 'belum lulus · ' : 'ulangi · ') : ''}<span class="nb">${lalu(x.tgl)}</span>` : `Kelas ${esc(s.kelas || '-')} · belum ada setoran`; };
@@ -182,7 +182,7 @@ export function isiPantau() {
   const daftar = `<div>${KELOMPOK.map(([j, judul]) => { const k = d.filter((o) => o.j === j); if (j === 'belum') lamaDulu(k); return k.length ? `<section><h2 class="judul">${j === 'belum' && libur ? 'Belum ada catatan' : judul} <span>${k.length}</span></h2><div class="daftar">${k.map((o) => `<div class="baris"><a href="#detail-${esc(o.s.id)}">${avatar(o.s)}<span><b>${esc(o.s.nama)}</b><small>${kelola() && !U.halaqoh ? namaHalaqoh(o.s) + '<br>' : ''}${isi(o)}</small></span></a>${tombolTambah(o.s, t)}</div>`).join('')}</div></section>` : ''; }).join('') || `<p class="kosong">${q ? 'Tidak ketemu.' : 'Belum ada santri di halaqoh ini.'}</p>`}</div>`;
   if (q) return daftar;
   const kosong = tanggalBolong(santri), bolongLama = kosong.length && (t !== kini || kosong.some(([x]) => x !== kini));   // kalau cuma hari ini yang belum lengkap, daftarnya sudah kelihatan di bawah
-  return `<div>${kelola() ? infoServer() + kartuSalah() : ''}${kartuLibur(t)}${N ? `<div class="kartu cincin4">${cincin('Diinput', N - n('belum'), N)}${cincin('Setor', n('setor'), N)}${cincin('Tidak setor', n('tanpa'), N, '#74aef4')}${cincin('Tidak hadir', n('absen'), N, '#d9820a')}</div>` : ''}
+  return `<div>${kelola() ? infoServer() + kartuSalah() : ''}${kartuLibur(t)}${N ? `<div class="cincin4">${cincin('Sudah diinput', N - n('belum'), N)}${cincin('Setor', n('setor'), N)}${cincin('Hadir, tidak setor', n('tanpa'), N, '#74aef4')}${cincin('Tidak hadir', n('absen'), N, '#d9820a')}</div>` : ''}
   ${bolongLama ? `<section class="belum-lengkap"><h2>${kosong.length} tanggal<br>belum lengkap</h2><div class="cip geser">${kosong.slice(0, 40).map(([x, k]) => `<button data-a="pantau-hari" data-v="${x}" aria-pressed="${x === t}">${x === kini ? 'Hari ini' : tgl(x, 'singkat')}<i class="bolong">${k}</i><span class="sr"> santri belum diinput</span></button>`).join('')}</div></section>` : ''}
   ${kelola() ? kartuPerHalaqoh(semua, t) + (t === kini ? kartuPerlu(santri) : '') : ''}</div>${daftar}`;
 }
