@@ -30,7 +30,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 2. Menu **Data → Musyrif**: tambah musyrif.
 3. Menu **Data → Santri**: tambah santri, pilih musyrifnya, centang juz yang sudah hafal.
 4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
-5. Menu **Data → Libur**: catat libur sekolah, dan cek tanggal **mulai dihitung** di bagian bawahnya.
+5. Menu **Data → Libur**: catat libur sekolah, dan cek **Tanggal mulai dipakai** di bagian bawahnya.
 
 Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **PDF** di kanan atas, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
 
@@ -78,7 +78,7 @@ Artinya jumlah hari sekolah yang belum ada catatannya sama sekali, baik setoran 
 | Musyrif | Di tombol **+** tiap santri, dan di menu Halaqoh (jumlah tanggal yang belum lengkap) | Langsung dihitung |
 | Orang tua | Di menu Riwayat, tanggalnya ditulis di dalamnya | Baru dihitung besoknya |
 
-Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Ringkasan. Hitungannya mulai dari `HITUNG_MULAI` di tab **Pengaturan**, yang bisa diganti di **Data → Libur**.
+Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Ringkasan. Hitungannya mulai dari `HITUNG_MULAI` di tab **Pengaturan**, yang bisa diganti di **Data → Libur**, kartu **Tanggal mulai dipakai**.
 
 ## Libur sekolah
 
