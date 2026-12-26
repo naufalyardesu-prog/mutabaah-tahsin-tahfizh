@@ -32,8 +32,10 @@ export const statusSinkron = () => {
   return null;
 };
 const avatar = (s) => `<span class="ava ${s.jk === 'P' ? 'p' : ''}" aria-hidden="true">${esc(inisial(s.nama.replace(/^Contoh /, '')))}</span>`;
+/** Sambutan di halaman pertama tiap akun. Ortu disapa Ayah/Bunda, nama anaknya ada di baris bawahnya. */
+const salam = () => { const n = S.saya.peran === 'ortu' ? 'Ayah/Bunda' : S.saya.nama; return `<p class="salam">Assalamu'alaikum${n ? `, <b>${esc(n)}</b>` : ''}</p>`; };
 /** Data pertama belum berhasil diambil: jangan bilang kosong. */
-const belumMuat = () => (S.terakhir ? '' : `<header class="kepala"><p>${tgl(hariIni(), 'hari')}</p><h1>${S.luring || S.galat ? 'Datanya belum kebuka' : 'Mengambil data…'}</h1></header><main><p class="kosong">${S.luring ? 'Internetnya belum nyambung. Dicoba lagi sendiri begitu ada sinyal.' : S.galat ? 'Server lagi sibuk. Dicoba lagi sendiri sebentar lagi.' : 'Sebentar ya.'}</p></main>`);
+const belumMuat = () => (S.terakhir ? '' : `<header class="kepala">${salam()}<h1>${S.luring || S.galat ? 'Datanya belum kebuka' : 'Mengambil data…'}</h1></header><main><p class="kosong">${S.luring ? 'Internetnya belum nyambung. Dicoba lagi sendiri begitu ada sinyal.' : S.galat ? 'Server lagi sibuk. Dicoba lagi sendiri sebentar lagi.' : 'Sebentar ya.'}</p></main>`);
 const lencana = (x) => `<span class="len ${x.hasil === 'Lanjut' ? 'baik' : 'ulang'}">${ikon(x.hasil === 'Lanjut' ? 'cek' : 'ulang')}${labelHasil(x)}</span>`;
 /** Hari sekolah sejak setoran terakhir, hari ini ikut dihitung. 5 berarti sepekan sekolah penuh tanpa setoran. */
 const lamaDiam = (x) => (x ? hariSekolah(geser(x.tgl, 1), hariIni()) : 999);
@@ -115,7 +117,7 @@ const pilihAnak = () => (S.santri.length > 1 ? `<div class="cip terang">${S.sant
 const kartuKosong = (s) => { const d = S.saya.peran === 'ortu' ? tanggalKosong(s).slice().reverse() : []; return d.length ? `<section class="kartu"><h2>${d.length} tanggal belum diisi musyrif</h2><div class="cip mati">${d.slice(0, 15).map((t) => `<span>${tgl(t, 'singkat')}</span>`).join('')}${d.length > 15 ? `<span>${d.length - 15} lagi</span>` : ''}</div><p class="kecil">Hari sekolah yang belum ada catatannya. Begitu musyrif mengisi, angkanya berkurang sendiri.</p></section>` : ''; };
 export function layarProgres() {
   const s = anak(); if (!s) return belumMuat() || `<header class="kepala"><h1>${esc(S.saya.nama)}</h1></header><main><p class="kosong">Data santri tidak ditemukan. Hubungi admin sekolah.</p></main>`;
-  return `<header class="kepala">${pilihAnak()}<p>${S.saya.peran === 'santri' ? `Assalamu'alaikum, ${esc(s.nama)}` : `Ananda ${esc(s.nama)}`} · Kelas ${esc(s.kelas || '-')}</p>${kepalaSantri(s, '')}</header><main class="lebar">${kartuLibur(hariIni())}${isiProgres(s)}</main>`;
+  return `<header class="kepala">${salam()}${pilihAnak()}<p>${S.saya.peran === 'santri' ? '' : `Ananda ${esc(s.nama)} · `}Kelas ${esc(s.kelas || '-')}</p>${kepalaSantri(s, '')}</header><main class="lebar">${kartuLibur(hariIni())}${isiProgres(s)}</main>`;
 }
 export function layarRiwayat() { const s = anak(); if (!s) return layarProgres(); return `<header class="kepala">${pilihAnak()}<p>${s ? esc(s.nama) : ''}</p><h1>${s ? setoranSantri(s.id).length : 0} setoran tercatat</h1></header><main>${s ? kartuKosong(s) + riwayat(s.id, false, false) : ''}</main>`; }
 
@@ -182,13 +184,13 @@ export function isiPantau() {
 export function layarUtama() {
   if (!S.terakhir) return belumMuat();
   const kini = hariIni(), t = hariPantau(), guru = guruAktif(), libur = bukanSekolah(t), tanpa = kelola() && santriAktif().some((s) => !guru.some((m) => m.id === s.musyrif));
-  if (!santriAktif().length) return `<header class="kepala"><p>${tgl(kini, 'hari')}</p><h1>${kelola() ? 'Belum ada santri' : 'Halaqoh masih kosong'}</h1></header><main>${kelola() ? infoServer() + kartuSalah() : ''}<p class="kosong">${kelola() ? 'Mulai dari menu Data: tambah musyrif, lalu santri.' : 'Admin belum menaruh santri di halaqoh ini.'}</p></main>`;
+  if (!santriAktif().length) return `<header class="kepala">${salam()}<h1>${kelola() ? 'Belum ada santri' : 'Halaqoh masih kosong'}</h1></header><main>${kelola() ? infoServer() + kartuSalah() : ''}<p class="kosong">${kelola() ? 'Mulai dari menu Data: tambah musyrif, lalu santri.' : 'Admin belum menaruh santri di halaqoh ini.'}</p></main>`;
   if (U.halaqoh && !(U.halaqoh === '-' ? tanpa : guru.some((m) => m.id === U.halaqoh))) U.halaqoh = '';
   const d = dataPantau(t), N = d.length, beres = d.filter((o) => o.j !== 'belum').length, pekan = geser(kini, -6), hariKini = t === kini, tambah = (a, z) => d.reduce((n, { s }) => n + progres(s, setoranSantri(s.id)).antara(a, z), 0);
   const setorPekan = kelola() && hariKini ? d.reduce((n, { s }) => n + setoranSantri(s.id).filter((x) => x.tgl >= pekan && x.tgl <= kini).length, 0) : 0, hal = tambah(setorPekan ? pekan : t, t);
-  const kecil = setorPekan ? `7 hari: ${setorPekan} setoran, ${angka(hal)} halaman baru` : hal >= 0.05 ? `Ziyadah ${angka(hal)} halaman` : '', pilih = [['', 'Semua'], ...guru.map((m) => [m.id, m.nama]), ...(tanpa && guru.length ? [['-', 'Belum ada musyrif']] : [])];
+  const kecil = setorPekan ? `7 hari: ${setorPekan} setoran, ${angka(hal)} hal baru` : hal >= 0.05 ? `Ziyadah ${angka(hal)} halaman` : '', pilih = [['', 'Semua'], ...guru.map((m) => [m.id, m.nama]), ...(tanpa && guru.length ? [['-', 'Belum ada musyrif']] : [])];
   const judul = libur ? (beres ? `${beres} santri diinput${hariKini ? ' hari ini' : ''}` : hariKini ? 'Hari ini libur' : 'Tidak ada catatan') : beres === N ? 'Semua santri sudah diinput' : `${beres} dari ${N} santri sudah diinput`;
-  return `<header class="kepala"><p class="segar ${S.luring || S.galat ? 'mati' : ''}"><i></i>${S.luring ? 'Offline, data' : 'Diperbarui'} jam ${jam(S.terakhir)}</p><h1>${judul}${kecil ? `<small>${kecil}</small>` : ''}</h1>${kelola() ? `<button class="pil" data-a="pdf" aria-label="Unduh laporan PDF">${ikon('unduh')}PDF</button>` : ''}</header>
+  return `<header class="kepala">${salam()}<h1>${judul}${kecil ? `<small>${kecil}</small>` : ''}<small class="segar ${S.luring || S.galat ? 'mati' : ''}"><i></i>${S.luring ? 'Offline, data' : 'Diperbarui'} jam ${jam(S.terakhir)}</small></h1>${kelola() ? `<button class="pil" data-a="pdf" aria-label="Unduh laporan PDF">${ikon('unduh')}PDF</button>` : ''}</header>
   <main${kelola() ? ' class="lebar"' : ''}><div class="pilih-tgl"><button data-a="pantau-geser" data-v="-1" aria-label="Hari sebelumnya">${ikon('kiri')}</button><label>${ikon('kalender')}<span>${hariKini ? 'Hari ini · ' : ''}${tgl(t, t.slice(0, 4) === kini.slice(0, 4) ? 'singkat' : 'sedang')}</span><input type="date" data-i="pantau-tgl" value="${t}" max="${kini}" aria-label="Pilih tanggal"></label><button data-a="pantau-geser" data-v="1" aria-label="Hari berikutnya" ${hariKini ? 'disabled' : ''}>${ikon('kanan')}</button></div>
   <div class="bukan-kini" ${hariKini ? 'hidden' : ''}><span>Ini data <b>${judulHari(t)}</b></span><button data-a="pantau-hari" data-v="${kini}">Ke hari ini</button></div>
   ${pilih.length > 2 ? `<div class="cip geser halaqoh" role="group" aria-label="Halaqoh">${pilih.map(([v, x]) => `<button data-a="halaqoh" data-v="${esc(v)}" aria-pressed="${U.halaqoh === v}">${esc(x)}</button>`).join('')}</div>` : ''}
