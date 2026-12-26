@@ -12,16 +12,24 @@ export function tglRapi(t) {
 }
 const cocok = (daftar, x) => daftar.find((v) => v.toLowerCase() === String(x ?? '').trim().toLowerCase());
 
+/** Isi target: sampai ayat tertentu, atau jumlah halaman. Kosong atau tidak terbaca: null, alasannya ditulis ke `salah`. */
+function isiTarget(t, siapa, [K_HAL, K_SAMPAI, K_MULAI, K_SELESAI], salah) {
+  const sampai = +t.sampai || 0, hal = sampai ? 0 : Math.round((+t.hal || 0) * 10) / 10, mulai = tglRapi(t.mulai), selesai = tglRapi(t.selesai); if (!sampai && !hal && !t.teks) return null;
+  const g = t.teks && !sampai ? `${K_SAMPAI} tidak terbaca, tulis seperti Al-Mulk 30 atau Juz 29` : sampai ? '' : hal < 0 || hal > 604 ? `${K_HAL} harus 1 sampai 604` : '';
+  const masalah = g || (!mulai || !selesai ? 'tanggal target kosong atau tidak terbaca, tulis seperti 2027-01-31' : selesai < mulai ? `${K_SELESAI} harus setelah ${K_MULAI}` : '');
+  if (masalah) { salah.push(`${siapa}: ${masalah}`); return null; }
+  return { hal, sampai, mulai, selesai };
+}
+/** Target kelas boleh diketik langsung di Sheet. */
+export function rapiTarget(t, salah = []) {
+  const kelas = String(t.kelas || '').trim(), siapa = `Tab Target, ${kelas ? 'kelas ' + kelas : 'baris tanpa kelas'}`; if (!kelas) { salah.push(`${siapa}: KELAS belum diisi`); return null; }
+  const isi = isiTarget(t, siapa, ['HALAMAN', 'SAMPAI', 'MULAI', 'SELESAI'], salah); if (!isi) { if (!t.teks && !+t.hal) salah.push(`${siapa}: isi HALAMAN atau SAMPAI`); return null; }
+  return { id: String(t.id || ''), kelas, ...isi };
+}
+
 /** Mengembalikan santri yang sudah rapi. Isian yang salah ditulis ke `salah` sebagai kalimat pendek buat admin. */
 export function rapiSantri(s, salah = []) {
-  const nama = String(s.nama || '').trim() || `NIS ${s.id}`, t = s.target || {}, hal = Math.round(+t.hal) || 0; let target = { hal: 0, mulai: '', selesai: '' };
-  if (hal) {
-    const mulai = tglRapi(t.mulai), selesai = tglRapi(t.selesai);
-    if (hal < 0 || hal > 604) salah.push(`${nama}: TARGET_HAL harus 1 sampai 604`);
-    else if (!mulai || !selesai) salah.push(`${nama}: tanggal target kosong atau tidak terbaca, tulis seperti 2027-01-31`);
-    else if (selesai <= mulai) salah.push(`${nama}: TARGET_SELESAI harus setelah TARGET_MULAI`);
-    else target = { hal, mulai, selesai };
-  }
+  const nama = String(s.nama || '').trim() || `NIS ${s.id}`, target = isiTarget(s.target || {}, nama, ['TARGET_HAL', 'TARGET_SAMPAI', 'TARGET_MULAI', 'TARGET_SELESAI'], salah) || { hal: 0, sampai: 0, mulai: '', selesai: '' };
   if (!s.nama) salah.push(`${nama}: namanya kosong`);
   if (!/^[A-Za-z0-9.-]{1,40}$/.test(s.id)) salah.push(`${nama}: NIS cuma boleh angka, huruf, titik, dan strip`);
   if (s.wa) { const n = nomorWA(s.wa).length; if (n < 10 || n > 15) salah.push(`${nama}: nomor WA orang tua belum benar, isi satu nomor saja`); }

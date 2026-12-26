@@ -1,6 +1,6 @@
 // Pembantu kecil: teks aman, tanggal WIB, ikon.
 /** Naikkan tiap rilis, lalu jalankan `node tools/segel.mjs`. */
-export const VERSI = 27;
+export const VERSI = 28;
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''));
@@ -54,7 +54,7 @@ const P = {
   buku: '<path d="M12 6.500C10 4.800 7 4.300 3 4.500v14c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2v-14c-4-.2-7 .3-9 2zM12 6.500v14"/>',
   cek: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', ulang: '<path d="M4 12a8 8 0 1 1 2.500 5.800M4 19v-5h5"/>',
   ubah: '<path d="M4 20l1-4L16.500 4.500l3 3L8 19z"/>', hapus: '<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>',
-  target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
+  naik: '<path d="M4 16.500l5.500-5.500 4 4L20 8.500M14.500 8H20v5.500"/>', target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/>',
   cari: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', luring: '<path d="M3 3l18 18M8 18h9M5.500 9.500A5 5 0 0 0 7 18M10 6.300A6 6 0 0 1 17.500 11c1.900.2 3.300 1.700 3.300 3.500 0 .8-.3 1.600-.8 2.200"/>',
   rumah: '<path d="M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z"/>', riwayat: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
   unduh: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', bagi: '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.2 10.8l7-4M8.2 13.2l7 4"/>',

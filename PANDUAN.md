@@ -7,7 +7,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 1. Buat Google Sheet baru, kasih nama **Mutabaah Alquran SMPIT BISA Depok**.
 2. Buka **Ekstensi → Apps Script**. Hapus isi editornya, tempel seluruh isi `backend/Code.gs`, lalu simpan.
 3. Di atas editor, pilih fungsi **setup**, klik **Jalankan**, lalu izinkan aksesnya.
-4. Balik ke Sheet. Sekarang ada tab Musyrif, Santri, Setoran, Absen, Libur, dan Pengaturan. Di tab **Musyrif** ada akun `A01`, catat PIN-nya.
+4. Balik ke Sheet. Sekarang ada tab Musyrif, Santri, Setoran, Absen, Libur, Target, dan Pengaturan. Di tab **Musyrif** ada akun `A01`, catat PIN-nya.
 
 ## 2. Terbitkan backend
 
@@ -30,7 +30,8 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 2. Menu **Data → Musyrif**: tambah musyrif.
 3. Menu **Data → Santri**: tambah santri, pilih musyrifnya, centang juz yang sudah hafal.
 4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
-5. Menu **Data → Libur**: catat libur sekolah, dan cek **Tanggal mulai dipakai** di bagian bawahnya.
+5. Menu **Data → Target**: isi target hafalan tiap kelas, sekali per semester.
+6. Menu **Data → Libur**: catat libur sekolah, dan cek **Tanggal mulai dipakai** di bagian bawahnya.
 
 Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **PDF** di kanan atas, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
 
@@ -42,6 +43,8 @@ Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi b
 | KODE_MUSYRIF | Kodenya, misalnya `M01`, bukan namanya |
 | WA_ORTU | Satu nomor saja, misalnya `081234567890`. Saudara kandung pakai nomor yang sama, nanti ortu melihat semuanya |
 | JUZ_AWAL | Nomor juz dipisah koma, misalnya `29,30` |
+| KELAS | Tulis seragam, misalnya `VII` atau `7A`. Dari sini santri ikut target kelasnya |
+| TARGET_HAL, TARGET_SAMPAI | Target khusus anak itu, isi salah satu: jumlah halaman (`20`), atau sampai mana (`Al-Mulk 30`, `Juz 29`). Boleh kosong |
 | TARGET_MULAI, TARGET_SELESAI | Tanggal seperti `2027-01-31`. `31/1/2027` juga terbaca |
 | TERDAFTAR | Boleh kosong. Terisi sendiri untuk santri yang ditambah lewat aplikasi, dan hari sebelum tanggal ini tidak dihitung belum diisi |
 
@@ -59,7 +62,7 @@ Pencet **+** di sebelah nama santri, lalu pilih:
 - **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Waktu tidak cukup, Lainnya. Masuk ke tab **Absen**. Waktu tidak cukup tertulis sebagai ALASAN `Lainnya` dengan CATATAN `Waktu tidak cukup`.
 - **Setoran**: Ziyadah, Murojaah, Tahsin, Ujian kenaikan juz, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir. Ujian kenaikan juz tertulis sebagai KEGIATAN `Ujian`, dari ayat pertama sampai terakhir juz itu. Lulus tertulis `Lanjut`, belum lulus tertulis `Ulangi`.
 
-Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku. Target hafalan dibagi rata ke hari sekolah, yaitu Senin–Jumat di luar libur.
+Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku.
 
 ## Pantauan harian
 
@@ -79,6 +82,28 @@ Artinya jumlah hari sekolah yang belum ada catatannya sama sekali, baik setoran 
 | Orang tua | Di menu Riwayat, tanggalnya ditulis di dalamnya | Baru dihitung besoknya |
 
 Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Ringkasan. Hitungannya mulai dari `HITUNG_MULAI` di tab **Pengaturan**, yang bisa diganti di **Data → Libur**, kartu **Tanggal mulai dipakai**.
+
+## Target hafalan
+
+Targetnya diisi sendiri, statusnya dihitung aplikasi dari setoran yang masuk.
+
+- **Target kelas:** diisi admin di **Data → Target**. Pilih kelasnya, masa targetnya, lalu isi salah satu: sampai surat dan ayat mana, atau berapa halaman. Semua santri di kelas itu otomatis ikut. Ganti semester? Tambah target baru, yang lama tidak perlu dihapus.
+- **Target khusus:** buat anak yang perlu target sendiri, misalnya per pekan atau per bulan. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**. Target kelasnya tetap jalan dan tetap kelihatan.
+
+| Cara mengisi | Yang dihitung |
+|---|---|
+| Sampai surat | Seluruh hafalan sampai ayat itu, urut kurikulum: juz 30, 29, 28, 27, 26, lalu 1, 2, dan seterusnya. Juz awal ikut dihitung |
+| Jumlah halaman | Ziyadah yang bertambah selama masa targetnya, dari posisi anaknya masing-masing |
+
+Target dibagi rata ke hari sekolah, yaitu Senin–Jumat di luar libur, lalu dibandingkan dengan setorannya:
+
+- **Melebihi target:** lebih cepat dari jadwal, atau sudah lewat targetnya.
+- **Sesuai target:** selisihnya masih wajar, paling jauh 1 halaman. Target yang kecil batasnya lebih ketat, 15% dari targetnya.
+- **Tertinggal:** kurang dari jadwal. Di akun orang tua tulisannya "Perlu kejar … halaman".
+
+**Isi juz awal dulu** sebelum memakai target sampai surat. Kalau kosong, anak yang sebenarnya sudah hafal terbaca mulai dari nol. Namanya muncul di **Data → Target**.
+
+Santri halaqoh Tahsin yang belum punya hafalan tidak dihitung. Target kelas juga bisa ditempel ke tab **Target** di Sheet: isi KELAS, MULAI, SELESAI, lalu HALAMAN atau SAMPAI (`Al-Mursalat 50` atau `Juz 29`), kolom ID dikosongkan.
 
 ## Libur sekolah
 

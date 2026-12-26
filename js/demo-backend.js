@@ -110,7 +110,6 @@ function isiDemo(api, GAS) {
     const [id, nama, kelas, jk, halaqoh, musyrif, juzAwal, rajin, hal] = s;
     api('simpanSantri', A, { id, nama, kelas, jk, halaqoh, musyrif, juzAwal, wa: '' }, true);
     pakai('Santri', 'NIS', id, { PIN_SANTRI: '444444', PIN_ORTU: '555555', TERDAFTAR: hari(-70) });
-    if (hal) api('simpanTarget', A, id, { hal, mulai: hari(-63), selesai: hari(56) });
     let juz = juzAwal.length ? Math.min(...juzAwal) - 1 : 30, ayat = JUZ[juz], jilid = 3 + k % 3, lembar = 4;
     for (let d = -62; d <= 0; d++) {
       if (pekanan(d)) continue;
@@ -126,6 +125,9 @@ function isiDemo(api, GAS) {
     }
   });
   kirim.push({ id: 'demo-tasmi-1003', tgl: hari(-9), santri: '1003', keg: "Tasmi' 1 juz", juz: [30], materi: 'quran', nilai: ['A', 'B', 'A', 'B', 'A'], hasil: 'Lanjut', catatan: '' });
+  // Target kelas dalam surat/ayat, dan dua anak yang punya target khusus dalam halaman
+  [['7', 5672], ['8', 5241], ['9', 5104]].forEach(([kelas, sampai]) => api('simpanTargetKelas', A, { id: 'demo-target-' + kelas, kelas, sampai, mulai: hari(-63), selesai: hari(56) }));
+  api('simpanTarget', A, '1002', { hal: 3, mulai: hari(-14), selesai: hari(14) }); api('simpanTarget', A, '1005', { hal: 2, mulai: hari(-10), selesai: hari(18) });
   // Libur contoh, dan beberapa tanggal yang sengaja dikosongkan supaya angka merahnya kelihatan
   const kerja = []; for (let d = -1; kerja.length < 12; d--) if (!pekanan(d)) kerja.push(d);
   api('simpanHitung', A, hari(kerja[9])); api('simpanLibur', A, { id: 'demo-libur-lewat', mulai: hari(kerja[5]), selesai: hari(kerja[5]), ket: 'Tanggal merah' }); api('simpanLibur', A, { id: 'demo-libur-nanti', mulai: hari(20), selesai: hari(33), ket: 'Libur semester' });
@@ -134,7 +136,7 @@ function isiDemo(api, GAS) {
 }
 
 // Perubahan selama mencoba demo disimpan di browser ini saja, dan diisi ulang tiap ganti hari.
-const HARI_DEMO = new Date().toDateString() + '|3';
+const HARI_DEMO = new Date().toDateString() + '|4';
 const lama = (() => { try { const x = JSON.parse(localStorage.getItem('setoran-demo')); return x && x.hari === HARI_DEMO ? x.db : null; } catch (e) { return null; } })();
 const GAS = buatGAS(lama || { tab: {}, props: { RAHASIA: 'khusus-demo-bukan-rahasia' } });
 const simpanDemo = () => { try { localStorage.setItem('setoran-demo', JSON.stringify({ hari: HARI_DEMO, db: GAS.db })); } catch (e) { /* penuh atau diblokir: tidak apa-apa */ } };
@@ -155,7 +157,7 @@ const { SpreadsheetApp, PropertiesService, CacheService, LockService, ContentSer
  *   santri  : hanya dirinya sendiri
  */
 
-const VERSI = 4;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
+const VERSI = 5;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
 const TZ = 'Asia/Jakarta';
 const TOKEN_HARI = 60;          // lama login bertahan
 const MAKS_GAGAL = 5;           // salah PIN berturut-turut sebelum dikunci
@@ -164,7 +166,7 @@ const KUNCI_DETIK = 600;        // lama dikunci: 10 menit
 const HEAD = {
   Musyrif: ['KODE', 'NAMA', 'NO_WA', 'PERAN', 'PIN', 'AKTIF'],
   Santri: ['NIS', 'NAMA', 'KELAS', 'JK', 'HALAQOH', 'KODE_MUSYRIF', 'WA_ORTU', 'JUZ_AWAL',
-    'TARGET_HAL', 'TARGET_MULAI', 'TARGET_SELESAI', 'PIN_SANTRI', 'PIN_ORTU', 'AKTIF', 'TERDAFTAR'],
+    'TARGET_HAL', 'TARGET_MULAI', 'TARGET_SELESAI', 'PIN_SANTRI', 'PIN_ORTU', 'AKTIF', 'TERDAFTAR', 'TARGET_SAMPAI'],
   Setoran: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEGIATAN', 'MATERI',
     'SURAT_DARI', 'AYAT_DARI', 'SURAT_SAMPAI', 'AYAT_SAMPAI', 'JUMLAH_AYAT', 'IQRO_JILID', 'IQRO_HAL_DARI', 'IQRO_HAL_SAMPAI',
     'KELANCARAN', 'MAKHROJ', 'SIFAT_HURUF', 'TAJWID', 'MAD', 'HASIL', 'CATATAN', 'STATUS', 'WAKTU_SIMPAN',
@@ -172,6 +174,7 @@ const HEAD = {
   Absen: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEHADIRAN', 'ALASAN', 'CATATAN',
     'STATUS', 'WAKTU_SIMPAN', 'DIUBAH_MS'],
   Libur: ['ID', 'MULAI', 'SELESAI', 'KETERANGAN'],
+  Target: ['ID', 'KELAS', 'MULAI', 'SELESAI', 'HALAMAN', 'SAMPAI'],
   Pengaturan: ['KUNCI', 'NILAI', 'KETERANGAN']
 };
 const PENGATURAN_AWAL = [
@@ -258,7 +261,8 @@ function lengkapiPin() {
 
 const API = { login: login, sync: sync, simpanSetoran: simpanSetoran, simpanAbsen: simpanAbsen, simpanTarget: simpanTarget,
   simpanSantri: simpanSantri, simpanMusyrif: simpanMusyrif, akses: akses, resetPin: resetPin, buatPin: buatPin,
-  simpanLibur: simpanLibur, hapusLibur: hapusLibur, simpanHitung: simpanHitung };
+  simpanLibur: simpanLibur, hapusLibur: hapusLibur, simpanHitung: simpanHitung,
+  simpanTargetKelas: simpanTargetKelas, hapusTargetKelas: hapusTargetKelas };
 
 /** Buka alamat /exec di browser buat cek: versi yang aktif dan apakah setup sudah dijalankan. */
 function doGet() { return json_({ ok: true, app: 'mutabaah-tahsin-tahfizh', versi: VERSI, siap: !!PropertiesService.getScriptProperties().getProperty('RAHASIA'), waktu: stempel_() }); }
@@ -371,6 +375,7 @@ function sync(token, sejak, dikenal) {
     url: atur.URL_APLIKASI || '',
     hitung: atur.HITUNG_MULAI || '',
     libur: baca_('Libur').map(function (r) { return { id: r.ID, mulai: r.MULAI, selesai: r.SELESAI || r.MULAI, ket: r.KETERANGAN }; }),   // tanpa ID: diketik langsung di Sheet
+    target: baca_('Target').map(function (r) { return { id: r.ID, kelas: r.KELAS, mulai: r.MULAI, selesai: r.SELESAI, hal: angka_(r.HALAMAN), sampai: nomorAyat_(r.SAMPAI), teks: r.SAMPAI }; }),
     santri: santri.map(function (s) { return keluarSantri_(s, pengurus); }),
     musyrif: baca_('Musyrif').filter(function (m) { return m.KODE && (u.peran === 'admin' || aktif_(m)); }).map(function (m) {
       const o = { id: m.KODE, nama: m.NAMA };
@@ -384,7 +389,8 @@ function sync(token, sejak, dikenal) {
 
 function keluarSantri_(s, pengurus) {
   const o = { id: s.NIS, nama: s.NAMA, kelas: s.KELAS, jk: s.JK === 'P' ? 'P' : 'L', halaqoh: s.HALAQOH || 'Tahfizh', musyrif: s.KODE_MUSYRIF,
-    juzAwal: daftarJuz_(s.JUZ_AWAL), target: { hal: Number(s.TARGET_HAL) || 0, mulai: s.TARGET_MULAI, selesai: s.TARGET_SELESAI }, aktif: aktif_(s), terdaftar: s.TERDAFTAR };
+    juzAwal: daftarJuz_(s.JUZ_AWAL), target: { hal: angka_(s.TARGET_HAL), sampai: nomorAyat_(s.TARGET_SAMPAI), teks: s.TARGET_SAMPAI, mulai: s.TARGET_MULAI, selesai: s.TARGET_SELESAI },
+    aktif: aktif_(s), terdaftar: s.TERDAFTAR };
   if (pengurus) o.wa = s.WA_ORTU;
   return o;
 }
@@ -503,6 +509,15 @@ function susunAbsen_(d, nis, id) {
 }
 /** Nomor ayat urut mushaf (1-6236) jadi [nama surat, nomor ayat]. */
 function ayatKe_(n) { for (let i = 0; i < 114; i++) { if (n <= SURAT[i][1]) return [SURAT[i][0], n]; n -= SURAT[i][1]; } return ['', '']; }
+/** Kebalikannya: "Al-Mursalat 50" atau "Juz 29" (akhir juznya) jadi nomor ayat urut. Tidak terbaca: 0. */
+function nomorAyat_(teks) {
+  const t = String(teks || '').trim(), j = /^juz\s*(\d{1,2})$/i.exec(t), m = /^(.*?)[\s:]+(\d{1,3})$/.exec(t);
+  if (j) return Number(j[1]) >= 1 && Number(j[1]) <= 30 ? (Number(j[1]) === 30 ? 6236 : JUZ[Number(j[1])] - 1) : 0;
+  if (!m) return 0;
+  const huruf = function (x) { return x.toLowerCase().replace(/[^a-z]/g, ''); }, cari = huruf(m[1]), n = Number(m[2]);
+  for (let i = 0, awal = 0; i < 114; awal += SURAT[i][1], i++) if (huruf(SURAT[i][0]) === cari) return n >= 1 && n <= SURAT[i][1] ? awal + n : 0;
+  return 0;
+}
 
 /* ===================== TARGET, SANTRI, MUSYRIF ===================== */
 
@@ -516,15 +531,40 @@ function simpanTarget(token, nis, t) {
   });
 }
 function kolomTarget_(t) {
-  const hal = Math.round(Number(t.hal) || 0);
-  if (hal < 0 || hal > 604) throw galat_('Target halaman harus antara 0 dan 604.');
-  const o = { TARGET_HAL: hal || '', TARGET_MULAI: '', TARGET_SELESAI: '' };
-  if (hal) {
-    o.TARGET_MULAI = tanggal_(t.mulai); o.TARGET_SELESAI = tanggal_(t.selesai);
-    if (!o.TARGET_MULAI || !o.TARGET_SELESAI || o.TARGET_SELESAI <= o.TARGET_MULAI) throw galat_('Tanggal selesai target harus setelah tanggal mulai.');
-  }
+  const o = { TARGET_HAL: '', TARGET_SAMPAI: '', TARGET_MULAI: '', TARGET_SELESAI: '' };
+  if (Number(t.hal) || t.sampai) { const i = isiTarget_(t); o.TARGET_HAL = i.HALAMAN; o.TARGET_SAMPAI = i.SAMPAI; o.TARGET_MULAI = i.MULAI; o.TARGET_SELESAI = i.SELESAI; }
   if (t.juzAwal) o.JUZ_AWAL = daftarJuz_(t.juzAwal).join(',');
   return o;
+}
+/** Target boleh diisi jumlah halaman, atau sampai surat dan ayat mana. Salah satu saja, yang lain dihitung aplikasi. */
+function isiTarget_(t) {
+  const sampai = Number(t.sampai) || 0, hal = Math.round((Number(t.hal) || 0) * 2) / 2, mulai = tanggal_(t.mulai), selesai = tanggal_(t.selesai);
+  if (sampai ? sampai !== Math.floor(sampai) || sampai < 1 || sampai > 6236 : !(hal > 0 && hal <= 604)) throw galat_(sampai ? 'Surat dan ayat targetnya belum benar.' : 'Target halaman harus antara 0,5 dan 604.');
+  if (!mulai || !selesai) throw galat_('Isi tanggal mulai dan selesai targetnya dulu.');
+  if (selesai < mulai) throw galat_('Tanggal selesai target harus setelah tanggal mulai.');
+  if (Date.parse(selesai) - Date.parse(mulai) > 400 * 864e5) throw galat_('Masa targetnya kepanjangan, maksimal setahun. Cek lagi tahunnya.');
+  return { MULAI: mulai, SELESAI: selesai, HALAMAN: sampai ? '' : hal, SAMPAI: sampai ? ayatKe_(sampai).join(' ') : '' };
+}
+/** Target satu kelas, otomatis berlaku buat semua santrinya. ID dibuat di HP, jadi kiriman yang terulang tidak bikin baris dobel. */
+function simpanTargetKelas(token, d) {
+  const u = pengguna_(token); wajib_(u, ['admin']); d = d || {};
+  const id = teks_(d.id, 60), kelas = teks_(d.kelas, 10);
+  if (!/^[A-Za-z0-9.-]{8,60}$/.test(id)) throw galat_('ID target tidak valid.');
+  if (!kelas) throw galat_('Pilih dulu kelasnya.');
+  const isi = isiTarget_(d); isi.KELAS = kelas;
+  return kunci_(function () {
+    const ada = baca_('Target').filter(function (r) { return r.ID === id; })[0];
+    if (ada) ubah_('Target', ada._baris, isi); else { isi.ID = id; tambah_('Target', [isi]); }
+    return { id: id };
+  });
+}
+function hapusTargetKelas(token, id) {
+  const u = pengguna_(token); wajib_(u, ['admin']); id = teks_(id, 60);
+  return kunci_(function () {
+    const ada = id && baca_('Target').filter(function (r) { return r.ID === id; })[0];
+    if (ada) { tab_('Target').deleteRow(ada._baris); CACHE_TAB = {}; }          // sudah tidak ada: anggap beres
+    return {};
+  });
 }
 
 function simpanSantri(token, d, baru) {
@@ -716,6 +756,7 @@ function kunci_(kerja) {
 
 function aktif_(o) { return !/^(TIDAK|NO|FALSE|0)$/i.test(o.AKTIF || ''); }
 function teks_(x, maks) { return String(x === null || x === undefined ? '' : x).replace(/[\u0000-\u0009\u000B-\u001F]/g, ' ').trim().slice(0, maks); }
+function angka_(x) { return Number(String(x === null || x === undefined ? '' : x).replace(',', '.')) || 0; }      // di Sheet orang biasa menulis 1,5
 function nomor_(x) { let n = String(x || '').replace(/\D/g, ''); if (n.indexOf('0') === 0) n = '62' + n.slice(1); else if (n.indexOf('8') === 0) n = '62' + n; return n; }
 function pinBaru_() {
   // Ambil acak dari UUID (bukan Math.random) dan tidak pernah berawalan 0.

@@ -10,7 +10,8 @@ js/app.js                 rute dan aksi tombol
 js/layar.js, js/form.js   layar-layar, form setoran, pemilih ayat
 js/store.js               data di HP, antrean offline, sinkron
 js/rapi.js                merapikan isian Sheet yang diketik tangan, yang rusak dilewati
-js/progres.js             hitungan hafalan, target, saran setoran berikutnya
+js/progres.js             hitungan hafalan, saran setoran berikutnya
+js/target.js              target kelas dan target khusus: siapa yang kena, status, kalimatnya
 js/absen.js               kehadiran dan tanggal yang belum diisi
 js/wa.js, js/grafik.js    laporan WhatsApp, grafik
 img/                      foto mushaf untuk halaman depan dan kepala layar
@@ -23,7 +24,9 @@ tools/                    tes backend dan pembuat mode demo
 - Setelah mengubah `Code.gs`: `node tools/build-demo.mjs` supaya mode demo ikut baru.
 - Coba di laptop: `python3 -m http.server 8000`, buka `http://localhost:8000`.
 
-**Aturan hitungan hafalan:** juz awal + setoran Ziyadah yang hasilnya Lanjut. Ujian kenaikan juz tidak menambah hafalan. Ayat yang disetor dua kali dihitung sekali. Target dibagi rata ke hari sekolah, Senin–Jumat di luar tab Libur, dari tanggal mulai sampai selesai.
+**Aturan hitungan hafalan:** juz awal + setoran Ziyadah yang hasilnya Lanjut. Ujian kenaikan juz tidak menambah hafalan. Ayat yang disetor dua kali dihitung sekali.
+
+**Aturan target:** ada dua, target kelas (tab Target) dan target khusus anak (kolom TARGET_* di tab Santri). Isinya jumlah halaman atau ayat terakhir, dibagi rata ke hari sekolah, Senin–Jumat di luar tab Libur. Statusnya tidak disimpan, selalu dihitung di `js/target.js` dari selisih hafalan dengan jadwal. Batas wajarnya 15% dari target, paling banyak 1 halaman.
 
 **Hari sekolah** dihitung di satu tempat, `js/util.js`. Libur dari server dipasang `js/store.js`, jadi target, grafik, angka merah, WA, dan PDF selalu sama.
 

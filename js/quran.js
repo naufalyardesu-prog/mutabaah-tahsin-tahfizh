@@ -20,6 +20,17 @@ export const juzKe = (id) => cari(Q.juz, id) + 1;
 export const akhirHal = (h) => (h >= 604 ? 6236 : Q.hal[h] - 1);
 export const akhirSurat = (s) => Q.awal[s] + Q.surat[s][2] - 1;
 export const akhirJuz = (j) => (j >= 30 ? 6236 : Q.juz[j] - 1);
+let bobot, bobotJuz;
+/** Tiap ayat berapa bagian halaman: halaman berisi 8 ayat, masing-masing seperdelapan. [per ayat, jumlah per juz] */
+export function beratAyat() {
+  if (!bobot) {
+    bobot = new Float64Array(6237); bobotJuz = new Float64Array(31);
+    for (let h = 1; h <= 604; h++) { const a = Q.hal[h - 1], b = akhirHal(h); for (let i = a; i <= b; i++) bobot[i] = 1 / (b - a + 1); }
+    for (let i = 1; i <= 6236; i++) bobotJuz[juzKe(i)] += bobot[i];
+  }
+  return [bobot, bobotJuz];
+}
+export const teksAyat = (id) => `${Q.surat[suratKe(id)][0]} ${ayatNo(id)}`;
 /** Urutan hafalan di kurikulum sekolah. */
 export const KURIKULUM = [30, 29, 28, 27, 26, ...Array.from({ length: 25 }, (_, i) => i + 1)];
 export const teksJuz = (d) => { const j = [...d].sort((a, b) => a - b), n = j.length; return `Juz ${n > 1 && j[n - 1] - j[0] === n - 1 ? `${j[0]}–${j[n - 1]}` : [...d].sort((a, b) => KURIKULUM.indexOf(a) - KURIKULUM.indexOf(b)).join(', ')}`; };

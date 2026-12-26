@@ -6,7 +6,7 @@ fs.writeFileSync(dir + 'js/demo-backend.js', `// DIBUAT OTOMATIS oleh tools/buil
 ${baca('tools/gas-shim.js')}
 ${baca('tools/demo-data.js')}
 // Perubahan selama mencoba demo disimpan di browser ini saja, dan diisi ulang tiap ganti hari.
-const HARI_DEMO = new Date().toDateString() + '|3';
+const HARI_DEMO = new Date().toDateString() + '|4';
 const lama = (() => { try { const x = JSON.parse(localStorage.getItem('setoran-demo')); return x && x.hari === HARI_DEMO ? x.db : null; } catch (e) { return null; } })();
 const GAS = buatGAS(lama || { tab: {}, props: { RAHASIA: 'khusus-demo-bukan-rahasia' } });
 const simpanDemo = () => { try { localStorage.setItem('setoran-demo', JSON.stringify({ hari: HARI_DEMO, db: GAS.db })); } catch (e) { /* penuh atau diblokir: tidak apa-apa */ } };

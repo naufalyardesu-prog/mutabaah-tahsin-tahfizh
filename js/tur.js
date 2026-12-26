@@ -3,7 +3,7 @@
 import { $, esc, hariIni, geser, akhirPekan } from './util.js';
 import { S, kv, masukLatihan, keluarLatihan } from './store.js';
 import { U } from './layar.js';
-import { Q } from './quran.js';
+import { Q, akhirJuz } from './quran.js';
 import { aturPenanda, halKini, pindahHal, hapusDraf } from './form.js';
 
 /* ---------- data contoh ---------- */
@@ -11,7 +11,7 @@ const hariSekolahLalu = (n) => { const d = []; for (let t = geser(hariIni(), -1)
 /** sudah: catatan hari ini yang dianggap sudah dibuat, dipakai waktu mulai dari tengah demo. */
 function contoh(peran, nama, sudah = []) {
   const guru = peran === 'musyrif' ? 'latihan' : 'M01', namaGuru = peran === 'musyrif' ? nama : 'Ustadz Fulan', kini = hariIni(), hari = hariSekolahLalu(24), setoran = new Map(), absen = new Map();
-  const target = { hal: 40, mulai: geser(kini, -45), selesai: geser(kini, 120) };
+  const masa = { mulai: geser(kini, -45), selesai: geser(kini, 120) }, targetKelas = [{ id: 'contoh7', kelas: '7', hal: 0, sampai: akhirJuz(29), ...masa }, { id: 'contoh8', kelas: '8', hal: 0, sampai: akhirJuz(28), ...masa }];
   const s = (id, nm, kelas, halaqoh, juzAwal, t) => ({ id, nama: nm, kelas, jk: 'L', halaqoh, musyrif: guru, juzAwal, target: t || {}, aktif: true, wa: '' });
   const catatS = (id, tgl, keg, dari, sampai, nilai = 'ABABA', hasil = 'Lanjut', catatan = '') => { const k = `c${setoran.size}`; setoran.set(k, { id: k, tgl, santri: id, musyrif: guru, namaMusyrif: namaGuru, keg, materi: 'quran', dari, sampai, nilai: [...nilai], hasil, catatan, ubah: setoran.size }); };
   const catatA = (id, tgl, hadir, alasan, catatan = '') => { const k = `a${absen.size}`; absen.set(k, { id: `absen-${id}-${tgl.replace(/-/g, '')}`, tgl, santri: id, musyrif: guru, namaMusyrif: namaGuru, hadir, alasan, catatan, ubah: 0 }); };
@@ -20,10 +20,10 @@ function contoh(peran, nama, sudah = []) {
   hari.slice(0, 12).forEach((t, i) => catatS('1002', t, 'Ziyadah', 5673 + i * 9, 5681 + i * 9, 'BCBBC')); catatS('1002', hari[21], 'Ziyadah', 5781, 5790, 'BBCBB'); catatA('1002', hari[22], 'Tidak hadir', 'Sakit');
   catatS('1003', kini, 'Ziyadah', 5441, 5448); catatS('1004', hari[23], 'Murojaah', 5673, 5700); catatA('1004', kini, 'Hadir tidak setor', 'Persiapan', 'Lomba MTQ');
   if (sudah.includes('sakit')) catatA('1002', kini, 'Tidak hadir', 'Sakit'); if (sudah.includes('setor')) catatS('1001', kini, 'Ziyadah', 6222, 6225, 'AAAAA');
-  const semua = [s('1001', 'Contoh Ahmad', '7A', 'Tahfizh', [], target), s('1002', 'Contoh Bilal', '7A', 'Tahfizh', [], target), s('1003', 'Contoh Hamzah', '8A', 'Tahfizh', [30], target), s('1004', 'Contoh Umar', '8A', 'Tahfizh', [30])];
+  const semua = [s('1001', 'Contoh Ahmad', '7A', 'Tahfizh', []), s('1002', 'Contoh Bilal', '7A', 'Tahfizh', []), s('1003', 'Contoh Hamzah', '8A', 'Tahfizh', [30]), s('1004', 'Contoh Umar', '8A', 'Tahfizh', [30])];
   if (peran === 'ortu') absen.forEach((x, k) => { if (x.tgl === hari[19]) absen.delete(k); });   // satu tanggal kosong, supaya angka merahnya kelihatan
   const wali = peran === 'ortu' || peran === 'santri', libur = [{ id: 'contoh', mulai: geser(kini, 20), selesai: geser(kini, 33), ket: 'Libur semester' }];
-  return { hitung: hari[18], libur, saya: wali ? { peran, id: '1001', nama: 'Contoh Ahmad' } : { peran, id: 'latihan', nama }, santri: wali ? semua.slice(0, 1) : semua, musyrif: [{ id: guru, nama: namaGuru, wa: '', peran: 'musyrif', aktif: true }].concat(peran === 'admin' ? [{ id: 'latihan', nama, wa: '', peran: 'admin', aktif: true }] : []), setoran, absen, terakhir: Date.now() };
+  return { hitung: hari[18], libur, targetKelas, saya: wali ? { peran, id: '1001', nama: 'Contoh Ahmad' } : { peran, id: 'latihan', nama }, santri: wali ? semua.slice(0, 1) : semua, musyrif: [{ id: guru, nama: namaGuru, wa: '', peran: 'musyrif', aktif: true }].concat(peran === 'admin' ? [{ id: 'latihan', nama, wa: '', peran: 'admin', aktif: true }] : []), setoran, absen, terakhir: Date.now() };
 }
 
 /* ---------- langkah: sel = yang disorot, tekan = harus dipencet sendiri, hanya = tombol yang benar di dalam sorotan, hindar = jangan ditutupi gelembung, titik = bisa dimulai dari sini, d = di dalam pop up ---------- */
@@ -49,7 +49,8 @@ const setoranBaru = (di) => [
   { d: 1, sel: '#dialog a.wa', t: 'Pesannya sudah jadi. Tombol ini membuka WhatsApp, lalu tinggal ditekan kirim.' }
 ];
 const halamanSantri = [
-  { titik: 1, di: 'detail-1001', sudah: ['sakit', 'setor'], sel: '.tombol3', t: 'Ini halaman tiap santri: input data, kirim laporan, dan atur target hafalan.' },
+  { titik: 1, di: 'detail-1001', sudah: ['sakit', 'setor'], sel: '.tombol3', t: 'Ini halaman tiap santri: input data, kirim laporan, dan target khusus kalau anaknya perlu target sendiri.' },
+  { sel: kartu('.grafik'), t: 'Target kelasnya otomatis. Statusnya dihitung dari setoran: melebihi, sesuai, atau tertinggal.' },
   { sel: kartu('.peta'), t: 'Juz yang biru sudah dihafal. Urutannya ikut kurikulum, mulai juz 30.' },
   { sel: '.riwayat .setoran', t: 'Semua catatan ada di riwayat. Salah input? Pencet catatannya.', tekan: 1 },
   { d: 1, sel: () => { const x = $('#dialog [data-a=ubah]'); return x && x.parentElement; }, t: 'Di sini catatannya bisa diubah atau dihapus.' }
@@ -71,7 +72,7 @@ const penutup = (utama, nama) => [
 const wali = (anak) => [
   { titik: 1, di: 'progres', sel: '.kepala h1', t: `Total hafalan ${anak} sampai hari ini.` },
   { sel: '.kartu.akhir', t: 'Setoran terakhir, nilai, dan catatan musyrif. A paling baik, D paling perlu dilatih. <b>Lanjut</b>: boleh tambah ayat baru. <b>Ulangi</b>: setor ulang dulu.' },
-  { sel: kartu('.grafik'), t: 'Garis biru hafalan yang sudah dicapai, garis putus-putus targetnya.' },
+  { sel: kartu('.grafik'), t: 'Garis biru hafalan yang sudah dicapai, garis putus-putus targetnya. Statusnya dihitung otomatis dari setoran.' },
   { sel: '.peta button', t: 'Juz yang biru sudah dihafal, urutannya ikut kurikulum. Coba pencet <b>juz 30</b>.', tekan: 1 },
   { sel: '#ket-juz', t: 'Jumlah halaman yang sudah dihafal muncul di sini.' },
   { sel: kartu('.tumpuk'), t: 'Kehadiran 30 hari terakhir: hadir, izin, sakit, atau alpha.' },
@@ -96,6 +97,8 @@ const LANGKAH = {
     { sel: '[data-a=tab-data][data-v=musyrif]', t: 'Daftar musyrif ada di sebelahnya. Pencet di sini.', tekan: 1 },
     { sel: '.tambah-cepat', t: 'Cukup isi nama dan nomor WA. Kode dan PIN-nya dibuat otomatis, lalu bisa langsung dikirim.' },
     { sel: '#layar .chat', t: 'Tombol ini mengirim rekap halaqoh ke musyrifnya, termasuk tanggal yang belum diisi.' },
+    { sel: '[data-a=tab-data][data-v=target]', t: 'Target hafalan cukup diisi per kelas. Pencet <b>Target</b>.', tekan: 1 },
+    { sel: kartu('[data-a=target-kelas][data-v]'), t: 'Isinya sampai surat mana, atau berapa halaman. Semua santri di kelas itu otomatis ikut, dan kelihatan siapa yang melebihi, sesuai, atau tertinggal.' },
     { sel: '[data-a=tab-data][data-v=libur]', t: 'Sekolah libur selain Sabtu–Minggu? Pencet <b>Libur</b>.', tekan: 1 },
     { sel: kartu('form[data-f=libur]'), t: 'Tulis libur apa dan tanggalnya. Target, grafik, laporan, dan angka merah langsung menyesuaikan di semua akun.' },
     { titik: 1, di: 'santri-1001', sel: () => { const x = $('#s-wa'); return x && x.parentElement; }, t: 'Di data santri, isi nomor WA orang tua. Tanpa ini, laporan tidak langsung masuk ke chat-nya.' },

@@ -18,7 +18,6 @@ function isiDemo(api, GAS) {
     const [id, nama, kelas, jk, halaqoh, musyrif, juzAwal, rajin, hal] = s;
     api('simpanSantri', A, { id, nama, kelas, jk, halaqoh, musyrif, juzAwal, wa: '' }, true);
     pakai('Santri', 'NIS', id, { PIN_SANTRI: '444444', PIN_ORTU: '555555', TERDAFTAR: hari(-70) });
-    if (hal) api('simpanTarget', A, id, { hal, mulai: hari(-63), selesai: hari(56) });
     let juz = juzAwal.length ? Math.min(...juzAwal) - 1 : 30, ayat = JUZ[juz], jilid = 3 + k % 3, lembar = 4;
     for (let d = -62; d <= 0; d++) {
       if (pekanan(d)) continue;
@@ -34,6 +33,9 @@ function isiDemo(api, GAS) {
     }
   });
   kirim.push({ id: 'demo-tasmi-1003', tgl: hari(-9), santri: '1003', keg: "Tasmi' 1 juz", juz: [30], materi: 'quran', nilai: ['A', 'B', 'A', 'B', 'A'], hasil: 'Lanjut', catatan: '' });
+  // Target kelas dalam surat/ayat, dan dua anak yang punya target khusus dalam halaman
+  [['7', 5672], ['8', 5241], ['9', 5104]].forEach(([kelas, sampai]) => api('simpanTargetKelas', A, { id: 'demo-target-' + kelas, kelas, sampai, mulai: hari(-63), selesai: hari(56) }));
+  api('simpanTarget', A, '1002', { hal: 3, mulai: hari(-14), selesai: hari(14) }); api('simpanTarget', A, '1005', { hal: 2, mulai: hari(-10), selesai: hari(18) });
   // Libur contoh, dan beberapa tanggal yang sengaja dikosongkan supaya angka merahnya kelihatan
   const kerja = []; for (let d = -1; kerja.length < 12; d--) if (!pekanan(d)) kerja.push(d);
   api('simpanHitung', A, hari(kerja[9])); api('simpanLibur', A, { id: 'demo-libur-lewat', mulai: hari(kerja[5]), selesai: hari(kerja[5]), ket: 'Tanggal merah' }); api('simpanLibur', A, { id: 'demo-libur-nanti', mulai: hari(20), selesai: hari(33), ket: 'Libur semester' });

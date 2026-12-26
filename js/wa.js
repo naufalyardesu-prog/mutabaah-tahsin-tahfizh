@@ -1,7 +1,8 @@
 // Susun laporan untuk orang tua. Aplikasi membuka WhatsApp dengan pesan terisi; musyrif yang menekan Kirim.
 import { S, setoranSantri, namaMusyrif } from './store.js';
 import { progres, urutBaru, ASPEK } from './progres.js';
-import { bacaan } from './quran.js';
+import { judulTarget, statusTarget } from './target.js';
+import { bacaan, teksAyat } from './quran.js';
 import { tgl, angka, hariIni, geser, nomorWA, bukanSekolah, namaLibur, liburAntara, rentang } from './util.js';
 import { absenBerlaku, kehadiran, teksAbsen, teksHadir, labelAbsen, tanggalBolong } from './absen.js';
 import { DEMO } from './api.js';
@@ -28,7 +29,7 @@ export const PERIODE = [['1', 'Hari ini'], ['7', '7 hari'], ['30', '30 hari']];
 export function dalamPeriode(id, hari) { const a = geser(hariIni(), 1 - Number(hari)); return setoranSantri(id).filter((x) => x.tgl >= a && x.tgl <= hariIni()).sort(urutBaru); }
 export const absenPeriode = (id, hari) => absenBerlaku(id, geser(hariIni(), 1 - Number(hari)), hariIni()).sort(urutBaru);
 export function pesanRekap(s, hari) {
-  const d = dalamPeriode(s.id, hari), p = progres(s, setoranSantri(s.id)), a = geser(hariIni(), 1 - Number(hari)), t = p.target;
+  const d = dalamPeriode(s.id, hari), p = progres(s, setoranSantri(s.id)), a = geser(hariIni(), 1 - Number(hari));
   const ab = absenPeriode(s.id, hari), k = kehadiran(s.id, a, hariIni());
   if (hari === '1' && d.length === 1) return pesanSetoran(s, d[0]);
   if (hari === '1' && !d.length && ab.length) return pesanAbsen(s, ab[0]);
@@ -38,7 +39,7 @@ export function pesanRekap(s, hari) {
   return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nRekap tahsin-tahfizh ${kapan}:\nJumlah setoran: *${d.length}*${k.tercatat && hari !== '1' ? `\nKehadiran: ${teksHadir(k)}` : ''}${libur.length ? `\nLibur: ${libur.map((l) => `${l.ket} (${rentang(l.mulai, l.selesai)})`).join(', ')}` : ''}`
     + (baru >= 0.05 ? `\nZiyadah: *${angka(baru)} halaman*` : '') + (tampil ? `\n\n${tampil}` : '') + (semua.length > 12 ? `\n(dan ${semua.length - 12} catatan sebelumnya)` : '')
     + (catatan ? `\n\nCatatan terakhir: ${catatan.catatan}` : '') + (p.hal > 0 ? `\n\nTotal hafalan: ${totalTeks(p)}` : '')
-    + (t ? `\nTarget: ${angka(t.dapat)} dari ${t.hal} halaman sampai ${tgl(t.selesai, 'sedang')}` : '') + penutup(s);
+    + p.targets.filter((t) => t.status !== 'nanti').map((t) => `\n${judulTarget(t)}: ${angka(t.dapat)} dari ${angka(t.hal)} halaman${t.sampai ? `, sampai ${teksAyat(t.sampai)}` : ''}, paling lambat ${tgl(t.selesai, 'sedang')} (${statusTarget(t, true)[2].toLowerCase()})`).join('') + penutup(s);
 }
 export const pesanAkses = (s, jenis, pin) => `Assalamu'alaikum ${jenis === 'ortu' ? `Ayah/Bunda ananda *${s.nama}*` : `*${s.nama}*`}.\n\nIni akses ${jenis === 'ortu' ? 'orang tua ' : ''}untuk melihat perkembangan tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}NIS: *${s.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;
 export const pesanAksesGuru = (m, pin) => `Assalamu'alaikum ${m.nama}.\n\nIni akses untuk mencatat setoran tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}Kode: *${m.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;

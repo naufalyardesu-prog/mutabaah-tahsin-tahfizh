@@ -1,6 +1,6 @@
 // Grafik SVG kecil tanpa pustaka. Tiap grafik punya keterangan saat disentuh dan tabel angkanya.
 import { esc, tgl, angka, hariIni, geser, selisih, bukanSekolah } from './util.js';
-import { mestinyaPada } from './progres.js';
+import { mestinyaPada } from './target.js';
 
 const simpan = new Map(); let nomor = 0;
 const pengamat = new ResizeObserver((d) => d.forEach((e) => gambarSatu(e.target)));
@@ -13,12 +13,12 @@ const tabel = (kepala, baris) => `<details class="tabel"><summary>Lihat angkanya
 /** Ziyadah kumulatif. Ada target: sepanjang masa target plus garis target. Tanpa target: 90 hari terakhir. */
 export function grafikHafalan(p) {
   const t = p.target, kini = hariIni(), a = t ? t.mulai : geser(kini, -90), z = t ? t.selesai : kini;
-  const akhir = kini < z ? kini : z, titik = [{ tgl: a, n: 0 }]; let n = 0;
-  Object.keys(p.tambah).sort().forEach((k) => { if (k < a || k > akhir) return; n += p.tambah[k]; if (k === a) titik[0].n = n; else titik.push({ tgl: k, n }); });
+  const akhir = kini < z ? kini : z, awal = t ? t.awal : 0, tambah = t ? t.tambah : p.tambah, titik = [{ tgl: a, n: awal }]; let n = awal;
+  Object.keys(tambah).sort().forEach((k) => { if (k < a || k > akhir) return; n += tambah[k]; if (k === a) titik[0].n = n; else titik.push({ tgl: k, n }); });
   if (titik.at(-1).tgl < akhir) titik.push({ tgl: akhir, n });
   if (akhir < a) return '<p class="kosong">Masa target belum mulai.</p>';
   const d = { titik, a, z, target: t ? t.hal : 0, t };
-  return pasang('garis', d, `Ziyadah ${angka(n)} halaman${t ? ` dari target ${t.hal}` : ' dalam 90 hari'}`)
+  return pasang('garis', d, `${t && t.sampai ? 'Hafalan' : 'Ziyadah'} ${angka(n)} halaman${t ? ` dari target ${angka(t.hal)}` : ' dalam 90 hari'}`)
     + tabel(['Tanggal', 'Total (hal)'].concat(t ? ['Target (hal)'] : []), titik.slice().reverse().map((x) => [tgl(x.tgl, 'sedang'), angka(x.n)].concat(t ? [angka(mestinyaPada(t, x.tgl))] : [])));
 }
 function garis(el, { titik, a, z, target, t }) {
@@ -33,7 +33,7 @@ function garis(el, { titik, a, z, target, t }) {
   const u = titik.at(-1), kiriU = x(u.tgl) > W - 90;
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${kisi.map((v) => `<line class="kisi" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="sumbu" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${angka(v)}</text>`).join('')}
     <text class="sumbu" x="${L}" y="${H - 6}">${tgl(a)}</text><text class="sumbu" x="${W - R}" y="${H - 6}" text-anchor="end">${tgl(z)}</text>
-    ${target ? `<path class="acuan" d="${acuan}"/><text class="label" x="${W - R}" y="${y(target) - 7}" text-anchor="end">Target ${target}</text>` : ''}
+    ${target ? `<path class="acuan" d="${acuan}"/><text class="label" x="${W - R}" y="${y(target) - 7}" text-anchor="end">Target ${angka(target)}</text>` : ''}
     <path class="luas" d="${jalur}V${y(0)}H${x(a)}Z"/><path class="data" d="${jalur}"/>
     <circle class="ujung" cx="${x(u.tgl)}" cy="${y(u.n)}" r="5"/><text class="label tebal" x="${x(u.tgl) + (kiriU ? -9 : 9)}" y="${y(u.n) + (kiriU ? -9 : 4)}" text-anchor="${kiriU ? 'end' : 'start'}">${angka(u.n)} hal</text>
     <line class="jarum" y1="${T}" y2="${H - B}" hidden/></svg><div class="tip" hidden></div>`;
