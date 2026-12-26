@@ -138,11 +138,13 @@ function nilaiKhusus(t, d, kini) {
 /** Bawaan dari sekolah: 5–10 baris, ditambah kalau telat supaya cepat terkejar. */
 export const PORSI = { min: 5, maks: 10, tambah: 5 };
 export const aturPorsi = () => S.porsi || PORSI;
-/** { a, z, telat, teks }: paling sedikit dan paling banyak berapa baris. Yang tertinggal atau punya hutang ditambah sampai kekejar. */
-export function porsi(t) {
-  const p = aturPorsi(), telat = !!t && (t.status === 'hutang' || t.status === 'kurang'), tambah = telat ? p.tambah : 0, a = p.min + tambah, z = p.maks + tambah;
+/** Porsi satu anak: paling sedikit dan paling banyak berapa baris. `d`: semua targetnya. Satu saja tertinggal atau berhutang, porsinya ditambah sampai kekejar. */
+export function porsi(d) {
+  const p = aturPorsi(), telat = d.find((t) => t.status === 'hutang' || t.status === 'kurang') || null, tambah = telat ? p.tambah : 0, a = p.min + tambah, z = p.maks + tambah;
   return { a, z, telat, teks: a === z ? `${a} baris` : `${a}–${z} baris` };
 }
+/** Masih ada target yang harus ditambah hafalannya? Tidak, kalau belum mulai, tinggal murojaah, atau target khususnya sudah tercapai. */
+export const adaPorsi = (d) => d.some((t) => t.status !== 'nanti' && !(t.murojaah && t.tamat) && !(t.jenis === 'khusus' && t.tercapai));
 /** Tanggal hari sekolah ke-n sejak t, t sendiri ikut dihitung. */
 export function hariKe(t, n) { for (let i = 0; i < 900; i++, t = geser(t, 1)) if (!bukanSekolah(t) && --n <= 0) return t; return ''; }
 /** Rata-rata baris ziyadah tiap hari sekolah, 10 hari sekolah terakhir sejak aplikasinya dipakai. Belum sampai 3 hari: null. */
@@ -175,8 +177,8 @@ export function statusTarget(t, wali) {
   return t.status === 'lebih' ? ['baik', 'naik', 'Melebihi target'] : ['baik', 'cek', t.tercapai ? 'Target tercapai' : 'Sesuai target'];
 }
 /** Rincian target sekolah: [judul, isi, keterangan]. berikut: ayat awal setoran berikutnya. rata: hasil rataBaris(). */
-export function rinciSekolah(t, { wali = false, berikut = 0, rata = null, kini = hariIni() } = {}) {
-  const d = [], tulis = (judul, isi, ket = '') => d.push([judul, isi, ket.trim()]), p = porsi(t), { min, maks } = aturPorsi(), hal = (x) => `${angka(x.dapat)} dari ${totalHal(x.hal)} halaman`, sampai = t.sampai ? `Sampai ${teksAyat(t.sampai)}` : '', batas = `paling lambat ${tgl(t.selesai, 'sedang')}`;
+export function rinciSekolah(t, { wali = false, berikut = 0, rata = null, semua = [t], kini = hariIni() } = {}) {
+  const d = [], tulis = (judul, isi, ket = '') => d.push([judul, isi, ket.trim()]), p = porsi(semua), { min, maks } = aturPorsi(), hal = (x) => `${angka(x.dapat)} dari ${totalHal(x.hal)} halaman`, sampai = t.sampai ? `Sampai ${teksAyat(t.sampai)}` : '', batas = `paling lambat ${tgl(t.selesai, 'sedang')}`;
   if (t.status === 'hutang') {
     const lunas = ` Kalau rutin ${p.a} baris sehari, ${wali ? 'selesai' : 'lunas'} sekitar ${tgl(hariKe(kini, Math.ceil(t.hutangBaris / p.a - .01)))}.`, h = t.hutangPer, nama = (x) => `${wali ? 'Sisa' : 'Hutang'} semester ${x}`;
     if (h.length > 2) tulis(nama(`${h[0].n}–${h.at(-1).n}`), banyak(t.hutang, t.hutangBaris), `Mulai dari ${teksAyat(h[0].dari)}.${lunas}`);
@@ -189,7 +191,7 @@ export function rinciSekolah(t, { wali = false, berikut = 0, rata = null, kini =
   else if (t.tercapai && !t.hutangPer.length) { tulis(`Target semester ${t.n}`, 'Tuntas', `${sampai}.`); if (t.lanjut) tulis(`Lanjut semester ${t.lanjut.n}`, hal(t.lanjut), `Sampai ${teksAyat(t.lanjut.ujung)}${t.lanjut.kelas === t.kelas ? '' : `, target kelas ${NAMA_KELAS[t.lanjut.kelas]}`}.`); }
   else tulis('Target semester ini', hal(t), `${sampai}, ${batas}.${t.status === 'sesuai' ? (t.beda > t.tol ? ` ${wali ? 'Masyaallah, lebih' : 'Lebih'} cepat ${angka(t.beda)} halaman dari jadwal.` : '') : t.status !== 'kurang' ? '' : t.lewat ? ` Sisanya ${wali ? 'dilanjutkan' : 'jadi hutang'} di ${t.n % 2 ? `semester ${t.n + 1}` : `kelas ${NAMA_KELAS[t.kelas + 1] || 'berikutnya'}`}.` : ` ${wali ? 'Idealnya' : 'Harusnya'} sekarang sudah ${angka(t.mestinya)} halaman.`}`);
   if (t.status === 'belum') { tulis('Hafalan awal', wali ? 'Sedang dilengkapi' : 'Belum diisi', wali ? 'Hafalan ananda sebelum pakai aplikasi lagi dilengkapi sekolah. Nanti hitungannya muncul di sini.' : 'Isi dulu sudah hafal sampai mana, supaya hutang dan statusnya kebaca.'); return d; }
-  if (t.status !== 'nanti' && !(t.murojaah && t.tamat)) tulis('Porsi sehari', p.teks, `${berikut ? `Mulai dari ${teksAyat(berikut)}.` : ''}${p.telat ? ` ${wali ? 'Biasanya' : 'Normalnya'} ${min === maks ? min : `${min}–${maks}`} baris, ditambah ${wali ? 'supaya cepat terkejar' : t.status === 'hutang' ? 'sampai hutangnya lunas' : 'sampai kekejar'}.` : t.status === 'lebih' ? ' Sudah lewat target, setorannya tetap jalan.' : ''}`);
+  if (adaPorsi(semua)) tulis('Porsi sehari', p.teks, `${berikut ? `Mulai dari ${teksAyat(berikut)}.` : ''}${p.telat ? ` ${wali ? 'Biasanya' : 'Normalnya'} ${min === maks ? min : `${min}–${maks}`} baris, ditambah ${wali ? 'supaya cepat terkejar' : t.status === 'hutang' ? 'sampai hutangnya lunas' : p.telat.jenis === 'khusus' ? 'sampai target khususnya kekejar' : 'sampai kekejar'}.` : t.status === 'lebih' ? ' Sudah lewat target, setorannya tetap jalan.' : ''}`);
   if (rata) tulis('Rata-rata setoran', `${angka(rata.baris)} baris sehari`, `${rata.n} hari sekolah terakhir.`);
   return d;
 }

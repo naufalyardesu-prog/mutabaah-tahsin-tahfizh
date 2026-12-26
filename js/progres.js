@@ -2,7 +2,7 @@
 import { Q, KURIKULUM, juzKe, akhirJuz, awalHafal, beratAyat, barisRentang, ayatUrut, urutan } from './quran.js';
 import { hariIni, geser } from './util.js';
 import { S } from './store.js';
-import { targetSantri, nomorHari, porsi } from './target.js';
+import { targetSantri, nomorHari, porsi, adaPorsi } from './target.js';
 
 const urutLama = (a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : (a.ubah || 0) - (b.ubah || 0));
 export const urutBaru = (a, b) => urutLama(b, a);
@@ -48,8 +48,8 @@ export function saran(santri, daftar, keg, materi) {
 }
 /** Porsi setoran sehari dan mulai dari ayat mana. Yang masih tahsin, belum mulai tahfizh, atau tinggal murojaah: null. */
 export function porsiKini(santri, daftar) {
-  const t = progres(santri, daftar).targets[0]; if (!t || t.status === 'nanti' || (t.murojaah && t.tamat)) return null;
-  return { ...porsi(t), dari: saran(santri, daftar, 'Ziyadah', 'quran').dari };
+  const d = progres(santri, daftar).targets; if (!adaPorsi(d)) return null;
+  return { ...porsi(d), dari: saran(santri, daftar, 'Ziyadah', 'quran').dari };
 }
 
 export const ASPEK = ['Kelancaran', 'Makhroj', 'Sifat huruf', 'Tajwid', 'Mad'];

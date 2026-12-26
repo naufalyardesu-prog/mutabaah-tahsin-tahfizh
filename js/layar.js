@@ -110,7 +110,7 @@ function kartuTarget(p, s, d) {
   const wali = S.saya.peran === 'ortu', t = p.targets.find((x) => x.jenis === 'sekolah'), k = p.targets.find((x) => x.jenis === 'khusus'), ada = Object.keys(p.tambah).some((x) => x >= geser(hariIni(), -90)), kosong = ada ? '<p class="kecil">Ziyadah 90 hari terakhir:</p>' + grafikHafalan({ ...p, target: null }) : '';
   if (!t) return `<section class="kartu ${k ? 'target' : ''}">${k ? blokKhusus(k, 'h2', k.hal < .05 ? kosong : grafikHafalan({ ...p, target: k })) : `<h2>Ziyadah, 90 hari terakhir</h2>${grafikHafalan({ ...p, target: null })}`}</section>`;
   const juz = perluUjian(p, d).find((j) => !wali || !p.juz[KURIKULUM.indexOf(j) + 1].ada), lanjut = KURIKULUM[KURIKULUM.indexOf(juz) + 1], telanjur = juz && p.juz[KURIKULUM.indexOf(lanjut)].ada > 0, ukur = !t.lewat && !t.murojaah && !t.tamat && !['belum', 'nanti'].includes(t.status);
-  return `<section class="kartu target"><div class="sebaris"><h2>${esc(judulTarget(t))}</h2>${chipTarget(t)}</div>${tangga(t)}${barisRinci(rinciSekolah(t, { wali, berikut: saran(s, d, 'Ziyadah', 'quran').dari, rata: rataBaris(s, p) }))}
+  return `<section class="kartu target"><div class="sebaris"><h2>${esc(judulTarget(t))}</h2>${chipTarget(t)}</div>${tangga(t)}${barisRinci(rinciSekolah(t, { wali, berikut: saran(s, d, 'Ziyadah', 'quran').dari, rata: rataBaris(s, p), semua: p.targets }))}
     ${t.status === 'belum' && pengurus() && S.server >= 6 ? `<button class="utama" data-a="hafalan" data-v="${esc(s.id)}">Isi hafalan awal</button>` : ''}
     ${juz ? `<div class="info sebaris"><span>${wali ? `Alhamdulillah, juz ${juz} sudah selesai dihafal. Berikutnya ujian kenaikan juz, baru lanjut ke juz ${lanjut}.` : telanjur ? `Juz ${juz} sudah selesai, tapi ujian kenaikan juznya belum tercatat.` : `Juz ${juz} sudah selesai. Ujian kenaikan juz dulu, baru lanjut ke juz ${lanjut}.`}</span>${pengurus() ? `<button type="button" class="taut" data-a="input-ujian" data-v="${esc(s.id)}">Input ujian</button>` : ''}</div>` : ''}
     ${t.perluKhusus ? (pengurus() ? `<button class="utama" data-a="target" data-v="${esc(s.id)}">${ikon('target')}Buat target khusus</button>` : `<p class="info">${wali ? 'Target berikutnya dibuat khusus buat ananda. Ditunggu ya, Ayah/Bunda.' : 'Target berikutnya dibuat khusus sama musyrif.'}</p>`) : ''}
@@ -184,7 +184,7 @@ export function geserPantau(n) {
 const cincin = (t, n, N, w = '') => `<div class="cincin" role="img" aria-label="${t} ${n} dari ${N} santri"${w ? ` style="--w:${w}"` : ''}><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/>${n ? `<circle class="isi" cx="30" cy="30" r="26" pathLength="100" stroke-dasharray="${(n / N * 100).toFixed(1)} 100"/>` : ''}</svg><div><span>${t}</span><b>${n}<small>/${N}</small></b></div></div>`;
 const namaHalaqoh = (s) => esc(namaMusyrif(s.musyrif) === '-' ? 'Belum ada musyrif' : namaMusyrif(s.musyrif));
 /** Porsi yang lagi ditambah karena telat atau punya hutang ditulis di sebelah namanya, supaya musyrif langsung tahu waktu menyimak. */
-const porsiTelat = (s) => { const t = progres(s, setoranSantri(s.id)).targets[0], p = t && porsi(t); return p && p.telat ? ` <em class="telat nb">${p.teks}</em>` : ''; };
+const porsiTelat = (s) => { const p = porsi(progres(s, setoranSantri(s.id)).targets); return p.telat ? ` <em class="telat nb">${p.teks}</em>` : ''; };
 /** Setoran terakhir dalam satu baris, dipakai buat santri yang belum diinput. */
 const barisTerakhir = (s) => { const x = terakhir(s.id); return x ? `${x.keg === 'Ujian' ? 'Ujian ' : ''}${bacaanH(x)} · ${x.hasil === 'Ulangi' ? (x.keg === 'Ujian' ? 'belum lulus · ' : 'ulangi · ') : ''}<span class="nb">${lalu(x.tgl)}</span>` : `Kelas ${esc(s.kelas || '-')} · belum ada setoran`; };
 /** Admin: per halaqoh, sudah berapa yang diinput. Yang belum punya musyrif ikut ditulis supaya kelihatan. */
@@ -208,7 +208,7 @@ function kartuStatus(santri, awal = true) {
 }
 const ketStatus = (t) => {
   const maju = (x) => `${angka(x.dapat)} dari ${t.jenis === 'sekolah' ? totalHal(x.hal) : angka(x.hal)} halaman`;
-  if (t.status === 'hutang') return `Hutang ${banyak(t.hutang, t.hutangBaris)} · porsi ${porsi(t).teks}`;
+  if (t.status === 'hutang') return `Hutang ${banyak(t.hutang, t.hutangBaris)} · porsi ${porsi([t]).teks}`;
   const khusus = t.jenis === 'khusus' && !t.sendiri ? 'Target khusus: ' : '';
   if (t.status === 'kurang') return `${khusus}${maju(t)}, ${t.lewat ? 'kurang' : 'tertinggal'} ${banyak(t.kurangnya, t.kurangBaris).replace(' halaman', '')}`;
   if (t.jenis === 'sekolah' && t.tamat) return t.murojaah ? "Murojaah persiapan tasmi' 5 juz" : 'Semua target sekolah tuntas, belum ada target khusus';
@@ -389,7 +389,7 @@ const pilihan = (isi, kini) => isi.map(([v, t]) => `<option value="${esc(v)}" ${
 export const gridJuz = (ada) => `<fieldset class="juz-awal"><legend>Juz yang sudah hafal sebelum pakai aplikasi ini</legend>${KURIKULUM.map((j) => `<label><input type="checkbox" name="juz" value="${j}" ${ada.includes(j) ? 'checked' : ''}><span>${j}</span></label>`).join('')}</fieldset>`;
 /** Di halaman data santri: target sekolahnya otomatis ikut kelas, target khususnya bisa diatur. */
 function kartuTargetSantri(s) {
-  const d = progres(s, setoranSantri(s.id)).targets, khusus = d.some((t) => t.jenis === 'khusus'), isi = (t) => (t.jenis === 'khusus' ? `<p class="kecil">${esc(kalimatTarget(t))}</p>` : barisRinci(rinciSekolah(t)));
+  const d = progres(s, setoranSantri(s.id)).targets, khusus = d.some((t) => t.jenis === 'khusus'), isi = (t) => (t.jenis === 'khusus' ? `<p class="kecil">${esc(kalimatTarget(t))}</p>` : barisRinci(rinciSekolah(t, { semua: d })));
   return `<section class="kartu target"><h2>Target hafalan</h2>${d.map((t) => `<div class="lain"><div class="sebaris"><h3>${esc(judulTarget(t))}</h3>${chipTarget(t)}</div>${isi(t)}</div>`).join('') || `<p class="kecil">${s.halaqoh === 'Tahsin' ? 'Masih tahsin, jadi target hafalannya belum dihitung.' : 'Isi dulu kelasnya VII, VIII, atau IX, supaya otomatis ikut target sekolah.'}</p>`}<button class="kedua penuh" data-a="target" data-v="${esc(s.id)}">${ikon('target')}${khusus ? 'Ubah target khusus' : 'Tambah target khusus'}</button></section>`;
 }
 export function layarFormSantri(id) {

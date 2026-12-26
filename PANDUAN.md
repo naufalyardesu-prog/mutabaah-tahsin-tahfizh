@@ -110,7 +110,7 @@ Statusnya dihitung sendiri dari setoran:
 
 Di akun orang tua, kata "hutang" dan "tertinggal" ditulis "perlu kejar".
 
-**Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau punya hutang ditambah 5 baris, jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
+**Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau punya hutang, termasuk di target khususnya, ditambah 5 baris jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
 
 **Target khusus** buat anak yang semua target sekolahnya sudah lewat, atau yang perlu target tambahan. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
 
