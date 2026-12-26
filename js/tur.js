@@ -56,10 +56,10 @@ const halamanSantri = [
 ];
 /** Garis kuning asli, dimunculkan dengan satu data contoh yang seolah belum terkirim. */
 function contohLuring(on) { S.luring = on; S.antre = new Map(on ? [['x', { id: 'x', santri: '1001', tgl: hariIni(), keg: 'Murojaah', materi: 'quran', dari: 6222, sampai: 6225, nilai: ['A', 'A', 'A', 'A', 'A'], hasil: 'Lanjut', catatan: '', ubah: 0 }]] : []); S.versi++; alat.gambar(); }
-const penutup = [
-  { sel: '#nav a[href="#pantau"]', t: 'Sekarang buka menu <b>Pantauan</b>.', tekan: 1 },
-  { titik: 1, di: 'pantau', sudah: ['sakit', 'setor'], sel: '.pilih-tgl', t: 'Di sini kelihatan siapa yang sudah dan belum diinput tiap hari. Ganti harinya pakai panah, atau pencet tanggalnya.' },
-  { sel: '.cincin4', t: 'Ringkasan di tanggal itu: yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Daftar santrinya ada di bawah.' },
+/** Balik ke halaman utama buat menjelaskan ganti tanggal, lalu laporan dan akun. */
+const penutup = (utama, nama) => [
+  { sel: `#nav a[href="#${utama}"]`, t: `Sekarang balik ke menu <b>${nama}</b>.`, tekan: 1 },
+  { titik: 1, di: utama, sudah: ['sakit', 'setor'], sel: '.pilih-tgl', t: 'Mau lihat hari lain? Pakai panahnya, atau pencet tanggalnya. Kalau aplikasinya lama ditinggal, tanggalnya balik sendiri ke hari ini.' },
   { opsional: 1, sel: '.belum-lengkap', t: 'Ada tanggal yang lupa diisi? Semuanya terkumpul di sini. Pencet tanggalnya, lalu isi santri yang terlewat.' },
   { sel: '#nav a[href="#laporan"]', t: 'Sekarang buka menu <b>Laporan</b>.', tekan: 1 },
   { titik: 1, di: 'laporan', sudah: ['sakit', 'setor'], sel: 'main .daftar .baris', t: 'Satu baris satu santri. Pencet <b>Kirim</b>, pesan rekapnya sudah jadi.' },
@@ -83,14 +83,14 @@ const wali = (anak) => [
 ];
 const LANGKAH = {
   musyrif: [
-    { titik: 1, di: 'halaqoh', sel: '.kubah', t: 'Satu kubah satu santri. Kubahnya terang kalau santrinya sudah diinput hari ini.' },
+    { titik: 1, di: 'halaqoh', sel: '.cincin4', t: 'Ringkasan halaqoh hari ini: yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Daftar santrinya di bawah.' },
     { sel: '.tambah[data-v="1002"]', t: 'Angka merah di tombol <b>+</b> artinya jumlah tanggal yang belum diisi, seperti chat WA yang belum dibaca. Kalau sudah diisi, angkanya hilang sendiri.' },
     { sel: '.tambah[data-v="1002"]', t: 'Hari ini Contoh Bilal sakit. Pencet <b>+</b> di sebelah namanya.', tekan: 1 },
-    ...absenSakit, ...setoranBaru('halaqoh'), ...halamanSantri, ...penutup],
+    ...absenSakit, ...setoranBaru('halaqoh'), ...halamanSantri, ...penutup('halaqoh', 'Halaqoh')],
   admin: [
-    { titik: 1, di: 'ringkasan', sel: kartu('.angka4'), t: 'Kondisi hari ini: siapa yang setor, tidak setor, tidak hadir, dan belum diinput.' },
+    { titik: 1, di: 'ringkasan', sel: '.cincin4', t: 'Kondisi hari ini: berapa santri yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Daftar santrinya ada di bawah.' },
     { sel: '#layar [data-a=pdf]', t: 'Unduh rekapnya jadi PDF buat koordinator atau yayasan. Periode dan musyrifnya bisa dipilih.' },
-    { sel: 'main section:last-child', t: 'Santri yang lama tidak setor atau tertinggal target muncul di sini.' },
+    { sel: '.perlu', t: 'Santri yang lama tidak setor atau tertinggal target muncul di sini.' },
     { sel: '#nav a[href="#data"]', t: 'Sekarang buka menu <b>Data</b>.', tekan: 1 },
     { titik: 1, di: 'data', siap: () => { if (U.data !== 'santri') alat.tab('santri'); }, sel: 'a[href="#santri-baru"]', t: 'Tambah santri di sini, lalu pilih musyrifnya.' },
     { sel: '[data-a=tab-data][data-v=musyrif]', t: 'Daftar musyrif ada di sebelahnya. Pencet di sini.', tekan: 1 },
@@ -101,7 +101,7 @@ const LANGKAH = {
     { titik: 1, di: 'santri-1001', sel: () => { const x = $('#s-wa'); return x && x.parentElement; }, t: 'Di data santri, isi nomor WA orang tua. Tanpa ini, laporan tidak langsung masuk ke chat-nya.' },
     { sel: '#akses', t: 'PIN orang tua dan PIN santri beda. Kirim ke orangnya langsung, jangan di grup.' },
     { titik: 1, di: 'detail-1002', sel: '.tombol3 [data-a=input]', t: 'Admin juga bisa input. Contoh Bilal hari ini sakit. Pencet <b>Input data</b>.', tekan: 1 },
-    ...absenSakit, ...setoranBaru('detail-1002'), ...halamanSantri, ...penutup],
+    ...absenSakit, ...setoranBaru('detail-1002'), ...halamanSantri, ...penutup('ringkasan', 'Ringkasan')],
   ortu: wali('ananda'), santri: wali('kita')
 };
 LANGKAH.santri[0].t = 'Total hafalan sampai hari ini.';

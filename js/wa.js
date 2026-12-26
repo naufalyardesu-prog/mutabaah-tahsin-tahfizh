@@ -48,7 +48,7 @@ export function pesanHalaqoh(m, santri) {
   const libur = bukanSekolah(kini), lama = tanggalBolong(santri).filter(([t]) => t < kini), belum = d.filter((x) => !x.n && !x.a), sepi = libur && belum.length === d.length;
   return `Assalamu'alaikum ${m.nama}.\n\nRekap halaqoh ${tgl(kini, 'hari')}${libur ? ` (${namaLibur(kini)})` : ''}, ${d.length} santri:`
     + (!d.length ? '\nBelum ada santri di halaqoh ini.' : sepi ? '\nHari ini libur, belum ada yang diinput.' : daftar('Sudah setor', d.filter((x) => x.n).map((x) => `• ${x.s.nama}`)) + daftar('Tidak setor', d.filter((x) => !x.n && x.a).map((x) => `• ${x.s.nama}: ${teksAbsen(x.a)}`)) + (libur ? '' : daftar('Belum diinput', belum.map((x) => `• ${x.s.nama}`))))
-    + daftar('Tanggal yang belum lengkap', lama.slice(0, 15).map(([t, n]) => `• ${tgl(t, 'hari')}: ${n === d.length ? 'semua' : n} santri belum diinput`)) + (lama.length > 15 ? `\n(dan ${lama.length - 15} tanggal sebelumnya)` : '') + (lama.length ? '\n\nMohon dilengkapi lewat menu Pantauan ya.' : '') + `\n\nJazakumullahu khairan.\n\n${S.saya.nama}\n${S.sekolah}`;
+    + daftar('Tanggal yang belum lengkap', lama.slice(0, 15).map(([t, n]) => `• ${tgl(t, 'hari')}: ${n === d.length ? 'semua' : n} santri belum diinput`)) + (lama.length > 15 ? `\n(dan ${lama.length - 15} tanggal sebelumnya)` : '') + (lama.length ? '\n\nMohon dilengkapi lewat menu Halaqoh ya.' : '') + `\n\nJazakumullahu khairan.\n\n${S.saya.nama}\n${S.sekolah}`;
 }
 export const nomorSah = (x) => { const n = nomorWA(x); return n.length >= 10 && n.length <= 15 ? n : ''; };
 /**

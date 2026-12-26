@@ -32,7 +32,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
 5. Menu **Data → Libur**: catat libur sekolah, dan cek tanggal **mulai dihitung** di bagian bawahnya.
 
-Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **Unduh laporan PDF**, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
+Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **PDF** di kanan atas, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
 
 Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi buka **Data → Santri → Buat PIN yang belum ada**. Aturan mengisinya:
 
@@ -63,7 +63,11 @@ Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yan
 
 ## Pantauan harian
 
-Menu **Pantauan** ada di akun admin dan musyrif. Pilih tanggalnya, lalu kelihatan siapa yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Admin bisa memilih halaqoh, yaitu kelompok santri per musyrif. Musyrif cuma melihat halaqohnya sendiri. Selama halamannya dibuka, datanya diperbarui sendiri tiap 1 menit.
+Ada di halaman pertama: menu **Halaqoh** buat musyrif, menu **Ringkasan** buat admin. Isinya berapa santri yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir, lalu daftar santrinya. Selama halamannya dibuka, datanya diperbarui sendiri tiap 1 menit.
+
+- **Lihat hari lain:** pakai panah, atau pencet tanggalnya. Garis kuning muncul supaya tidak salah input tanggal. Kalau aplikasinya ditinggal lebih dari 5 menit, tanggalnya balik sendiri ke hari ini.
+- **Halaqoh:** admin bisa memilih halaqoh, yaitu kelompok santri per musyrif. Musyrif cuma melihat halaqohnya sendiri.
+- **Admin** juga melihat santri yang perlu perhatian, dan tombol **PDF** di kanan atas.
 
 ## Angka merah
 
@@ -71,10 +75,10 @@ Artinya jumlah hari sekolah yang belum ada catatannya sama sekali, baik setoran 
 
 | Akun | Letaknya | Hari ini |
 |---|---|---|
-| Musyrif | Di tombol **+** tiap santri, dan di menu Pantauan (jumlah tanggal yang belum lengkap) | Langsung dihitung |
+| Musyrif | Di tombol **+** tiap santri, dan di menu Halaqoh (jumlah tanggal yang belum lengkap) | Langsung dihitung |
 | Orang tua | Di menu Riwayat, tanggalnya ditulis di dalamnya | Baru dihitung besoknya |
 
-Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Pantauan. Hitungannya mulai dari `HITUNG_MULAI` di tab **Pengaturan**, yang bisa diganti di **Data → Libur**.
+Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Ringkasan. Hitungannya mulai dari `HITUNG_MULAI` di tab **Pengaturan**, yang bisa diganti di **Data → Libur**.
 
 ## Libur sekolah
 
