@@ -1,8 +1,8 @@
 // Layar simak: mushaf di atas, penilaian di bawah. Ketuk satu ayat, jadikan ayat awal atau akhir, kasih nilai, pencet Lanjut atau Ulangi. Selesai.
-import { $, esc, ikon, uid, hariIni, tgl, lalu, geser } from './util.js';
+import { $, esc, ikon, uid, hariIni, tgl, lalu, geser, angka } from './util.js';
 import { S, kv, santriId, setoranSantri, catat, satuSetoran } from './store.js';
-import { Q, KURIKULUM, teksJuz, juzUjian, suratKe, ayatNo, idAyat, halKe, juzKe, akhirHal, akhirSurat, akhirJuz, rentang, bacaanH } from './quran.js';
-import { progres, saran, urutBaru, ASPEK } from './progres.js';
+import { Q, KURIKULUM, teksJuz, juzUjian, suratKe, ayatNo, idAyat, halKe, juzKe, akhirHal, akhirSurat, akhirJuz, rentang, bacaanH, barisRentang, barisAyat, beratAyat } from './quran.js';
+import { progres, saran, porsiKini, urutBaru, ASPEK } from './progres.js';
 import { KEG, PILIH_KEG, labelHasil } from './wa.js';
 import { pasangMushaf } from './mushaf.js';
 
@@ -77,17 +77,27 @@ export function gambarPanel() {
   el.innerHTML = buka ? panelNilai(q) : panelBaca();
   el.scrollTop = y;
 }
+/** Ayat terakhir kalau mulai dari `a` dan setor paling banyak n baris. Paling sedikit satu ayat. */
+const sampaiBaris = (a, n) => { const br = barisAyat(); let i = a, x = br[a]; while (i < 6236 && x + br[i + 1] <= n + .3) x += br[++i]; return i; };
+/** Porsi ziyadah hari ini dan kira-kira sampai ayat mana, supaya musyrif tahu cukup atau belum. */
+function ringkasPorsi() {
+  const s = santriId(F.santri), p = F.keg === 'Ziyadah' && !F.edit && F.dari && s && porsiKini(s, setoranSantri(F.santri)); if (!p) return '';
+  const a = sampaiBaris(F.dari, p.a), z = sampaiBaris(F.dari, p.z), x = suratKe(a) === suratKe(z);
+  return `<p class="lalu porsi"><b class="${p.telat ? 'telat' : ''}">Porsi ${p.teks}:</b> sampai ${a === z ? esc(rentang(z, z)) : x ? `${esc(rentang(a, a))}–${ayatNo(z)}` : `${esc(rentang(a, a))} atau ${esc(rentang(z, z))}`}</p>`;
+}
+/** "7 baris", atau "2,5 halaman" kalau sudah lebih dari dua halaman. */
+const panjangBaca = (a, z) => { const n = barisRentang(a, z), [bobot] = beratAyat(); let hal = 0; for (let i = a; i <= z; i++) hal += bobot[i]; return n > 30 ? `${angka(hal)} halaman` : `${Math.max(1, Math.round(n))} baris`; };
 const lengkap = () => (jumlahJuz(F.keg) ? (F.juz || []).length === jumlahJuz(F.keg) : !!(F.dari && F.sampai));
 function panelBaca() {
   const n = jumlahJuz(F.keg), nilai = lengkap() ? '<button type="button" class="utama" data-a="f-panel" data-v="1">Kasih nilai</button>' : '';
   if (n) return `${ringkasAkhir()}<div class="slot tasmi"><button type="button" class="${lengkap() ? '' : 'belum'}" data-a="f-juz"><b>${lengkap() ? teksJuz(F.juz) : F.keg === 'Ujian' ? 'Pilih juz yang diuji' : `Pilih ${n} juz yang disetor`}</b><span class="kecil">${KEG[F.keg]}${F.keg === 'Ujian' ? '' : ', sekali duduk'}</span></button>${lengkap() ? '<button type="button" class="kedua" data-a="f-juz">Ganti juz</button>' : ''}</div>${nilai || '<button type="button" class="utama" data-a="f-juz">Pilih juz</button>'}`;
   const slot = (k, t, id, kosong) => `<button type="button" class="${k}${id ? '' : ' belum'}" data-a="m-ke" data-v="${id || ''}"><small>${t}</small><b>${id ? esc(rentang(id, id)) : kosong}</b></button>`;
-  return `${ringkasAkhir()}<div class="slot">${slot('a', 'Ayat awal', F.dari, 'Ketuk di mushaf')}${slot('z', 'Ayat akhir', F.sampai, F.dari ? 'Ketuk di mushaf' : 'Setelah ayat awal')}</div>${nilai || `<div class="cip kecil-cip">${F.dari ? '<button type="button" data-a="m-cepat" data-v="hal">Akhir halaman</button><button type="button" data-a="m-cepat" data-v="surat">Akhir surat</button>' : ''}${F.dari && F.keg === 'Murojaah' ? '<button type="button" data-a="m-cepat" data-v="juz">Akhir juz</button>' : ''}<button type="button" data-a="f-manual">Isi manual</button></div>`}`;
+  return `${ringkasAkhir()}${ringkasPorsi()}<div class="slot">${slot('a', 'Ayat awal', F.dari, 'Ketuk di mushaf')}${slot('z', 'Ayat akhir', F.sampai, F.dari ? 'Ketuk di mushaf' : 'Setelah ayat awal')}</div>${nilai || `<div class="cip kecil-cip">${F.dari ? '<button type="button" data-a="m-cepat" data-v="hal">Akhir halaman</button><button type="button" data-a="m-cepat" data-v="surat">Akhir surat</button>' : ''}${F.dari && F.keg === 'Murojaah' ? '<button type="button" data-a="m-cepat" data-v="juz">Akhir juz</button>' : ''}<button type="button" data-a="f-manual">Isi manual</button></div>`}`;
 }
 function panelNilai(q) {
   const rata = F.nilai.every((n) => n && n === F.nilai[0]) ? F.nilai[0] : '';
   const sel = (nama, k, kini) => `<div class="aspek ${k === 'x' ? 'semua' : ''}"><span>${nama}</span><div role="group" aria-label="${nama}">${HURUF.map((n) => `<button type="button" class="n${n}" data-a="f-nilai" data-k="${k}" data-v="${n}" aria-pressed="${kini === n}" aria-label="${nama} ${n}">${n}</button>`).join('')}</div></div>`;
-  return `${q ? `<div class="baris-judul"><button type="button" class="judul-baca" data-a="${F.juz ? 'f-juz' : 'f-manual'}"><b>${esc(F.juz ? teksJuz(F.juz) : rentang(F.dari, F.sampai))}</b><small>${F.keg === 'Ujian' ? 'diuji' : F.juz ? 'sekali duduk' : `${F.sampai - F.dari + 1} ayat`}, ketuk buat ganti</small></button><button type="button" class="bulat" data-a="f-panel" data-v="" aria-label="Kecilkan penilaian, lihat mushaf">${ikon('bawah')}</button></div>` : ''}
+  return `${q ? `<div class="baris-judul"><button type="button" class="judul-baca" data-a="${F.juz ? 'f-juz' : 'f-manual'}"><b>${esc(F.juz ? teksJuz(F.juz) : rentang(F.dari, F.sampai))}</b><small>${F.keg === 'Ujian' ? 'diuji' : F.juz ? 'sekali duduk' : `${F.sampai - F.dari + 1} ayat, ${panjangBaca(F.dari, F.sampai)}`}, ketuk buat ganti</small></button><button type="button" class="bulat" data-a="f-panel" data-v="" aria-label="Kecilkan penilaian, lihat mushaf">${ikon('bawah')}</button></div>` : ''}
     <div class="kisi-nilai">${sel('Semua aspek', 'x', rata)}${ASPEK.map((a, i) => sel(a, i, F.nilai[i])).join('')}</div>
     <div class="cip kecil-cip"><button type="button" data-a="f-buka-catatan" aria-pressed="${!!(T.catatan || F.catatan)}">${F.catatan ? 'Catatan' : '+ Catatan'}</button><button type="button" data-a="f-tanggal">${F.tgl === hariIni() ? 'Hari ini' : tgl(F.tgl, 'sedang')}</button></div>
     ${T.catatan || F.catatan ? `<div class="catatan"><textarea id="f-catatan" data-i="f-catatan" maxlength="500" rows="2" aria-label="Catatan untuk santri dan orang tua" placeholder="Dibaca santri dan orang tua">${esc(F.catatan)}</textarea><div class="cip kecil-cip geser">${CEPAT.map((c) => `<button type="button" data-a="f-cepat" data-v="${esc(c)}">${c}</button>`).join('')}</div></div>` : ''}

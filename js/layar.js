@@ -1,9 +1,9 @@
 // Semua layar selain form setoran.
 import { VERSI, esc, ikon, isian, tgl, lalu, angka, inisial, hariIni, geser, selisih, hariSekolah, akhirPekan, bukanSekolah, liburPada, namaLibur, rentang } from './util.js';
 import { S, tertahan, setoranSantri, santriId, santriAktif, namaMusyrif } from './store.js';
-import { progres, urutBaru, aspek, pekanan, ASPEK } from './progres.js';
-import { Q, KURIKULUM, bacaanH, suratKe, ayatNo, akhirJuz, teksAyat, teksJuz } from './quran.js';
-import { judulTarget, statusTarget, kalimatTarget, isiTarget, isiSampai, halamanSampai, pilihanKelas, cocokKelas, namaKelas, belumHafalan, nilaiKelas, targetSantri } from './target.js';
+import { progres, saran, porsiKini, urutBaru, aspek, pekanan, ASPEK } from './progres.js';
+import { Q, KURIKULUM, barisAyat, bacaanH, suratKe, ayatNo, akhirHafal, ayatUrut, urutan, suratUrut, teksAyat, teksJuz, rentang as rentangAyat } from './quran.js';
+import { judulTarget, statusTarget, kalimatTarget, halamanSampai, targetSantri, tabelSekolah, semesterKe, masaSemester, tingkat, NAMA_KELAS, rinciSekolah, porsi, aturPorsi, rataBaris, perluUjian, banyak, totalHal, posisiAwal, juzLain, awalKosong, belumHafalan } from './target.js';
 import { ABSEN, WAKTU, pilihanAbsen, labelAbsen, teksAbsen, absenPada, absenBerlaku, kehadiran, tanggalKosong, tanggalBolong } from './absen.js';
 import { bisaSimpan } from './mushaf.js';
 import { grafikHafalan, grafikPekan } from './grafik.js';
@@ -11,7 +11,7 @@ import { KEG, labelHasil, PERIODE, dalamPeriode, absenPeriode, nomorSah } from '
 import { pilihanKeg } from './form.js';
 import { DEMO, simulasi } from './api.js';
 
-export const U = { cari: '', data: 'santri', periode: '7', guru: '', anak: '', banyak: 10, terkirim: {}, mode: 'auto', pwa: null, pdf: { v: '30', guru: '' }, input: null, mushaf: null, tgl: '', halaqoh: '', cariP: '', perlu: false, kelas: '' };   // keadaan tampilan
+export const U = { cari: '', data: 'santri', periode: '7', guru: '', anak: '', banyak: 10, terkirim: {}, mode: 'auto', pwa: null, pdf: { v: '30', guru: '' }, input: null, mushaf: null, tgl: '', halaqoh: '', cariP: '', perlu: false };   // keadaan tampilan
 const pengurus = () => S.saya.peran === 'admin' || S.saya.peran === 'musyrif';
 const jam = (ms) => new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(ms);
 
@@ -70,14 +70,15 @@ const LIPAT = [['Tidak hadir', 'absen', 'Alpha, izin, sakit'], ['Hadir tidak set
 export function isiInput() {
   const { id, tgl: t, buka, lain } = U.input, s = santriId(id), n = setoranSantri(id).filter((x) => x.tgl === t).length, ada = absenPada(id, t), kini = hariIni(), kosong = tanggalKosong(s).slice().reverse(), lama = kosong.some((x) => x !== t);
   const opsi = (h) => `<div class="opsi">${ABSEN[h].map(([v, j, k]) => `<button type="button" data-a="absen" data-h="${h}" data-v="${v}" aria-pressed="${!!ada && !n && ada.hadir === h && pilihanAbsen(ada) === v}"><b>${j}</b>${k ? `<small>${k}</small>` : ''}</button>`).join('')}</div>${lain === h ? `<form data-f="absen" data-h="${h}"><label for="i-lain">Alasannya</label><input id="i-lain" name="catatan" required maxlength="200" autocomplete="off" placeholder="${h === 'Tidak hadir' ? 'Misalnya acara keluarga' : 'Misalnya suara habis'}" value="${esc(ada && ada.hadir === h && pilihanAbsen(ada) === 'Lainnya' ? ada.catatan : '')}"><button class="utama">Simpan</button></form>` : ''}`;
-  return `<h2>Input data ${esc(s.nama)}</h2><div class="tgl-input"><label for="i-tgl">${t === kini ? 'Hari ini' : 'Tanggal'}${namaLibur(t) ? ', ' + esc(namaLibur(t)) : ''}</label><input id="i-tgl" type="date" data-i="input-tgl" value="${t}" max="${kini}" min="${geser(kini, -365)}"></div>
+  const po = porsiKini(s, setoranSantri(id));
+  return `<h2>Input data ${esc(s.nama)}</h2>${po ? `<p class="kecil porsi">Porsi sehari <b class="${po.telat ? 'telat' : ''}">${po.teks}</b>, mulai dari <span class="nb">${esc(teksAyat(po.dari))}</span>.</p>` : ''}<div class="tgl-input"><label for="i-tgl">${t === kini ? 'Hari ini' : 'Tanggal'}${namaLibur(t) ? ', ' + esc(namaLibur(t)) : ''}</label><input id="i-tgl" type="date" data-i="input-tgl" value="${t}" max="${kini}" min="${geser(kini, -365)}"></div>
     ${lama ? `<div class="kosong-tgl"><p class="kecil"><b>${kosong.length} tanggal belum diisi.</b> Pencet buat mengisi.</p><div class="cip geser">${kosong.map((x) => `<button type="button" data-a="input-hari" data-v="${x}" aria-pressed="${x === t}">${x === kini ? 'Hari ini' : tgl(x, 'singkat')}</button>`).join('')}</div></div>` : ''}
     ${n ? `<p class="info">Sudah setor ${n}x di tanggal ini, jadi otomatis tercatat hadir.</p>` : ada ? `<div class="info sebaris"><span>Tercatat: <b>${esc(teksAbsen(ada))}</b></span><button type="button" class="taut" data-a="hapus-absen" data-v="${esc(ada.id)}">Hapus</button></div>` : ''}
     ${LIPAT.map(([h, i, k], j) => `<section class="lipat ${buka === h ? 'buka' : ''}"><button type="button" data-a="lipat" data-v="${h}" aria-expanded="${buka === h}" aria-controls="lipat-${j}" ${n && j < 2 ? 'disabled' : ''}>${ikon(i)}<span><b>${h === 'Hadir tidak setor' ? 'Hadir, tidak setor' : h}</b><small>${k}</small></span>${ikon('bawah')}</button><div class="lipat-isi" id="lipat-${j}" ${buka === h ? '' : 'inert'}><div>${h === 'Setoran' ? pilihanKeg('input-keg') : opsi(h)}</div></div></section>`).join('')}
     <button class="kedua" data-a="tutup-dialog">Tutup</button>`;
 }
 
-const infoServer = () => (S.server && S.server < 5 ? `<section class="kartu demo"><h2>Kode server perlu diganti</h2><p class="kecil">${S.server < 4 ? 'Target per kelas, libur sekolah, dan angka tanggal yang belum diisi' : 'Target per kelas'} baru jalan setelah kode Apps Script diganti ke versi 5.${S.server < 3 ? ' Absen dan tasmi\' per juz juga baru masuk Sheet setelah itu, sementara datanya aman di HP yang menginput.' : ' Yang lain tetap jalan seperti biasa.'}</p></section>` : '');
+const infoServer = () => (S.server && S.server < 6 ? `<section class="kartu demo"><h2>Kode server perlu diganti</h2><p class="kecil">${S.server < 4 ? 'Libur sekolah, angka tanggal yang belum diisi, hafalan awal, dan tabel target' : 'Isi hafalan awal, ubah tabel target, dan atur porsi sehari'} baru jalan setelah kode Apps Script diganti ke versi 6.${S.server < 3 ? ' Absen dan tasmi\' per juz juga baru masuk Sheet setelah itu, sementara datanya aman di HP yang menginput.' : ' Yang lain tetap jalan seperti biasa.'}</p></section>` : '');
 /** Isian di Sheet yang dilewati aplikasi karena salah bentuk, supaya admin tahu apa yang harus dibetulkan. */
 function kartuSalah() {
   const d = [...S.salah, ...Object.values(S.rusak)]; if (!d.length) return '';
@@ -90,16 +91,35 @@ function kartuHadir(id) {
   return `<section class="kartu"><h2>Kehadiran 30 hari terakhir</h2><p class="kecil">Hadir ${k.hadir} dari ${k.tercatat} hari yang dicatat.</p><div class="tumpuk" aria-hidden="true">${j.map(([, n, c]) => `<i class="${c}" style="flex:${n}"></i>`).join('')}</div><div class="kunci-warna">${j.map(([t, n, c]) => `<span><i class="${c}"></i>${t} <b>${n}</b></span>`).join('')}</div></section>`;
 }
 const chipTarget = (t) => { const [warna, i, teks] = statusTarget(t, S.saya.peran === 'ortu'); return `<span class="len ${warna}">${ikon(i)}${teks}</span>`; };
-/** Target utama dengan grafiknya. Target lain (misalnya target khusus anak) di bawahnya dengan batang, garis tegaknya posisi seharusnya hari ini. */
-function kartuTarget(p) {
-  const d = p.targets, wali = S.saya.peran === 'ortu'; if (!d.length) return `<section class="kartu"><h2>Ziyadah, 90 hari terakhir</h2>${grafikHafalan(p)}</section>`;
-  const kepala = (t, h) => `<div class="sebaris"><${h}>${esc(judulTarget(t))}</${h}>${chipTarget(t)}</div><p class="kecil">${kalimatTarget(t, wali)}</p>`, persen = (n, t) => Math.min(100, Math.max(0, n / t.hal * 100)).toFixed(1);
-  return `<section class="kartu target">${kepala(d[0], 'h2')}${d[0].awal >= d[0].hal - .05 ? `<p class="kecil">Ziyadah 90 hari terakhir:</p>${grafikHafalan({ ...p, target: null })}` : grafikHafalan(p)}${d.slice(1).map((t) => `<div class="lain">${kepala(t, 'h3')}<div class="rel jalan" role="img" aria-label="${angka(t.dapat)} dari ${angka(t.hal)} halaman, seharusnya sudah ${angka(t.mestinya)}"><i style="width:${persen(t.dapat, t)}%"></i>${t.status === 'nanti' ? '' : `<u style="left:${persen(t.mestinya, t)}%"></u>`}</div></div>`).join('')}</section>`;
+/** Enam semester berjajar, batangnya seberapa banyak yang sudah hafal. Kuning: semester lalu yang belum selesai. */
+function tangga(t) {
+  const isi = (x) => {
+    const teks = `Semester ${x.n}: ${x.hal ? `${rentangAyat(x.mula, x.ujung)}, ${x.selesai ? `${totalHal(x.hal)} halaman, tuntas` : `${angka(x.dapat)} dari ${totalHal(x.hal)} halaman`}` : "murojaah 5 juz, persiapan tasmi' akbar"}.`;
+    return `<button type="button" data-a="tangga" data-v="${esc(teks)}" class="${x.selesai && x.hal ? 'tuntas' : x.n < t.n && t.status !== 'belum' ? 'sisa' : ''}" aria-label="${esc(teks)}"${x.n === t.n ? ' aria-current="step"' : ''}><b>${x.n}</b><i><i style="width:${x.hal ? (x.dapat / x.hal * 100).toFixed(1) : 0}%"></i></i></button>`;
+  };
+  return `<div class="tangga" role="group" aria-label="Target tiap semester">${t.per.map(isi).join('')}${[7, 8, 9].map((k) => `<small>Kelas ${NAMA_KELAS[k]}</small>`).join('')}</div><p class="kecil" id="ket-tangga" aria-live="polite">Ketuk nomor semesternya buat lihat targetnya.</p>`;
+}
+const barisRinci = (d) => `<dl class="rinci">${d.map(([a, b, c]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd>${c ? `<dd class="kecil">${esc(c)}</dd>` : ''}</div>`).join('')}</dl>`;
+/** Target khusus dengan batang, garis tegaknya posisi seharusnya hari ini. */
+function blokKhusus(t, h, grafik = '') {
+  const persen = (n) => (t.hal ? Math.min(100, Math.max(0, n / t.hal * 100)) : 100).toFixed(1);
+  return `<div class="sebaris"><${h}>${esc(judulTarget(t))}</${h}>${chipTarget(t)}</div><p class="kecil">${esc(kalimatTarget(t, S.saya.peran === 'ortu'))}</p>${grafik || `<div class="rel jalan" role="img" aria-label="${angka(t.dapat)} dari ${angka(t.hal)} halaman, seharusnya sudah ${angka(t.mestinya)}"><i style="width:${persen(t.dapat)}%"></i>${t.status === 'nanti' ? '' : `<u style="left:${persen(t.mestinya)}%"></u>`}</div>`}`;
+}
+/** Target sekolah: semesternya, hutang, porsi sehari, dan grafiknya. Target khusus di bawahnya, atau jadi yang utama kalau target sekolahnya sudah lewat semua. */
+function kartuTarget(p, s, d) {
+  const wali = S.saya.peran === 'ortu', t = p.targets.find((x) => x.jenis === 'sekolah'), k = p.targets.find((x) => x.jenis === 'khusus'), ada = Object.keys(p.tambah).some((x) => x >= geser(hariIni(), -90)), kosong = ada ? '<p class="kecil">Ziyadah 90 hari terakhir:</p>' + grafikHafalan({ ...p, target: null }) : '';
+  if (!t) return `<section class="kartu ${k ? 'target' : ''}">${k ? blokKhusus(k, 'h2', k.hal < .05 ? kosong : grafikHafalan({ ...p, target: k })) : `<h2>Ziyadah, 90 hari terakhir</h2>${grafikHafalan({ ...p, target: null })}`}</section>`;
+  const juz = perluUjian(p, d).find((j) => !wali || !p.juz[KURIKULUM.indexOf(j) + 1].ada), lanjut = KURIKULUM[KURIKULUM.indexOf(juz) + 1], telanjur = juz && p.juz[KURIKULUM.indexOf(lanjut)].ada > 0, ukur = !t.lewat && !t.murojaah && !t.tamat && !['belum', 'nanti'].includes(t.status);
+  return `<section class="kartu target"><div class="sebaris"><h2>${esc(judulTarget(t))}</h2>${chipTarget(t)}</div>${tangga(t)}${barisRinci(rinciSekolah(t, { wali, berikut: saran(s, d, 'Ziyadah', 'quran').dari, rata: rataBaris(s, p) }))}
+    ${t.status === 'belum' && pengurus() && S.server >= 6 ? `<button class="utama" data-a="hafalan" data-v="${esc(s.id)}">Isi hafalan awal</button>` : ''}
+    ${juz ? `<div class="info sebaris"><span>${wali ? `Alhamdulillah, juz ${juz} sudah selesai dihafal. Berikutnya ujian kenaikan juz, baru lanjut ke juz ${lanjut}.` : telanjur ? `Juz ${juz} sudah selesai, tapi ujian kenaikan juznya belum tercatat.` : `Juz ${juz} sudah selesai. Ujian kenaikan juz dulu, baru lanjut ke juz ${lanjut}.`}</span>${pengurus() ? `<button type="button" class="taut" data-a="input-ujian" data-v="${esc(s.id)}">Input ujian</button>` : ''}</div>` : ''}
+    ${t.perluKhusus ? (pengurus() ? `<button class="utama" data-a="target" data-v="${esc(s.id)}">${ikon('target')}Buat target khusus</button>` : `<p class="info">${wali ? 'Target berikutnya dibuat khusus buat ananda. Ditunggu ya, Ayah/Bunda.' : 'Target berikutnya dibuat khusus sama musyrif.'}</p>`) : ''}
+    ${ukur ? grafikHafalan({ ...p, target: t }) : k && t.tamat ? '' : kosong}${k ? `<div class="lain">${blokKhusus(k, 'h3', t.tamat && k.hal >= .05 ? grafikHafalan({ ...p, target: k }) : '')}</div>` : ''}</section>`;
 }
 function isiProgres(s) {
   const d = setoranSantri(s.id), p = progres(s, d), as = aspek(d), x = terakhir(s.id), lemah = as.filter((a) => a.n > 2).sort((a, b) => a.rata - b.rata)[0], tahsin = s.halaqoh === 'Tahsin' && p.hal === 0 && !p.targets.length;
   return `${x ? `<section class="kartu akhir"><h2>${x.keg === 'Ujian' ? KEG.Ujian : 'Setoran terakhir'}, ${lalu(x.tgl)}</h2><p class="besar">${bacaanH(x)}</p><div class="nilai-ringkas">${ASPEK.map((a, i) => (x.nilai[i] ? `<span class="n${x.nilai[i]}"><b>${x.nilai[i]}</b>${a}</span>` : '')).join('')}</div>${lencana(x)}${x.catatan ? `<blockquote>${esc(x.catatan)}<cite>${esc(x.namaMusyrif)}</cite></blockquote>` : ''}</section>` : `<p class="kosong kartu">${untukWali('Belum ada setoran. Nanti catatan ananda muncul di sini.', 'Belum ada setoran yang dicatat.')}</p>`}
-  ${tahsin ? '' : `${kartuTarget(p)}
+  ${tahsin ? '' : `${kartuTarget(p, s, d)}
   <section class="kartu"><h2>Peta 30 juz</h2><div class="peta">${p.juz.map((j) => { const f = j.ada / j.dari; return `<button type="button" data-a="juz" data-v="Juz ${j.no}: ${angka(j.ada)} dari ${angka(j.dari)} halaman" class="${f > .995 ? 'penuh' : f > 0 ? 'ada' : ''}" style="--f:${(f * 100).toFixed(0)}%" aria-label="Juz ${j.no}, ${angka(j.ada)} dari ${angka(j.dari)} halaman"><span>${j.no}</span></button>`; }).join('')}</div><p class="kecil" id="ket-juz" aria-live="polite">Ketuk satu juz buat lihat jumlah halamannya.</p></section>`}
   ${kartuHadir(s.id)}
   <section class="kartu"><h2>Setoran per pekan</h2>${grafikPekan(pekanan(d))}</section>
@@ -163,6 +183,8 @@ export function geserPantau(n) {
 }
 const cincin = (t, n, N, w = '') => `<div class="cincin" role="img" aria-label="${t} ${n} dari ${N} santri"${w ? ` style="--w:${w}"` : ''}><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/>${n ? `<circle class="isi" cx="30" cy="30" r="26" pathLength="100" stroke-dasharray="${(n / N * 100).toFixed(1)} 100"/>` : ''}</svg><div><span>${t}</span><b>${n}<small>/${N}</small></b></div></div>`;
 const namaHalaqoh = (s) => esc(namaMusyrif(s.musyrif) === '-' ? 'Belum ada musyrif' : namaMusyrif(s.musyrif));
+/** Porsi yang lagi ditambah karena telat atau punya hutang ditulis di sebelah namanya, supaya musyrif langsung tahu waktu menyimak. */
+const porsiTelat = (s) => { const t = progres(s, setoranSantri(s.id)).targets[0], p = t && porsi(t); return p && p.telat ? ` <em class="telat nb">${p.teks}</em>` : ''; };
 /** Setoran terakhir dalam satu baris, dipakai buat santri yang belum diinput. */
 const barisTerakhir = (s) => { const x = terakhir(s.id); return x ? `${x.keg === 'Ujian' ? 'Ujian ' : ''}${bacaanH(x)} · ${x.hasil === 'Ulangi' ? (x.keg === 'Ujian' ? 'belum lulus · ' : 'ulangi · ') : ''}<span class="nb">${lalu(x.tgl)}</span>` : `Kelas ${esc(s.kelas || '-')} · belum ada setoran`; };
 /** Admin: per halaqoh, sudah berapa yang diinput. Yang belum punya musyrif ikut ditulis supaya kelihatan. */
@@ -171,26 +193,41 @@ function kartuPerHalaqoh(semua, t) {
   const baris = (id, nama, k) => { const b = k.filter((o) => o.j !== 'belum').length, n = k.filter((o) => { const x = terakhir(o.s.id); return x && x.tgl >= pekan; }).length; return `<button class="ukur" data-a="halaqoh" data-v="${esc(id)}"><div><b>${esc(nama)}</b><span>${b} dari ${k.length}</span></div><div class="rel"><i style="width:${b / k.length * 100}%"></i></div>${t === hariIni() ? `<small>${n} santri setor dalam 7 hari terakhir</small>` : ''}</button>`; };
   return `<section class="kartu per-halaqoh"><h2>Sudah diinput per halaqoh</h2>${guru.map((m) => baris(m.id, m.nama, semua.filter((o) => o.s.musyrif === m.id))).join('')}${lepas.length ? baris('-', 'Belum ada musyrif', lepas) : ''}</section>`;
 }
-/** Santri dikelompokkan menurut target utamanya. Yang belum punya target atau targetnya belum mulai tidak dihitung. */
-export const STATUS = [['lebih', 'Melebihi', 'k1'], ['sesuai', 'Sesuai', 'k2'], ['kurang', 'Tertinggal', 'k4']];
-export function kelompokTarget(santri, id = '') {
-  const k = { lebih: [], sesuai: [], kurang: [] };
-  const satu = id && S.targetKelas.find((x) => x.id === id), lewat = satu && satu.selesai < hariIni();     // yang sudah lewat: hasil akhirnya, walaupun kelasnya sudah punya target baru
-  santri.forEach((s) => { const p = progres(s, setoranSantri(s.id)), t = lewat ? nilaiKelas(satu, s, p) : id ? p.targets.find((x) => x.id === id) : p.targets[0]; if (t && k[t.status]) k[t.status].push({ s, t }); });
-  k.kurang.sort((a, b) => b.t.kurangnya - a.t.kurangnya); k.n = k.lebih.length + k.sesuai.length + k.kurang.length; return k;
+/** Santri dikelompokkan menurut target utamanya: [status, tulisan pendek, judul daftar, warna]. belum: hafalan awalnya belum diisi. */
+export const STATUS = [['lebih', 'Melebihi', 'Melebihi target', 'k1'], ['sesuai', 'Sesuai', 'Sesuai target', 'k2'], ['kurang', 'Tertinggal', 'Tertinggal', 'k4'], ['hutang', 'Hutang', 'Punya hutang', 'k5']];
+export function kelompokTarget(santri) {
+  const k = { lebih: [], sesuai: [], kurang: [], hutang: [], belum: [], tahsin: [], lain: [] };
+  santri.forEach((s) => { const p = progres(s, setoranSantri(s.id)), t = p.targets[0]; (k[t ? t.status : belumHafalan(s, p) ? 'tahsin' : 'lain'] || k.lain).push({ s, t }); });
+  [k.hutang, k.kurang].forEach((x) => x.sort((a, b) => b.t.kurangnya - a.t.kurangnya)); k.n = STATUS.reduce((n, [v]) => n + k[v].length, 0); return k;
 }
-const batangTarget = (k) => `<div class="tumpuk" aria-hidden="true">${STATUS.filter(([v]) => k[v].length).map(([v, , c]) => `<i class="${c}" style="flex:${k[v].length}"></i>`).join('')}</div><div class="kunci-warna">${STATUS.map(([v, t, c]) => `<span><i class="${c}"></i>${t} <b>${k[v].length}</b></span>`).join('')}</div>`;
-function kartuStatus(santri) { const k = kelompokTarget(santri); return k.n ? `<section class="kartu"><div class="sebaris"><h2>Target hafalan</h2><button class="taut" data-a="status-target">Lihat santrinya</button></div>${batangTarget(k)}</section>` : ''; }
-/** Isi pop up: siapa yang tertinggal, sesuai, dan melebihi target. */
+const batangTarget = (k) => `<div class="tumpuk" aria-hidden="true">${STATUS.filter(([v]) => k[v].length).map(([v, , , c]) => `<i class="${c}" style="flex:${k[v].length}"></i>`).join('')}</div><div class="kunci-warna">${STATUS.map(([v, t, , c]) => `<span><i class="${c}"></i>${t} <b>${k[v].length}</b></span>`).join('')}</div>`;
+const isiAwal = (n) => `<div class="info sebaris"><span><b>${n} santri</b> belum diisi hafalan awalnya, jadi hutangnya belum kebaca.</span><a class="taut" href="#hafalan">Isi</a></div>`;
+function kartuStatus(santri, awal = true) {
+  const k = kelompokTarget(santri), b = awal && S.server >= 6 ? k.belum.length : 0; if (!k.n && !b) return '';
+  return `<section class="kartu"><div class="sebaris"><h2>Target hafalan</h2>${k.n ? '<button class="taut" data-a="status-target">Lihat santrinya</button>' : ''}</div>${k.n ? batangTarget(k) : ''}${b ? isiAwal(b) : ''}</section>`;
+}
+const ketStatus = (t) => {
+  const maju = (x) => `${angka(x.dapat)} dari ${t.jenis === 'sekolah' ? totalHal(x.hal) : angka(x.hal)} halaman`;
+  if (t.status === 'hutang') return `Hutang ${banyak(t.hutang, t.hutangBaris)} · porsi ${porsi(t).teks}`;
+  const khusus = t.jenis === 'khusus' && !t.sendiri ? 'Target khusus: ' : '';
+  if (t.status === 'kurang') return `${khusus}${maju(t)}, ${t.lewat ? 'kurang' : 'tertinggal'} ${banyak(t.kurangnya, t.kurangBaris).replace(' halaman', '')}`;
+  if (t.jenis === 'sekolah' && t.tamat) return t.murojaah ? "Murojaah persiapan tasmi' 5 juz" : 'Semua target sekolah tuntas, belum ada target khusus';
+  if (t.lanjut && t.status === 'lebih') return `Lanjut semester ${t.lanjut.n}, ${maju(t.lanjut)}`;
+  if (t.jenis === 'sekolah' && t.tercapai) return `Target semester ini sudah selesai${t.lanjut ? `, lanjut semester ${t.lanjut.n}` : ''}`;
+  return `${khusus}${maju(t)}${t.tercapai ? ', sudah tercapai' : t.beda > t.tol ? `, lebih cepat ${angka(t.beda)}` : ''}`;
+};
+/** Isi pop up: siapa yang punya hutang, tertinggal, sesuai, dan melebihi target. */
 export function daftarStatus(k) {
-  return STATUS.slice().reverse().map(([v, judul]) => (k[v].length ? `<h3 class="judul">${v === 'kurang' ? judul : judul + ' target'} <span>${k[v].length}</span></h3><div class="daftar">${k[v].map(({ s, t }) => `<div class="baris"><a href="#detail-${esc(s.id)}">${avatar(s)}<span><b>${esc(s.nama)}</b><small>${angka(t.dapat)} dari ${angka(t.hal)} halaman${v === 'kurang' ? `, ${t.lewat ? 'kurang' : 'tertinggal'} ${angka(t.kurangnya)}` : v !== 'lebih' ? '' : !t.tercapai ? `, lebih cepat ${angka(t.beda)}` : t.lebihnya > t.tol ? `, lebih ${angka(t.lebihnya)}` : ', sudah tercapai'}</small></span>${ikon('kanan')}</a></div>`).join('')}</div>` : '')).join('');
+  return STATUS.slice().reverse().map(([v, , judul]) => (k[v].length ? `<h3 class="judul">${judul} <span>${k[v].length}</span></h3><div class="daftar">${k[v].map(({ s, t }) => `<div class="baris"><a href="#detail-${esc(s.id)}">${avatar(s)}<span><b>${esc(s.nama)}</b><small>${ketStatus(t)}</small></span>${ikon('kanan')}</a></div>`).join('')}</div>` : '')).join('')
+    + (k.belum.length ? `<p class="kecil">${k.belum.length} santri belum diisi hafalan awalnya, jadi belum dihitung.</p>` : '') + (k.tahsin.length ? `<p class="kecil">${k.tahsin.length} santri masih tahsin, target hafalannya belum dihitung.</p>` : '');
 }
-/** Admin: santri yang lama tidak setor atau tertinggal target, tiga teratas dulu. */
+/** Admin: santri yang lama tidak setor, tertinggal, punya hutang, atau perlu dibuatkan target khusus. Tiga teratas dulu. */
 function kartuPerlu(santri) {
-  const kini = hariIni(), info = santri.map((s) => { const x = terakhir(s.id); return { s, x, t: progres(s, setoranSantri(s.id)).targets.filter((y) => y.kurangnya > 2), diam: lamaDiam(x) }; });
-  const perlu = info.filter((i) => i.diam >= 5 || i.t.length).sort((a, b) => b.diam - a.diam), tampil = U.perlu ? perlu : perlu.slice(0, 3);
+  const kini = hariIni(), info = santri.map((s) => { const x = terakhir(s.id), d = progres(s, setoranSantri(s.id)).targets, t = d.filter((y) => y.kurangnya > 2); return { s, x, t, khusus: d.some((y) => y.perluKhusus), diam: lamaDiam(x), berat: Math.max(0, ...t.map((y) => y.kurangnya)) }; });
+  const lama = (i) => (i.diam >= 5 ? i.diam : 0), perlu = info.filter((i) => i.diam >= 5 || i.t.length || i.khusus).sort((a, b) => lama(b) - lama(a) || b.berat - a.berat), tampil = U.perlu ? perlu : perlu.slice(0, 3);
   const sebab = (id) => { const a = absenBerlaku(id, geser(kini, -6)).sort((x, y) => (x.tgl < y.tgl ? 1 : -1))[0]; return a ? `, terakhir ${esc(a.alasan === 'Lainnya' ? labelAbsen(a) : a.alasan.toLowerCase())}` : ''; };
-  return `<section class="perlu"><h2 class="judul">Perlu perhatian <span>${perlu.length}</span></h2>${perlu.length ? `<div class="daftar">${tampil.map(({ s, x, t, diam }) => `<div class="baris"><a href="#detail-${esc(s.id)}">${avatar(s)}<span><b>${esc(s.nama)}</b><small>${[diam >= 5 ? (x ? `Tidak setor ${diam} hari sekolah` : 'Belum pernah setor') + sebab(s.id) : '', ...t.map((y) => `${y.lewat ? 'kurang' : 'tertinggal'} ${angka(y.kurangnya)} hal dari target${y.jenis === 'kelas' ? ' kelas' : y.sendiri ? '' : ' khusus'}`)].filter(Boolean).join(' · ')}</small></span>${ikon('kanan')}</a></div>`).join('')}</div>${perlu.length > tampil.length ? `<button class="kedua penuh" data-a="perlu">Tampilkan ${perlu.length - tampil.length} lagi</button>` : ''}` : '<p class="kosong">Semua santri rutin setor dan sesuai target.</p>'}</section>`;
+  const target = (y) => `${y.status === 'hutang' ? 'hutang' : y.lewat ? 'kurang' : 'tertinggal'} ${banyak(y.kurangnya, y.kurangBaris)}${y.jenis === 'khusus' && !y.sendiri ? ' dari target khusus' : ''}`, besar = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  return `<section class="perlu"><h2 class="judul">Perlu perhatian <span>${perlu.length}</span></h2>${perlu.length ? `<div class="daftar">${tampil.map(({ s, x, t, khusus, diam }) => `<div class="baris"><a href="#detail-${esc(s.id)}">${avatar(s)}<span><b>${esc(s.nama)}</b><small>${besar([diam >= 5 ? (x ? `tidak setor ${diam} hari sekolah` : 'belum pernah setor') + sebab(s.id) : '', ...t.map(target), khusus ? 'semua target sekolah tuntas, perlu target khusus' : ''].filter(Boolean).join(' · '))}</small></span>${ikon('kanan')}</a></div>`).join('')}</div>${perlu.length > tampil.length ? `<button class="kedua penuh" data-a="perlu">Tampilkan ${perlu.length - tampil.length} lagi</button>` : ''}` : '<p class="kosong">Semua santri rutin setor dan sesuai target.</p>'}</section>`;
 }
 /** Semua yang ada di bawah pilihan tanggal dan kolom cari. Dipisah supaya bisa diganti di tempat waktu data baru masuk atau santri dicari. */
 export function isiPantau() {
@@ -198,7 +235,7 @@ export function isiPantau() {
   const d = semua.filter(({ s }) => !q || [s.nama, s.id, s.kelas].join(' ').toLowerCase().includes(q));
   const lamaDulu = (k) => { const x = new Map(k.map((o) => [o, (terakhir(o.s.id) || {}).tgl || ''])); return k.sort((a, b) => (x.get(a) < x.get(b) ? -1 : +(x.get(a) > x.get(b)))); };   // yang paling lama tidak setor di atas
   const isi = ({ s, x, a }) => (x.length ? x.map((z) => `${KEG[z.keg]} ${bacaanH(z)}, nilai ${z.nilai[0]}, ${labelHasil(z).toLowerCase()}`).join('<br>') : a ? esc(labelAbsen(a) + (a.catatan && a.alasan !== 'Lainnya' ? ': ' + a.catatan : '')) : barisTerakhir(s));
-  const daftar = `<div>${KELOMPOK.map(([j, judul]) => { const k = d.filter((o) => o.j === j); if (j === 'belum') lamaDulu(k); return k.length ? `<section><h2 class="judul">${j === 'belum' && libur ? 'Belum ada catatan' : judul} <span>${k.length}</span></h2><div class="daftar">${k.map((o) => `<div class="baris"><a href="#detail-${esc(o.s.id)}">${avatar(o.s)}<span><b>${esc(o.s.nama)}</b><small>${kelola() && !U.halaqoh ? namaHalaqoh(o.s) + '<br>' : ''}${isi(o)}</small></span></a>${tombolTambah(o.s, t)}</div>`).join('')}</div></section>` : ''; }).join('') || `<p class="kosong">${q ? 'Tidak ketemu.' : 'Belum ada santri di halaqoh ini.'}</p>`}${q || kelola() || t !== kini ? '' : kartuStatus(santri)}</div>`;
+  const daftar = `<div>${KELOMPOK.map(([j, judul]) => { const k = d.filter((o) => o.j === j); if (j === 'belum') lamaDulu(k); return k.length ? `<section><h2 class="judul">${j === 'belum' && libur ? 'Belum ada catatan' : judul} <span>${k.length}</span></h2><div class="daftar">${k.map((o) => `<div class="baris"><a href="#detail-${esc(o.s.id)}">${avatar(o.s)}<span><b>${esc(o.s.nama)}${j === 'belum' ? porsiTelat(o.s) : ''}</b><small>${kelola() && !U.halaqoh ? namaHalaqoh(o.s) + '<br>' : ''}${isi(o)}</small></span></a>${tombolTambah(o.s, t)}</div>`).join('')}</div></section>` : ''; }).join('') || `<p class="kosong">${q ? 'Tidak ketemu.' : 'Belum ada santri di halaqoh ini.'}</p>`}${q || kelola() || t !== kini ? '' : kartuStatus(santri)}</div>`;
   if (q) return daftar;
   const kosong = tanggalBolong(santri), bolongLama = kosong.length && (t !== kini || kosong.some(([x]) => x !== kini));   // kalau cuma hari ini yang belum lengkap, daftarnya sudah kelihatan di bawah
   return `<div>${kelola() ? infoServer() + kartuSalah() : ''}${kartuLibur(t)}${N ? `<div class="cincin4">${cincin('Sudah diinput', N - n('belum'), N)}${cincin('Setor', n('setor'), N)}${cincin('Hadir, tidak setor', n('tanpa'), N, '#74aef4')}${cincin('Tidak hadir', n('absen'), N, '#d9820a')}</div>` : ''}
@@ -243,68 +280,102 @@ function isiLibur() {
   <section class="kartu"><h2>Tanggal mulai dipakai</h2><p class="kecil">Angka merah cuma mengingatkan hari yang terlewat sejak tanggal ini. Sebelum itu aplikasinya belum dipakai, jadi diabaikan. Biasanya tidak perlu diubah.</p><form data-f="hitung"><div class="satu-baris"><input type="date" name="tgl" required value="${S.hitung}" aria-label="Tanggal mulai dipakai"><button class="utama">Simpan</button></div><p class="salah" role="alert" hidden></p></form></section>`;
 }
 
-/* ---------- isian target: dipakai target kelas (admin) dan target khusus anak ---------- */
+/* ---------- isian target khusus anak ---------- */
 const akhirBulan = (t) => geser(geser(t.slice(0, 8) + '28', 4).slice(0, 8) + '01', -1);
-/** Pilihan cepat masa target. Tanggalnya tetap bisa diubah. Target khusus anak dihitung sejak hari ini, bukan dari awal bulan yang sudah lewat. */
-export function masaTarget(anak = false) {
+/** Pilihan cepat masa target. Tanggalnya tetap bisa diubah. Dihitung sejak hari ini, bukan dari awal bulan yang sudah lewat. */
+export function masaTarget() {
   const k = hariIni(), y = +k.slice(0, 4), ganjil = +k.slice(5, 7) > 6, senin = geser(k, -((new Date(k).getUTCDay() + 6) % 7)), bln = k.slice(0, 8) + '01', depan = geser(akhirBulan(k), 1);
   const s1 = (t) => [`${t}-07-01`, `${t}-12-31`], s2 = (t) => [`${t}-01-01`, `${t}-06-30`];
   const d = { 'Semester ini': ganjil ? s1(y) : s2(y), 'Semester depan': ganjil ? s2(y + 1) : s1(y), 'Bulan ini': [bln, akhirBulan(k)], 'Bulan depan': [depan, akhirBulan(depan)], 'Pekan ini': [senin, geser(senin, 4)], 'Pekan depan': [geser(senin, 7), geser(senin, 11)] };
-  if (anak) Object.values(d).forEach((m) => { if (m[0] < k) m[0] = k < m[1] ? k : m[1]; });
+  Object.values(d).forEach((m) => { if (m[0] < k) m[0] = k < m[1] ? k : m[1]; });
   return d;
 }
 /** Masa yang disarankan: yang sedang jalan, kecuali sisanya tinggal sedikit. */
-const saranMasa = (a, b, sisa, anak) => { const m = masaTarget(anak); return selisih(hariIni(), m[a][1]) >= sisa ? m[a] : m[b]; };
-const pilihMasa = (d, t, anak) => { const m = masaTarget(anak); return `<div class="cip kecil-cip geser">${d.map((x) => `<button type="button" data-a="t-masa" data-v="${x}" aria-pressed="${m[x][0] === t.mulai && m[x][1] === t.selesai}">${x}</button>`).join('')}</div>`; };
-export function isianTarget(t, p, masa) {
+const saranMasa = (a, b, sisa) => { const m = masaTarget(); return selisih(hariIni(), m[a][1]) >= sisa ? m[a] : m[b]; };
+const pilihMasa = (t) => { const m = masaTarget(); return `<div class="cip kecil-cip geser">${Object.keys(m).map((x) => `<button type="button" data-a="t-masa" data-v="${x}" aria-pressed="${m[x][0] === t.mulai && m[x][1] === t.selesai}">${x}</button>`).join('')}</div>`; };
+function isianTarget(t, p) {
   const surat = S.server >= 5 && !t.hal, i = t.sampai ? suratKe(t.sampai) : -1;
   return `<input type="hidden" name="cara" value="${surat ? 'surat' : 'hal'}">${S.server >= 5 ? `<div class="seg" role="group" aria-label="Cara mengisi target"><button type="button" data-a="t-cara" data-v="surat" aria-pressed="${surat}">Sampai surat</button><button type="button" data-a="t-cara" data-v="hal" aria-pressed="${!surat}">Jumlah halaman</button></div>` : ''}
-    <div class="cara" data-cara="surat" ${surat ? '' : 'hidden'}><div class="cip kecil-cip geser">${KURIKULUM.map((j) => `<button type="button" data-a="t-juz" data-v="${j}" aria-pressed="${t.sampai === akhirJuz(j)}">Juz ${j}</button>`).join('')}</div><div class="manual"><label for="${p}-s">Sampai surat dan ayat</label><select id="${p}-s" name="surat" data-i="t-surat"><option value="">Pilih surat</option>${Q.surat.map((x, n) => `<option value="${n}" ${n === i ? 'selected' : ''}>${n + 1}. ${esc(x[0])}</option>`).join('')}</select><input name="ayat" type="number" inputmode="numeric" min="1" value="${t.sampai ? ayatNo(t.sampai) : ''}" placeholder="Ayat" aria-label="Sampai ayat" data-i="t-isi"></div></div>
+    <div class="cara" data-cara="surat" ${surat ? '' : 'hidden'}><div class="cip kecil-cip geser">${KURIKULUM.map((j) => `<button type="button" data-a="t-juz" data-v="${j}" aria-pressed="${t.sampai === akhirHafal(j)}">Juz ${j}</button>`).join('')}</div><div class="manual"><label for="${p}-s">Sampai surat dan ayat</label><select id="${p}-s" name="surat" data-i="t-surat"><option value="">Pilih surat</option>${Q.surat.map((x, n) => `<option value="${n}" ${n === i ? 'selected' : ''}>${n + 1}. ${esc(x[0])}</option>`).join('')}</select><input name="ayat" type="number" inputmode="numeric" min="1" value="${t.sampai ? ayatNo(t.sampai) : ''}" placeholder="Ayat" aria-label="Sampai ayat" data-i="t-isi"></div></div>
     <div class="cara" data-cara="hal" ${surat ? 'hidden' : ''}><label for="${p}-h">Berapa halaman</label><input id="${p}-h" name="hal" inputmode="decimal" autocomplete="off" maxlength="5" value="${t.hal ? angka(t.hal) : ''}" placeholder="Misalnya 20, kira-kira 1 juz" data-i="t-isi"></div>
-    <div class="cara"><b class="nama-isian">Masa target</b>${pilihMasa(masa, t, p === 't')}</div><div class="dua"><div><label for="${p}-a">Mulai</label><input id="${p}-a" name="mulai" type="date" value="${t.mulai || ''}" data-i="t-isi"></div><div><label for="${p}-z">Selesai</label><input id="${p}-z" name="selesai" type="date" value="${t.selesai || ''}" data-i="t-isi"></div></div>`;
+    <div class="cara"><b class="nama-isian">Masa target</b>${pilihMasa(t)}</div><div class="dua"><div><label for="${p}-a">Mulai</label><input id="${p}-a" name="mulai" type="date" value="${t.mulai || ''}" data-i="t-isi"></div><div><label for="${p}-z">Selesai</label><input id="${p}-z" name="selesai" type="date" value="${t.selesai || ''}" data-i="t-isi"></div></div>`;
 }
-/** Kalimat di bawah isian, langsung menghitung apa yang barusan diisi. `s`: target khusus santri ini. */
+/** Kalimat di bawah isian, langsung menghitung apa yang barusan diisi buat santri ini. */
 export function kenaTarget(t, s) {
-  if (!t.hal && !t.sampai) return s ? 'Kosongkan kalau tidak perlu target khusus.' : 'Isi salah satu saja: sampai surat mana, atau berapa halaman. Yang satunya dihitung otomatis.';
+  if (!t.hal && !t.sampai) return 'Kosongkan kalau tidak perlu target khusus.';
   const sah = t.mulai && t.selesai && t.selesai >= t.mulai, hari = sah ? hariSekolah(t.mulai, t.selesai) : 0, kini = hariIni();
-  const x = s && targetSantri({ ...s, kelas: '', target: { hal: 0, sampai: 0, ...t, ...(sah ? {} : { mulai: kini, selesai: kini }) } }, progres(s, setoranSantri(s.id))).at(-1), perlu = x ? Math.max(0, x.hal - x.awal) : t.hal || 0;
-  const isi = t.sampai ? `${angka(halamanSampai(t.sampai))} halaman: ${isiSampai(t.sampai)}.${x ? (perlu < .05 ? ' Semuanya sudah hafal.' : ` ${s.nama} perlu tambah ${angka(perlu)} halaman.`) : ''}` : x ? `Tambah ${angka(t.hal)} halaman, kira-kira sampai ${teksAyat(x.ujung)}.` : `Tiap santri menambah ${angka(t.hal)} halaman dari posisinya masing-masing.`;
+  const x = targetSantri({ ...s, kelas: '', target: { hal: 0, sampai: 0, ...t, ...(sah ? {} : { mulai: kini, selesai: kini }) } }, progres(s, setoranSantri(s.id))).at(-1), perlu = Math.max(0, x.hal);
+  const isi = t.sampai ? (perlu < .05 ? `Sampai ${teksAyat(t.sampai)} semuanya sudah hafal.` : `${s.nama} perlu tambah ${angka(perlu)} halaman sampai ${teksAyat(t.sampai)}.`) : `Tambah ${angka(t.hal)} halaman, kira-kira sampai ${teksAyat(x.ujung)}.`;
   return `${isi}${sah ? ` Ada ${hari} hari sekolah${perlu >= .05 && hari >= 5 ? `, jadi sekitar ${angka(perlu / hari * 5)} halaman per pekan` : ''}.` : t.mulai && t.selesai ? ' Tanggal selesai tidak boleh sebelum tanggal mulai.' : ''}`;
 }
-export function formTargetKelas(t, p) {
-  const kelas = pilihanKelas(santriAktif()), kini = t.kelas || U.kelas || (kelas[0] || [''])[0], d = t.kelas && !kelas.some(([v]) => v === t.kelas) ? [[t.kelas, t.kelas], ...kelas] : kelas;
-  if (!d.length) return '<p class="kecil">Kelas santrinya belum diisi. Isi dulu di tab Santri, lalu targetnya bisa dibuat di sini.</p>';
-  return `<form data-f="target-kelas" data-id="${esc(t.id || '')}"><div class="cara"><b class="nama-isian">Kelas</b><div class="cip" role="group" aria-label="Kelas">${d.map(([v, k]) => `<button type="button" data-a="t-kelas" data-v="${esc(v)}" aria-pressed="${v === kini}">${esc(k)}</button>`).join('')}</div></div><input type="hidden" name="kelas" value="${esc(kini)}">
-    ${isianTarget(t, p, ['Semester ini', 'Semester depan', 'Bulan ini', 'Bulan depan'])}<p class="kecil kena" aria-live="polite">${kenaTarget(t)}</p><p class="salah" role="alert" hidden></p>${t.id ? `<div class="dua"><button type="button" class="kedua bahaya" data-a="hapus-target-kelas" data-v="${esc(t.id)}">${ikon('hapus')}Hapus</button><button class="utama">Simpan</button></div>` : '<button class="utama">Simpan target</button>'}</form>`;
-}
-/** Isian baru: masanya sudah terisi semester yang sedang jalan, atau semester depan kalau sisanya tinggal sebulan. */
-export const targetBaru = () => { const [mulai, selesai] = saranMasa('Semester ini', 'Semester depan', 30); return { mulai, selesai }; };
-/** Target khusus satu anak, dibuka dari halaman santri. Juz awalnya sekalian bisa dibetulkan di sini. */
+/** Target khusus satu anak, dibuka dari halaman santri. Wajib buat yang semua target sekolahnya sudah lewat, tambahan buat yang lain. */
 export function formTargetSantri(s) {
-  const ada = s.target.hal || s.target.sampai, [mulai, selesai] = saranMasa('Bulan ini', 'Bulan depan', 7, true), t = ada ? s.target : { mulai, selesai }, umum = progres(s, setoranSantri(s.id)).targets.find((x) => x.jenis === 'kelas');
-  return `<h2>Target khusus ${esc(s.nama)}</h2><p class="kecil">${umum ? `${esc(judulTarget(umum))}: ${isiTarget(umum)}, ${rentang(umum.mulai, umum.selesai)}. Isi di bawah kalau anaknya perlu target tambahan yang beda.` : 'Cuma berlaku buat anak ini.'}</p><form data-f="target"><input type="hidden" name="id" value="${esc(s.id)}">
-    ${isianTarget(t, 't', ['Pekan ini', 'Pekan depan', 'Bulan ini', 'Bulan depan', 'Semester ini', 'Semester depan'])}<p class="kecil kena" aria-live="polite">${esc(kenaTarget(t, s))}</p><details class="lipat-juz"><summary><span>Juz yang sudah hafal dari awal: <b>${s.juzAwal.length ? teksJuz(s.juzAwal).replace('Juz ', '') : 'belum ada'}</b></span></summary>${gridJuz(s.juzAwal)}</details><p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>${ada ? `<button class="kedua penuh bahaya" data-a="hapus-target" data-v="${esc(s.id)}">${ikon('hapus')}Hapus target khusus</button>` : ''}`;
+  const ada = s.target.hal || s.target.sampai, [mulai, selesai] = saranMasa('Bulan ini', 'Bulan depan', 7), t = ada ? s.target : { mulai, selesai }, u = progres(s, setoranSantri(s.id)).targets.find((x) => x.jenis === 'sekolah');
+  return `<h2>Target khusus ${esc(s.nama)}</h2><p class="kecil">${u ? (u.tamat ? 'Semua target sekolahnya sudah lewat. Tentukan target berikutnya di sini.' : 'Target sekolahnya sudah otomatis. Isi ini kalau anaknya perlu target tambahan yang beda.') : 'Cuma berlaku buat anak ini.'}</p><form data-f="target"><input type="hidden" name="id" value="${esc(s.id)}">
+    ${isianTarget(t, 't')}<p class="kecil kena" aria-live="polite">${esc(kenaTarget(t, s))}</p>${S.server >= 6 ? '' : `<details class="lipat-juz"><summary><span>Juz yang sudah hafal dari awal: <b>${s.juzAwal.length ? teksJuz(s.juzAwal).replace('Juz ', '') : 'belum ada'}</b></span></summary>${gridJuz(s.juzAwal)}</details>`}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>${ada ? `<button class="kedua penuh bahaya" data-a="hapus-target" data-v="${esc(s.id)}">${ikon('hapus')}Hapus target khusus</button>` : ''}${S.server >= 6 ? `<p class="kecil tengah">Hafalan awal: ${esc(teksAwal(s))}. <button type="button" class="taut" data-a="hafalan" data-v="${esc(s.id)}">Ubah</button></p>` : ''}`;
+}
+
+/* ---------- hafalan sebelum pakai aplikasi ---------- */
+const teksAwal = (s) => { const z = posisiAwal(s), l = juzLain(s), lain = l.length ? teksJuz(l).toLowerCase() : ''; return z > 0 ? `sampai ${teksAyat(z)}${lain ? `, tambah ${lain}` : ''}` : lain || (z ? 'belum diisi' : 'belum ada'); };
+let opsi = '';
+/** Pilihan surat dalam urutan hafalan sekolah. nilai: nomor surat 1–114. */
+const opsiSurat = (nilai) => { opsi = opsi || suratUrut().map(([j, d]) => `<optgroup label="${j}">${d.map((i) => `<option value="${i + 1}">${esc(Q.surat[i][0])}</option>`).join('')}</optgroup>`).join(''); return nilai > 0 ? opsi.replace(`value="${nilai}"`, `value="${nilai}" selected`) : opsi; };
+/** Surat dan ayat terakhir. depan: pilihan sebelum daftar surat, [isi, tulisan]. z: nomor ayat, 0 atau -1 berarti pilihan di depan. */
+const isianSurat = (p, label, depan, z) => { const i = z > 0 ? suratKe(z) + 1 : 0; return `<div class="manual surat"><label for="${p}-s">${label}</label><select id="${p}-s" name="hs" data-i="h-surat">${depan.map(([v, t]) => `<option value="${v}" ${!i && +v === z ? 'selected' : ''}>${t}</option>`).join('')}${opsiSurat(i)}</select><input name="ha" type="number" inputmode="numeric" ${i ? `value="${ayatNo(z)}"` : 'hidden'} aria-label="${label}, nomor ayat" data-i="h-ayat"></div>`; };
+const AWAL = [['-1', 'Belum diisi'], ['0', 'Belum ada hafalan']];
+/** Satu santri di isian hafalan awal. data-lama: isi sebelum diubah, supaya yang dikirim cuma yang berubah. */
+const barisAwal = (s) => { const z = posisiAwal(s); return `<div class="awal" data-id="${esc(s.id)}" data-lama="${z}">${isianSurat('h' + s.id, esc(s.nama), AWAL, z)}</div>`; };
+export const formHafalan = (s) => `<h2>Hafalan awal ${esc(s.nama)}</h2><p class="kecil">Sudah hafal sampai mana sebelum setorannya dicatat di aplikasi ini? Urutannya mulai An-Naba', ikut tabel target sekolah.</p><form data-f="hafalan">${barisAwal(s).replace(`>${esc(s.nama)}</label>`, '>Hafal sampai</label>')}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`;
+/** Semester terakhir yang mestinya sudah tuntas buat kelas ini. Sepekan-dua pekan terakhir semester sudah dianggap tuntas. */
+function tuntasTerakhir(k, kini = hariIni()) { let n = semesterKe(String(k), kini); if (!n) return null; const z = masaSemester(n, kini)[1]; if (kini <= z && hariSekolah(kini, z) > 10) n--; const T = tabelSekolah(); while (n > 0 && !T[n - 1].hal) n--; return n > 0 ? T[n - 1] : null; }
+/** Satu halaman buat semua santri: yang belum diisi di atas, dikelompokkan per kelas. */
+export function layarHafalan() {
+  const urut = (a, b) => tingkat(a.kelas) - tingkat(b.kelas) || a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) || a.nama.localeCompare(b.nama), santri = santriAktif().filter((s) => !belumHafalan(s, progres(s, setoranSantri(s.id)))).sort(urut);
+  const kosong = santri.filter((s) => awalKosong(s)), sudah = santri.filter((s) => !awalKosong(s)), kelas = [...new Set(kosong.map((s) => tingkat(s.kelas)))];
+  const grup = (k) => { const d = kosong.filter((s) => tingkat(s.kelas) === k), r = tuntasTerakhir(k); return `<section class="kartu"><h2 class="judul-kelas">${NAMA_KELAS[k] ? `Kelas ${NAMA_KELAS[k]}` : 'Kelas lainnya'} <span>${d.length} santri</span></h2>${r && d.length > 1 ? `<button type="button" class="kedua penuh" data-a="h-tuntas" data-v="${r.sampai}">Isi semua: tuntas semester ${r.n}</button><p class="kecil">Semester ${r.n} targetnya sampai ${esc(teksAyat(r.sampai))}. Setelah itu tinggal ubah yang belum sampai situ.</p>` : ''}${d.map(barisAwal).join('')}</section>`; };
+  return `<header class="kepala mini"><button class="bulat" data-a="mundur" aria-label="Kembali">${ikon('kiri')}</button><div><h1>Hafalan awal</h1><p>${kosong.length ? `${kosong.length} santri belum diisi` : 'Semua santri sudah diisi'}</p></div></header><main class="form">${S.server < 6 ? infoServer() || '<p class="kosong">Admin perlu mengganti kode server dulu.</p>' : `<p class="info">Tiap santri sudah hafal sampai mana <b>sebelum setorannya dicatat di aplikasi ini</b>? Dari sini kelihatan siapa yang masih punya hutang.</p>
+    ${santri.length ? `<form data-f="hafalan">${kelas.map(grup).join('')}${sudah.length ? `<details class="kartu sudah" ${kosong.length ? '' : 'open'}><summary>Sudah diisi, ${sudah.length} santri</summary>${sudah.map(barisAwal).join('')}</details>` : ''}<p class="salah" role="alert" hidden></p><div class="simpan"><button class="utama">Simpan</button></div></form>` : '<p class="kosong">Belum ada santri tahfizh.</p>'}`}</main>`;
+}
+
+/* ---------- admin: tabel target sekolah dan porsi sehari ---------- */
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+/** Tanggal patokan buat semester n: yang lagi jalan atau yang berikutnya. */
+const patokan = (n) => { const k = hariIni(), y = +k.slice(0, 4), lewat = +k.slice(5, 7) > 6; return n % 2 ? `${y}-07-01` : `${lewat ? y + 1 : y}-01-01`; };
+/** Apa artinya isian ini, langsung dihitung. Salah isi: tulisannya di `galat`. */
+export function kenaTabel({ n, sampai, dari, ke }) {
+  const T = tabelSekolah(), dulu = T.slice(0, n - 1).reverse().find((x) => x.sampai), nanti = T.slice(n).find((x) => x.sampai); if (dari > ke) return { galat: 'Bulan selesai tidak boleh sebelum bulan mulai.' };
+  if (!sampai) return { teks: 'Semester ini tidak ada hafalan baru, cuma murojaah.' };
+  if (dulu && urutan(sampai) <= urutan(dulu.sampai)) return { galat: `Harus lewat dari ${teksAyat(dulu.sampai)}, target semester ${dulu.n}.` };
+  if (nanti && urutan(sampai) >= urutan(nanti.sampai)) return { galat: `Harus sebelum ${teksAyat(nanti.sampai)}, target semester ${nanti.n}.` };
+  const mulai = dulu ? urutan(dulu.sampai) + 1 : 0, y = patokan(n).slice(0, 4), a = `${y}-${String(dari).padStart(2, '0')}-01`, z = akhirBulan(`${y}-${String(ke).padStart(2, '0')}-01`), hari = hariSekolah(a, z); let baris = 0;
+  for (let k = mulai; k <= urutan(sampai); k++) baris += barisAyat()[ayatUrut(k)];
+  return { teks: `Mulai ${teksAyat(ayatUrut(mulai))}, ${totalHal(halamanSampai(sampai) - (dulu ? halamanSampai(dulu.sampai) : 0))} halaman atau ${angka(baris, 0)} baris. Ada ${hari} hari sekolah, jadi paling sedikit ${angka(baris / (hari || 1))} baris sehari.` };
+}
+export function formTabel(n) {
+  const r = tabelSekolah()[n - 1], awal = n % 2 ? 7 : 1, bulan = (nama, label, kini) => `<div><label for="tb-${nama}">${label}</label><select id="tb-${nama}" name="${nama}" data-i="h-ayat">${[0, 1, 2, 3, 4, 5].map((i) => `<option value="${awal + i}" ${awal + i === kini ? 'selected' : ''}>${BULAN[awal + i - 1]}</option>`).join('')}</select></div>`;
+  return `<h2>Target kelas ${NAMA_KELAS[r.kelas]}, semester ${n}</h2><form data-f="tabel" data-n="${n}">${isianSurat('tb', 'Hafal sampai', [['0', 'Murojaah saja']], r.sampai)}<div class="dua">${bulan('dari', 'Mulai awal', r.dari)}${bulan('ke', 'Selesai akhir', r.ke)}</div><p class="kecil kena" aria-live="polite">${esc(kenaTabel(r).teks || '')}</p><p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`;
 }
 function layarTarget() {
-  if (S.server < 5) return infoServer();
-  const kini = hariIni(), urut = (t) => (t.mulai <= kini && t.selesai >= kini ? 0 : t.mulai > kini ? 1 : 2), santri = santriAktif();
-  const d = S.targetKelas.slice().sort((a, b) => urut(a) - urut(b) || (urut(a) === 2 ? (a.selesai < b.selesai ? 1 : -1) : a.mulai < b.mulai ? -1 : a.mulai > b.mulai ? 1 : 0) || a.kelas.localeCompare(b.kelas, 'id', { numeric: true }));
-  const kartu = (t) => {
-    const kena = santri.filter((s) => cocokKelas(t.kelas, s.kelas)), k = kelompokTarget(kena, t.id), u = urut(t), tahsin = kena.filter((s) => belumHafalan(s, progres(s, setoranSantri(s.id)))).length;
-    return `<section class="kartu ${u === 2 ? 'redup' : ''}"><div class="sebaris"><h2>${esc(namaKelas(t.kelas).replace(/^k/, 'K'))}</h2><span class="len ${u ? 'biasa' : 'baik'}">${u ? (u === 1 ? 'Nanti' : 'Selesai') : ikon('cek') + 'Berjalan'}</span></div><p>${isiTarget(t).replace(/^s/, 'S')}</p><p class="kecil">${rentang(t.mulai, t.selesai)} · ${kena.length} santri${tahsin ? `, ${tahsin} masih tahsin jadi tidak dihitung` : ''}</p>${t.id && k.n ? batangTarget(k) : ''}<div class="dua">${t.id ? `${k.n ? `<button class="kedua" data-a="status-target" data-v="${esc(t.id)}">Lihat santri</button>` : ''}<button class="kedua" data-a="target-kelas" data-v="${esc(t.id)}">${ikon('ubah')}Ubah</button>` : '<p class="kecil">Diisi di Sheet, ubahnya di sana.</p>'}</div></section>`;
+  const kini = hariIni(), santri = santriAktif(), ubah = S.server >= 6, k = kelompokTarget(santri), p = aturPorsi(), tanpa = santri.filter((s) => !NAMA_KELAS[tingkat(s.kelas)]);
+  const baris = (r) => {
+    const [a, z] = masaSemester(r.n, kini), jalan = (r.n % 2 > 0) === +kini.slice(5, 7) > 6 && a <= kini && z >= kini;
+    const isi = `<span class="tgl"><b>${r.n}</b>sem</span><span><b>${r.hal ? `<span class="nb">${esc(teksAyat(ayatUrut(r.a)))}</span> – <span class="nb">${esc(teksAyat(r.sampai))}</span>` : "Murojaah persiapan tasmi' 5 juz"}</b><small>${r.dari === r.ke ? BULAN[r.dari - 1] : `${BULAN[r.dari - 1]}–${BULAN[r.ke - 1]}`}${r.hal ? `, ${totalHal(r.hal)} halaman` : ''}</small></span>${jalan ? '<span class="len baik">Sekarang</span>' : ''}`;
+    return ubah ? `<button type="button" class="setoran" data-a="tabel" data-v="${r.n}">${isi}${jalan ? '' : ikon('ubah')}</button>` : `<div class="setoran">${isi}</div>`;
   };
-  const kosong = d.some((t) => t.sampai && urut(t) < 2) ? santri.filter((s) => !s.juzAwal.length && s.halaqoh !== 'Tahsin' && !progres(s, setoranSantri(s.id)).juz[0].ada && d.some((t) => t.sampai && urut(t) < 2 && cocokKelas(t.kelas, s.kelas))) : [], tanpa = santri.filter((s) => !s.kelas.trim());
-  return `${d.length ? `<button class="utama" data-a="target-kelas">${ikon('tambah')}Tambah target kelas</button>` : `<section class="kartu"><h2>Tambah target kelas</h2>${formTargetKelas(targetBaru(), 'k')}</section>`}
-  ${kosong.length ? `<section class="kartu demo"><h2>${kosong.length} santri belum ada juz awalnya</h2><p class="kecil">Kalau sebenarnya sudah punya hafalan, centang dulu juznya. Kalau tidak, hafalannya dihitung dari nol dan terbaca tertinggal.</p><div class="cip kecil-cip">${kosong.slice(0, 30).map((s) => `<a href="#santri-${esc(s.id)}">${esc(s.nama)}</a>`).join('')}${kosong.length > 30 ? `<span>${kosong.length - 30} lagi</span>` : ''}</div></section>` : ''}
-  ${tanpa.length ? `<p class="info">${tanpa.length} santri belum diisi kelasnya, jadi belum kena target kelas: ${tanpa.slice(0, 10).map((s) => esc(s.nama)).join(', ')}${tanpa.length > 10 ? ', dan lainnya' : ''}.</p>` : ''}
-  ${d.length ? d.map(kartu).join('') : '<p class="kosong">Belum ada target kelas. Begitu diisi, semua santri di kelas itu langsung ikut.</p>'}`;
+  const khusus = santri.map((s) => ({ s, d: progres(s, setoranSantri(s.id)).targets })), punya = khusus.filter((x) => x.d.some((t) => t.jenis === 'khusus')), perlu = khusus.filter((x) => x.d.some((t) => t.perluKhusus)), cip = (d) => `<div class="cip kecil-cip">${d.slice(0, 30).map((x) => `<a href="#detail-${esc(x.s.id)}">${esc(x.s.nama)}</a>`).join('')}${d.length > 30 ? `<span>${d.length - 30} lagi</span>` : ''}</div>`;
+  return `${infoServer()}${ubah && k.belum.length ? `<section class="kartu demo"><h2>${k.belum.length} santri belum diisi hafalan awalnya</h2><p class="kecil">Hutang baru bisa dihitung kalau aplikasinya tahu tiap anak sudah hafal sampai mana.</p><a class="utama" href="#hafalan">Isi sekarang</a></section>` : ''}${kartuStatus(santri, false)}
+  ${tanpa.length ? `<p class="info">${tanpa.length} santri belum diisi kelasnya, jadi belum kena target sekolah: ${tanpa.slice(0, 10).map((s) => esc(s.nama)).join(', ')}${tanpa.length > 10 ? ', dan lainnya' : ''}.</p>` : ''}
+  ${[7, 8, 9].map((x) => `<section class="tabel-kelas"><h2 class="judul">Kelas ${NAMA_KELAS[x]} <span>${santri.filter((s) => tingkat(s.kelas) === x).length} santri</span></h2><div class="daftar">${tabelSekolah().filter((r) => r.kelas === x).map(baris).join('')}</div></section>`).join('')}
+  <section class="kartu"><h2>Porsi setoran sehari</h2><p class="kecil">Yang tepat waktu ${p.min}–${p.maks} baris. Yang telat atau punya hutang ditambah ${p.tambah}, jadi ${p.min + p.tambah}–${p.maks + p.tambah} baris sampai kekejar.</p>${ubah ? `<form data-f="porsi"><div class="tiga">${[['min', 'Paling sedikit', 1], ['maks', 'Paling banyak', 1], ['tambah', 'Tambahan', 0]].map(([v, l, b]) => `<div><label for="po-${v}">${l}</label><input id="po-${v}" name="${v}" type="number" inputmode="numeric" min="${b}" max="60" required value="${p[v]}"></div>`).join('')}</div><p class="salah" role="alert" hidden></p><button class="utama">Simpan</button></form>` : ''}</section>
+  <section class="kartu"><h2>Target khusus</h2><p class="kecil">Dibuat per anak dari halaman santrinya, buat yang semua target sekolahnya sudah lewat atau yang perlu target tambahan.</p>${perlu.length ? `<p class="kecil"><b>Perlu dibuatkan:</b></p>${cip(perlu)}` : ''}${punya.length ? `<p class="kecil"><b>Sudah punya:</b></p>${cip(punya)}` : ''}</section>
+  ${ubah && !k.belum.length ? '<a class="kedua penuh" href="#hafalan">Lihat atau ubah hafalan awal</a>' : ''}`;
 }
 
 /* ---------- admin: data santri, musyrif, target, dan libur ---------- */
 export function layarData() {
   if (!S.terakhir) return belumMuat();
   const tab = `<div class="seg">${[['santri', 'Santri'], ['musyrif', 'Musyrif'], ['target', 'Target'], ['libur', 'Libur']].map(([v, t]) => `<button data-a="tab-data" data-v="${v}" aria-pressed="${U.data === v}">${t}</button>`).join('')}</div>`;
-  if (U.data === 'target') { const kini = hariIni(), n = new Set(S.targetKelas.filter((t) => t.selesai >= kini).map((t) => t.kelas)).size; return `<header class="kepala"><p>Target hafalan per kelas</p><h1>${n ? `${n} kelas sudah punya target` : 'Belum ada target kelas'}</h1></header><main>${tab}${layarTarget()}</main>`; }
+  if (U.data === 'target') { const k = kelompokTarget(santriAktif()); return `<header class="kepala"><p>Target hafalan sekolah</p><h1>${k.hutang.length ? `${k.hutang.length} santri punya hutang` : k.kurang.length ? `${k.kurang.length} santri tertinggal` : k.n && !k.belum.length ? 'Semua sesuai target' : '5 juz dalam 6 semester'}</h1></header><main>${tab}${layarTarget()}</main>`; }
   if (U.data === 'libur') { const kini = hariIni(), l = S.libur.filter((x) => x.selesai >= kini).sort((a, b) => (a.mulai < b.mulai ? -1 : 1))[0]; return `<header class="kepala"><p>Libur selain Sabtu–Minggu</p><h1>${l ? `${esc(l.ket)} ${l.mulai <= kini ? 'sampai' : 'mulai'} ${tgl(l.mulai <= kini ? l.selesai : l.mulai)}` : 'Belum ada libur berikutnya'}</h1></header><main>${tab}${isiLibur()}</main>`; }
   const q = U.cari.trim().toLowerCase(), cocok = (x) => !q || [x.nama, x.id, x.kelas].join(' ').toLowerCase().includes(q), sk = U.data === 'santri';
   const d = (sk ? S.santri : S.musyrif).filter(cocok).sort((a, b) => (b.aktif === true) - (a.aktif === true) || a.nama.localeCompare(b.nama));
@@ -316,13 +387,13 @@ export function layarData() {
 }
 const pilihan = (isi, kini) => isi.map(([v, t]) => `<option value="${esc(v)}" ${v === kini ? 'selected' : ''}>${esc(t)}</option>`).join('');
 export const gridJuz = (ada) => `<fieldset class="juz-awal"><legend>Juz yang sudah hafal sebelum pakai aplikasi ini</legend>${KURIKULUM.map((j) => `<label><input type="checkbox" name="juz" value="${j}" ${ada.includes(j) ? 'checked' : ''}><span>${j}</span></label>`).join('')}</fieldset>`;
-/** Di halaman data santri: target kelasnya otomatis, target khususnya bisa diatur. */
+/** Di halaman data santri: target sekolahnya otomatis ikut kelas, target khususnya bisa diatur. */
 function kartuTargetSantri(s) {
-  const d = progres(s, setoranSantri(s.id)).targets, khusus = d.some((t) => t.jenis === 'khusus');
-  return `<section class="kartu target"><h2>Target hafalan</h2>${d.map((t) => `<div class="lain"><div class="sebaris"><h3>${esc(judulTarget(t))}</h3>${chipTarget(t)}</div><p class="kecil">${kalimatTarget(t)}</p></div>`).join('') || `<p class="kecil">${s.kelas.trim() ? `${esc(namaKelas(s.kelas).replace(/^k/, 'K'))} belum punya target. Isi di Data, tab Target, nanti anaknya otomatis ikut.` : 'Isi dulu kelasnya, supaya otomatis ikut target kelas.'}</p>`}<button class="kedua penuh" data-a="target" data-v="${esc(s.id)}">${ikon('target')}${khusus ? 'Ubah target khusus' : 'Tambah target khusus'}</button></section>`;
+  const d = progres(s, setoranSantri(s.id)).targets, khusus = d.some((t) => t.jenis === 'khusus'), isi = (t) => (t.jenis === 'khusus' ? `<p class="kecil">${esc(kalimatTarget(t))}</p>` : barisRinci(rinciSekolah(t)));
+  return `<section class="kartu target"><h2>Target hafalan</h2>${d.map((t) => `<div class="lain"><div class="sebaris"><h3>${esc(judulTarget(t))}</h3>${chipTarget(t)}</div>${isi(t)}</div>`).join('') || `<p class="kecil">${s.halaqoh === 'Tahsin' ? 'Masih tahsin, jadi target hafalannya belum dihitung.' : 'Isi dulu kelasnya VII, VIII, atau IX, supaya otomatis ikut target sekolah.'}</p>`}<button class="kedua penuh" data-a="target" data-v="${esc(s.id)}">${ikon('target')}${khusus ? 'Ubah target khusus' : 'Tambah target khusus'}</button></section>`;
 }
 export function layarFormSantri(id) {
-  const baru = id === 'baru', s = baru ? { nama: '', kelas: '', jk: 'L', halaqoh: 'Tahfizh', musyrif: '', wa: '', juzAwal: [], aktif: true } : santriId(id);
+  const baru = id === 'baru', s = baru ? { nama: '', kelas: '', jk: 'L', halaqoh: 'Tahfizh', musyrif: '', wa: '', juzAwal: [], hafal: { sampai: 0, ada: false }, aktif: true } : santriId(id);
   if (!s) return layarDetail(id);
   return `<header class="kepala mini"><button class="bulat" data-a="mundur" aria-label="Kembali">${ikon('kiri')}</button><div><h1>${baru ? 'Santri baru' : esc(s.nama)}</h1><p>${baru ? 'PIN dibuat otomatis' : 'NIS ' + esc(s.id)}</p></div></header><main class="form"><form data-f="santri" data-baru="${baru ? 1 : ''}" class="kartu">
     ${baru ? `<label for="s-id">NIS</label>${isian('kartu', '<input id="s-id" name="id" required maxlength="30" autocomplete="off" inputmode="numeric">')}` : `<input type="hidden" name="id" value="${esc(s.id)}">`}
@@ -330,7 +401,7 @@ export function layarFormSantri(id) {
     <div class="dua"><div><label for="s-kelas">Kelas</label><input id="s-kelas" name="kelas" maxlength="10" placeholder="7A" value="${esc(s.kelas)}"></div><div><label for="s-jk">Kelompok</label><select id="s-jk" name="jk">${pilihan([['L', 'Ikhwan'], ['P', 'Akhwat']], s.jk)}</select></div></div>
     <div class="dua"><div><label for="s-hal">Halaqoh</label><select id="s-hal" name="halaqoh">${pilihan([['Tahfizh', 'Tahfizh'], ['Tahsin', 'Tahsin']], s.halaqoh)}</select></div><div><label for="s-guru">Musyrif</label><select id="s-guru" name="musyrif">${pilihan([['', 'Belum ada']].concat(S.musyrif.filter((m) => m.aktif || m.id === s.musyrif).map((m) => [m.id, m.nama])), s.musyrif)}</select></div></div>
     <label for="s-wa">Nomor WA orang tua</label><div class="isian">${ikon('telepon')}<input id="s-wa" name="wa" inputmode="tel" maxlength="20" placeholder="08…" value="${esc(s.wa || '')}"></div>
-    ${gridJuz(s.juzAwal)}${baru ? '' : `<label class="saklar"><input type="checkbox" name="aktif" ${s.aktif ? 'checked' : ''}><span>Santri aktif</span></label>`}<p class="salah" role="alert" hidden></p><button class="utama">Simpan</button></form>
+    ${S.server >= 6 ? `${isianSurat('s-awal', 'Sebelum pakai aplikasi, hafal sampai', AWAL, posisiAwal(s))}<details class="lipat-juz"><summary><span>Juz lain di luar urutan: <b>${juzLain(s).length ? teksJuz(juzLain(s)).replace('Juz ', '') : 'tidak ada'}</b></span></summary>${gridJuz(juzLain(s))}</details>` : gridJuz(s.juzAwal)}${baru ? '' : `<label class="saklar"><input type="checkbox" name="aktif" ${s.aktif ? 'checked' : ''}><span>Santri aktif</span></label>`}<p class="salah" role="alert" hidden></p><button class="utama">Simpan</button></form>
     ${baru ? '' : `${kartuTargetSantri(s)}<section class="kartu" id="akses" data-jenis="santri" data-id="${esc(s.id)}"><h2>Akses masuk</h2><button class="kedua penuh" data-a="lihat-pin">${ikon('kunci')}Tampilkan PIN</button></section><a class="kedua penuh" href="#detail-${esc(s.id)}">Lihat progres santri</a>`}</main>`;
 }
 export function layarFormMusyrif(id) {

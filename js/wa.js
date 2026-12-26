@@ -1,7 +1,7 @@
 // Susun laporan untuk orang tua. Aplikasi membuka WhatsApp dengan pesan terisi; musyrif yang menekan Kirim.
 import { S, setoranSantri, namaMusyrif } from './store.js';
-import { progres, urutBaru, ASPEK } from './progres.js';
-import { judulTarget, statusTarget } from './target.js';
+import { progres, saran, urutBaru, ASPEK } from './progres.js';
+import { judulTarget, statusTarget, rinciSekolah } from './target.js';
 import { bacaan, teksAyat } from './quran.js';
 import { tgl, angka, hariIni, geser, nomorWA, bukanSekolah, namaLibur, liburAntara, rentang } from './util.js';
 import { absenBerlaku, kehadiran, teksAbsen, teksHadir, labelAbsen, tanggalBolong } from './absen.js';
@@ -25,6 +25,12 @@ export function pesanAbsen(s, x) {
   const hadir = x.hadir !== 'Tidak hadir';
   return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\n${tgl(x.tgl, 'hari')}, ananda tercatat:\n*${hadir ? 'Hadir, tidak setor' : 'Tidak hadir'}: ${labelAbsen(x)}*${x.catatan && x.alasan !== 'Lainnya' ? `\nCatatan: ${x.catatan}` : ''}${x.alasan === 'Alpha' ? '\n\nKalau ada kabar dari rumah, mohon balas pesan ini ya.' : ''}\n\nJazakumullahu khairan.\n\n${pengirim(s)}\n${S.sekolah}`;
 }
+/** Target buat orang tua: kata-katanya sama dengan yang tampil di aplikasinya. */
+function pesanTarget(s, t) {
+  if (t.jenis === 'khusus') return `\n\n*${judulTarget(t)}*: ${angka(t.dapat)} dari ${angka(t.hal)} halaman${t.sampai ? `, sampai ${teksAyat(t.sampai)}` : ''}, paling lambat ${tgl(t.selesai, 'sedang')} (${statusTarget(t, true)[2].toLowerCase()})`;
+  const d = rinciSekolah(t, { wali: true, berikut: saran(s, setoranSantri(s.id), 'Ziyadah', 'quran').dari }).filter(([a]) => a !== 'Hafalan awal');
+  return `\n\n*${judulTarget(t, true)}*\n${d.map(([a, b, c]) => `• ${a}: ${b.charAt(0).toLowerCase() + b.slice(1)}${c ? `. ${c}` : ''}`).join('\n')}`;
+}
 export const PERIODE = [['1', 'Hari ini'], ['7', '7 hari'], ['30', '30 hari']];
 export function dalamPeriode(id, hari) { const a = geser(hariIni(), 1 - Number(hari)); return setoranSantri(id).filter((x) => x.tgl >= a && x.tgl <= hariIni()).sort(urutBaru); }
 export const absenPeriode = (id, hari) => absenBerlaku(id, geser(hariIni(), 1 - Number(hari)), hariIni()).sort(urutBaru);
@@ -39,7 +45,7 @@ export function pesanRekap(s, hari) {
   return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nRekap tahsin-tahfizh ${kapan}:\nJumlah setoran: *${d.length}*${k.tercatat && hari !== '1' ? `\nKehadiran: ${teksHadir(k)}` : ''}${libur.length ? `\nLibur: ${libur.map((l) => `${l.ket} (${rentang(l.mulai, l.selesai)})`).join(', ')}` : ''}`
     + (baru >= 0.05 ? `\nZiyadah: *${angka(baru)} halaman*` : '') + (tampil ? `\n\n${tampil}` : '') + (semua.length > 12 ? `\n(dan ${semua.length - 12} catatan sebelumnya)` : '')
     + (catatan ? `\n\nCatatan terakhir: ${catatan.catatan}` : '') + (p.hal > 0 ? `\n\nTotal hafalan: ${totalTeks(p)}` : '')
-    + p.targets.filter((t) => t.status !== 'nanti').map((t) => `\n${judulTarget(t)}: ${angka(t.dapat)} dari ${angka(t.hal)} halaman${t.sampai ? `, sampai ${teksAyat(t.sampai)}` : ''}, paling lambat ${tgl(t.selesai, 'sedang')} (${statusTarget(t, true)[2].toLowerCase()})`).join('') + penutup(s);
+    + p.targets.filter((t) => t.status !== 'nanti').map((t) => pesanTarget(s, t)).join('') + penutup(s);
 }
 export const pesanAkses = (s, jenis, pin) => `Assalamu'alaikum ${jenis === 'ortu' ? `Ayah/Bunda ananda *${s.nama}*` : `*${s.nama}*`}.\n\nIni akses ${jenis === 'ortu' ? 'orang tua ' : ''}untuk melihat perkembangan tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}NIS: *${s.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;
 export const pesanAksesGuru = (m, pin) => `Assalamu'alaikum ${m.nama}.\n\nIni akses untuk mencatat setoran tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}Kode: *${m.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;

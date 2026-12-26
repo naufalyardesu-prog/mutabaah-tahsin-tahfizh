@@ -20,11 +20,28 @@ function isiTarget(t, siapa, [K_HAL, K_SAMPAI, K_MULAI, K_SELESAI], salah) {
   if (masalah) { salah.push(`${siapa}: ${masalah}`); return null; }
   return { hal, sampai, mulai, selesai };
 }
-/** Target kelas boleh diketik langsung di Sheet. */
-export function rapiTarget(t, salah = []) {
-  const kelas = String(t.kelas || '').trim(), siapa = `Tab Target, ${kelas ? 'kelas ' + kelas : 'baris tanpa kelas'}`; if (!kelas) { salah.push(`${siapa}: KELAS belum diisi`); return null; }
-  const isi = isiTarget(t, siapa, ['HALAMAN', 'SAMPAI', 'MULAI', 'SELESAI'], salah); if (!isi) { if (!t.teks && !+t.hal) salah.push(`${siapa}: isi HALAMAN atau SAMPAI`); return null; }
-  return { id: String(t.id || ''), kelas, ...isi };
+/** Tabel target sekolah, satu isi per semester. Baris yang tidak terbaca atau tidak ada: null, dan yang dipakai isi bawaannya. */
+export function rapiTabel(daftar, salah = []) {
+  const bulan = (x) => { const s = String(x ?? '').trim().toLowerCase(), n = +s || BULAN[s.slice(0, 3)] || 0; return n >= 1 && n <= 12 ? n : 0; };
+  return [1, 2, 3, 4, 5, 6].map((n) => {
+    const r = (daftar || []).find((x) => +x.n === n), awal = n % 2 ? 7 : 1; if (!r) return null;
+    const dari = bulan(r.dari), ke = bulan(r.ke), teks = String(r.teks ?? '').trim(), siapa = `Tab Target, semester ${n}`;
+    if (!(dari >= awal && ke <= awal + 5 && dari <= ke)) { salah.push(`${siapa}: MULAI dan SELESAI diisi nama bulan, antara ${awal === 7 ? 'Juli dan Desember' : 'Januari dan Juni'}`); return null; }
+    if (!r.sampai && !/^muroja/i.test(teks)) { salah.push(`${siapa}: SAMPAI tidak terbaca, tulis seperti An-Nas 6 atau Murojaah`); return null; }
+    return { dari, ke, sampai: r.sampai || 0 };
+  });
+}
+/** Porsi setoran sehari dalam baris. Isian yang janggal diganti 5–10 baris, tambah 5 kalau telat. */
+export function rapiPorsi(p, salah = []) {
+  const { min = 0, maks = 0, tambah = 0 } = p || {}, bulat = (x) => Number.isInteger(x) && x <= 60; if (!p) return null;
+  if (bulat(min) && bulat(maks) && bulat(tambah) && min >= 1 && maks >= min && tambah >= 0) return { min, maks, tambah };
+  salah.push('Tab Pengaturan: PORSI_MIN, PORSI_MAKS, dan PORSI_TAMBAHAN harus angka baris, misalnya 5, 10, dan 5'); return null;
+}
+/** Hafalan sebelum pakai aplikasi. ada: kolomnya sudah diisi, termasuk "Belum ada". */
+function hafalAwal(h, nama, salah) {
+  const teks = String((h && h.teks) ?? '').trim(), sampai = +(h && h.sampai) || 0, nol = /^(belum|tidak|0|-)/i.test(teks);
+  if (teks && !sampai && !nol) salah.push(`${nama}: HAFAL_SAMPAI tidak terbaca, tulis seperti Al-Ghasyiyah 26 atau Belum ada`);
+  return { sampai, ada: !!(sampai || (teks && nol)) };
 }
 
 /** Mengembalikan santri yang sudah rapi. Isian yang salah ditulis ke `salah` sebagai kalimat pendek buat admin. */
@@ -33,7 +50,7 @@ export function rapiSantri(s, salah = []) {
   if (!s.nama) salah.push(`${nama}: namanya kosong`);
   if (!/^[A-Za-z0-9.-]{1,40}$/.test(s.id)) salah.push(`${nama}: NIS cuma boleh angka, huruf, titik, dan strip`);
   if (s.wa) { const n = nomorWA(s.wa).length; if (n < 10 || n > 15) salah.push(`${nama}: nomor WA orang tua belum benar, isi satu nomor saja`); }
-  return { ...s, nama, kelas: String(s.kelas || ''), halaqoh: /tahsin/i.test(s.halaqoh) ? 'Tahsin' : 'Tahfizh', juzAwal: s.juzAwal || [], target, terdaftar: tglRapi(s.terdaftar) };
+  return { ...s, nama, kelas: String(s.kelas || ''), halaqoh: /tahsin/i.test(s.halaqoh) ? 'Tahsin' : 'Tahfizh', juzAwal: s.juzAwal || [], hafal: s.hafal && 'ada' in s.hafal ? s.hafal : hafalAwal(s.hafal, nama, salah), target, terdaftar: tglRapi(s.terdaftar) };
 }
 
 /** Libur boleh diketik langsung di Sheet. Selesai kosong berarti sehari. */

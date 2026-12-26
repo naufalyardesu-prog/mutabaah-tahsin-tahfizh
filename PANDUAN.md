@@ -30,7 +30,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 2. Menu **Data → Musyrif**: tambah musyrif.
 3. Menu **Data → Santri**: tambah santri, pilih musyrifnya, centang juz yang sudah hafal.
 4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
-5. Menu **Data → Target**: isi target hafalan tiap kelas, sekali per semester.
+5. Menu **Data → Target → Isi sekarang**: isi tiap santri sudah hafal sampai mana. Target sekolahnya sudah terpasang.
 6. Menu **Data → Libur**: catat libur sekolah, dan cek **Tanggal mulai dipakai** di bagian bawahnya.
 
 Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **PDF** di kanan atas, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
@@ -42,8 +42,9 @@ Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi b
 | NIS | Angka atau huruf tanpa spasi. Jangan diganti setelah ada setoran, nanti riwayatnya terputus |
 | KODE_MUSYRIF | Kodenya, misalnya `M01`, bukan namanya |
 | WA_ORTU | Satu nomor saja, misalnya `081234567890`. Saudara kandung pakai nomor yang sama, nanti ortu melihat semuanya |
-| JUZ_AWAL | Nomor juz dipisah koma, misalnya `29,30` |
-| KELAS | Tulis seragam, misalnya `VII` atau `7A`. Dari sini santri ikut target kelasnya |
+| HAFAL_SAMPAI | Hafalan sebelum pakai aplikasi, dalam urutan sekolah: `At-Tariq 17`, atau `Belum ada` |
+| JUZ_AWAL | Juz lain yang sudah hafal di luar urutan itu, dipisah koma, misalnya `1,2`. Boleh kosong |
+| KELAS | Tulis seragam, misalnya `VII` atau `7A`. Dari sini santri ikut target sekolahnya |
 | TARGET_HAL, TARGET_SAMPAI | Target khusus anak itu, isi salah satu: jumlah halaman (`20`), atau sampai mana (`Al-Mulk 30`, `Juz 29`). Boleh kosong |
 | TARGET_MULAI, TARGET_SELESAI | Tanggal seperti `2027-01-31`. `31/1/2027` juga terbaca |
 | TERDAFTAR | Boleh kosong. Terisi sendiri untuk santri yang ditambah lewat aplikasi, dan hari sebelum tanggal ini tidak dihitung belum diisi |
@@ -85,25 +86,37 @@ Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Ri
 
 ## Target hafalan
 
-Targetnya diisi sendiri, statusnya dihitung aplikasi dari setoran yang masuk.
+Tabel target sekolah sudah terpasang: 5 juz dalam 5 semester, semester 6 murojaah persiapan tasmi'. Tiap santri otomatis ikut sesuai kelas dan tanggalnya, tidak perlu diisi satu per satu. Naik kelas tinggal ganti kelas santrinya, hutangnya ikut pindah sendiri.
 
-- **Target kelas:** diisi admin di **Data → Target**. Pilih kelasnya, masa targetnya, lalu isi salah satu: sampai surat dan ayat mana, atau berapa halaman. Semua santri di kelas itu otomatis ikut. Ganti semester? Tambah target baru, yang lama tidak perlu dihapus.
-- **Target khusus:** buat anak yang perlu target sendiri, misalnya per pekan atau per bulan. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**. Target kelasnya tetap jalan dan tetap kelihatan.
+| Semester | Kelas | Bulan | Target |
+|---|---|---|---|
+| 1 | VII | November–Desember | An-Naba' 1 – Al-Ghasyiyah 26 |
+| 2 | VII | Januari–Mei | Al-Fajr 1 – An-Nas 6 |
+| 3 | VIII | Juli–Desember | Al-Mulk 1 – Al-Mumtahanah 13 |
+| 4 | VIII | Januari–Mei | As-Saff 1 – Ar-Rahman 78, Az-Zariyat 1–30 ikut di sini |
+| 5 | IX | Juli–Desember | Al-Waqi'ah 1 – Qaf 45 |
+| 6 | IX | Januari–Mei | Murojaah 5 juz |
 
-| Cara mengisi | Yang dihitung |
-|---|---|
-| Sampai surat | Seluruh hafalan sampai ayat itu, urut kurikulum: juz 30, 29, 28, 27, 26, lalu 1, 2, dan seterusnya. Juz awal ikut dihitung |
-| Jumlah halaman | Ziyadah yang bertambah selama masa targetnya, dari posisi anaknya masing-masing |
+Admin bisa mengubahnya di **Data → Target**: pencet barisnya, ganti ayat atau bulannya.
 
-Target dibagi rata ke hari sekolah, yaitu Senin–Jumat di luar libur, lalu dibandingkan dengan setorannya:
+**Isi hafalan awal dulu.** Aplikasi baru dipakai di tengah jalan, jadi harus dikasih tahu tiap anak sudah hafal sampai mana sebelum setorannya dicatat di sini. Buka **Data → Target → Isi sekarang**. Ada tombol buat mengisi semua anak sekelas sekaligus, lalu tinggal ubah yang belum sampai situ. Yang belum diisi tidak dihitung hutangnya, dan orang tuanya tidak melihat tulisan kurang.
 
-- **Melebihi target:** lebih cepat dari jadwal, atau sudah lewat targetnya.
-- **Sesuai target:** selisihnya masih wajar, paling jauh 1 halaman. Target yang kecil batasnya lebih ketat, 15% dari targetnya.
-- **Tertinggal:** kurang dari jadwal. Di akun orang tua tulisannya "Perlu kejar … halaman".
+Statusnya dihitung sendiri dari setoran:
 
-**Isi juz awal dulu** sebelum memakai target sampai surat. Kalau kosong, anak yang sebenarnya sudah hafal terbaca mulai dari nol. Namanya muncul di **Data → Target**.
+- **Melebihi target:** target semesternya sudah selesai dan sudah menambah lagi. Targetnya otomatis lanjut ke semester berikutnya, dan setorannya tetap jalan.
+- **Sesuai target:** selisihnya dengan jadwal paling jauh 1 halaman. Jadwalnya dibagi rata ke hari sekolah, Senin–Jumat di luar libur.
+- **Tertinggal:** kurang dari jadwal semester ini.
+- **Punya hutang:** target semester sebelumnya belum selesai. Harus diselesaikan, dan ayat awal setoran berikutnya otomatis diarahkan ke situ.
 
-Santri halaqoh Tahsin yang belum punya hafalan tidak dihitung. Target kelas juga bisa ditempel ke tab **Target** di Sheet: isi KELAS, MULAI, SELESAI, lalu HALAMAN atau SAMPAI (`Al-Mursalat 50` atau `Juz 29`), kolom ID dikosongkan.
+Di akun orang tua, kata "hutang" dan "tertinggal" ditulis "perlu kejar".
+
+**Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau punya hutang ditambah 5 baris, jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
+
+**Target khusus** buat anak yang semua target sekolahnya sudah lewat, atau yang perlu target tambahan. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
+
+Santri halaqoh Tahsin yang belum punya hafalan tidak dihitung.
+
+Kalau mau mengisi langsung di Sheet: tab **Target** isinya tabel di atas, kolom SAMPAI ditulis seperti `An-Nas 6` atau `Murojaah`. Hafalan awal di tab **Santri**, kolom HAFAL_SAMPAI, ditulis seperti `At-Tariq 17` atau `Belum ada`. Juz di luar urutan itu ditulis di JUZ_AWAL. Porsi ada di tab **Pengaturan**.
 
 ## Libur sekolah
 

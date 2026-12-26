@@ -20,19 +20,39 @@ export const juzKe = (id) => cari(Q.juz, id) + 1;
 export const akhirHal = (h) => (h >= 604 ? 6236 : Q.hal[h] - 1);
 export const akhirSurat = (s) => Q.awal[s] + Q.surat[s][2] - 1;
 export const akhirJuz = (j) => (j >= 30 ? 6236 : Q.juz[j] - 1);
-let bobot, bobotJuz;
-/** Tiap ayat berapa bagian halaman: halaman berisi 8 ayat, masing-masing seperdelapan. [per ayat, jumlah per juz] */
+let bobot, bobotJuz, baris;
+/** Tiap ayat berapa baris di mushaf Madinah. Judul surat dan basmalah tidak dihitung. */
+export function barisAyat() {
+  if (!baris) { baris = new Float64Array(6237); for (let h = 1; h <= 604; h++) { const a = Q.hal[h - 1], b = akhirHal(h); for (let i = a; i <= b; i++) baris[i] = Q.baris ? Q.baris[i - 1] / 100 : 15 / (b - a + 1); } }
+  return baris;
+}
+/** Tiap ayat berapa bagian halaman, sesuai barisnya: ayat 3 baris di halaman berisi 15 baris berarti seperlima. [per ayat, jumlah per juz] */
 export function beratAyat() {
   if (!bobot) {
-    bobot = new Float64Array(6237); bobotJuz = new Float64Array(31);
-    for (let h = 1; h <= 604; h++) { const a = Q.hal[h - 1], b = akhirHal(h); for (let i = a; i <= b; i++) bobot[i] = 1 / (b - a + 1); }
+    const br = barisAyat(); bobot = new Float64Array(6237); bobotJuz = new Float64Array(31);
+    for (let h = 1; h <= 604; h++) { const a = Q.hal[h - 1], b = akhirHal(h); let n = 0; for (let i = a; i <= b; i++) n += br[i]; for (let i = a; i <= b; i++) bobot[i] = br[i] / n; }
     for (let i = 1; i <= 6236; i++) bobotJuz[juzKe(i)] += bobot[i];
   }
   return [bobot, bobotJuz];
 }
+export const barisRentang = (a, b) => { const br = barisAyat(); let n = 0; for (let i = a; i <= b; i++) n += br[i]; return n; };
 export const teksAyat = (id) => `${Q.surat[suratKe(id)][0]} ${ayatNo(id)}`;
 /** Urutan hafalan di kurikulum sekolah. */
 export const KURIKULUM = [30, 29, 28, 27, 26, ...Array.from({ length: 25 }, (_, i) => i + 1)];
+/* Urutan ayatnya ikut tabel target sekolah, per surat: An-Naba' sampai An-Nas, Al-Mulk sampai Al-Mursalat, dan seterusnya.
+   Bedanya dengan batas juz cuma satu: Az-Zariyat 1–30 (juz 26) dihafal bareng juz 27, jadi suratnya tidak terbelah dua. */
+const RUAS = [[77, 113], [66, 76], [57, 65], [50, 56], [45, 49], [0, 44]];
+let urut, tempat;
+const siapUrut = () => { if (urut) return; urut = new Int32Array(6236); tempat = new Int32Array(6237); let n = 0; RUAS.forEach(([a, z]) => { for (let i = Q.awal[a]; i <= akhirSurat(z); i++) { urut[n] = i; tempat[i] = n++; } }); };
+/** Ayat ke-n dalam urutan hafalan (mulai 0), dan kebalikannya. */
+export const ayatUrut = (n) => { siapUrut(); return urut[n]; };
+export const urutan = (id) => { siapUrut(); return tempat[id]; };
+/** Juz tempat ayat ini dihafal menurut sekolah, serta ayat pertama dan terakhirnya. Beda dari batas juz cuma di Az-Zariyat 1–30. */
+export const juzHafal = (id) => { const s = suratKe(id), i = RUAS.findIndex(([a, z]) => s >= a && s <= z); return i < 5 ? KURIKULUM[i] : juzKe(id); };
+export const awalHafal = (j) => (j > 25 ? Q.awal[RUAS[30 - j][0]] : Q.juz[j - 1]);
+export const akhirHafal = (j) => (j > 25 ? akhirSurat(RUAS[30 - j][1]) : akhirJuz(j));
+/** Surat dalam urutan hafalan, dikelompokkan: [judul, [nomor indeks surat]]. */
+export const suratUrut = () => RUAS.map(([a, z], i) => [i < 5 ? `Juz ${KURIKULUM[i]}` : 'Juz 1–25', Array.from({ length: z - a + 1 }, (_, n) => a + n)]);
 export const teksJuz = (d) => { const j = [...d].sort((a, b) => a - b), n = j.length; return `Juz ${n > 1 && j[n - 1] - j[0] === n - 1 ? `${j[0]}–${j[n - 1]}` : [...d].sort((a, b) => KURIKULUM.indexOf(a) - KURIKULUM.indexOf(b)).join(', ')}`; };
 export function rentang(a, b) {
   const x = suratKe(a), y = suratKe(b), n = ayatNo(a), m = ayatNo(b);

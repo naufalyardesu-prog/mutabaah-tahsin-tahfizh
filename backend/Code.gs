@@ -14,7 +14,7 @@
  *   santri  : hanya dirinya sendiri
  */
 
-const VERSI = 5;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
+const VERSI = 6;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
 const TZ = 'Asia/Jakarta';
 const TOKEN_HARI = 60;          // lama login bertahan
 const MAKS_GAGAL = 5;           // salah PIN berturut-turut sebelum dikunci
@@ -23,7 +23,7 @@ const KUNCI_DETIK = 600;        // lama dikunci: 10 menit
 const HEAD = {
   Musyrif: ['KODE', 'NAMA', 'NO_WA', 'PERAN', 'PIN', 'AKTIF'],
   Santri: ['NIS', 'NAMA', 'KELAS', 'JK', 'HALAQOH', 'KODE_MUSYRIF', 'WA_ORTU', 'JUZ_AWAL',
-    'TARGET_HAL', 'TARGET_MULAI', 'TARGET_SELESAI', 'PIN_SANTRI', 'PIN_ORTU', 'AKTIF', 'TERDAFTAR', 'TARGET_SAMPAI'],
+    'TARGET_HAL', 'TARGET_MULAI', 'TARGET_SELESAI', 'PIN_SANTRI', 'PIN_ORTU', 'AKTIF', 'TERDAFTAR', 'TARGET_SAMPAI', 'HAFAL_SAMPAI'],
   Setoran: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEGIATAN', 'MATERI',
     'SURAT_DARI', 'AYAT_DARI', 'SURAT_SAMPAI', 'AYAT_SAMPAI', 'JUMLAH_AYAT', 'IQRO_JILID', 'IQRO_HAL_DARI', 'IQRO_HAL_SAMPAI',
     'KELANCARAN', 'MAKHROJ', 'SIFAT_HURUF', 'TAJWID', 'MAD', 'HASIL', 'CATATAN', 'STATUS', 'WAKTU_SIMPAN',
@@ -31,20 +31,33 @@ const HEAD = {
   Absen: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEHADIRAN', 'ALASAN', 'CATATAN',
     'STATUS', 'WAKTU_SIMPAN', 'DIUBAH_MS'],
   Libur: ['ID', 'MULAI', 'SELESAI', 'KETERANGAN'],
-  Target: ['ID', 'KELAS', 'MULAI', 'SELESAI', 'HALAMAN', 'SAMPAI'],
+  Target: ['SEMESTER', 'KELAS', 'MULAI', 'SELESAI', 'SAMPAI'],
   Pengaturan: ['KUNCI', 'NILAI', 'KETERANGAN']
 };
 const PENGATURAN_AWAL = [
   ['NAMA_SEKOLAH', 'SMPIT BISA Depok', 'Muncul di aplikasi dan di laporan WA'],
   ['URL_APLIKASI', '', 'Link Vercel aplikasi, ikut dikirim waktu bagi-bagi PIN'],
-  ['HITUNG_MULAI', '', 'Angka tanggal yang belum diisi dihitung mulai tanggal ini']      // waktu dibuat, diisi tanggal hari itu
+  ['HITUNG_MULAI', '', 'Angka tanggal yang belum diisi dihitung mulai tanggal ini'],     // waktu dibuat, diisi tanggal hari itu
+  ['PORSI_MIN', '5', 'Porsi setoran sehari, paling sedikit berapa baris'],
+  ['PORSI_MAKS', '10', 'Porsi setoran sehari, paling banyak berapa baris'],
+  ['PORSI_TAMBAHAN', '5', 'Tambahan baris sehari buat santri yang telat atau punya hutang']
+];
+/* Tabel target tahfizh sekolah. Yang belum selesai di satu semester jadi hutang di semester berikutnya, dihitung aplikasi. */
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const TABEL_AWAL = [
+  ['1', 'VII', 'November', 'Desember', 'Al-Ghasyiyah 26'],
+  ['2', 'VII', 'Januari', 'Mei', 'An-Nas 6'],
+  ['3', 'VIII', 'Juli', 'Desember', 'Al-Mumtahanah 13'],
+  ['4', 'VIII', 'Januari', 'Mei', 'Ar-Rahman 78'],
+  ['5', 'IX', 'Juli', 'Desember', 'Qaf 45'],
+  ['6', 'IX', 'Januari', 'Mei', 'Murojaah']
 ];
 const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", "Tasmi'", 'Ujian'];   // dua terakhir: catatan versi lama
 const ABSEN = { 'Tidak hadir': ['Alpha', 'Izin', 'Sakit', 'Lainnya'], 'Hadir tidak setor': ['Persiapan', 'Ujian', 'Belum siap', 'Lainnya'] };
 const NILAI = ['', 'A', 'B', 'C', 'D'];
 const HASIL = ['Lanjut', 'Ulangi'];
 
-const SURAT = ("Al-Fatihah:7|Al-Baqarah:286|Ali 'Imran:200|An-Nisa':176|Al-Ma'idah:120|Al-An'am:165|Al-A'raf:206|Al-Anfal:75|At-Taubah:129|Yunus:109|Hud:123|Yusuf:111|Ar-Ra'd:43|Ibrahim:52|Al-Hijr:99|An-Nahl:128|Al-Isra':111|Al-Kahf:110|Maryam:98|Taha:135|Al-Anbiya':112|Al-Hajj:78|Al-Mu'minun:118|An-Nur:64|Al-Furqan:77|Asy-Syu'ara':227|An-Naml:93|Al-Qasas:88|Al-'Ankabut:69|Ar-Rum:60|Luqman:34|As-Sajdah:30|Al-Ahzab:73|Saba':54|Fatir:45|Yasin:83|As-Saffat:182|Sad:88|Az-Zumar:75|Ghafir:85|Fussilat:54|Asy-Syura:53|Az-Zukhruf:89|Ad-Dukhan:59|Al-Jasiyah:37|Al-Ahqaf:35|Muhammad:38|Al-Fath:29|Al-Hujurat:18|Qaf:45|Az-Zariyat:60|At-Tur:49|An-Najm:62|Al-Qamar:55|Ar-Rahman:78|Al-Waqi'ah:96|Al-Hadid:29|Al-Mujadilah:22|Al-Hasyr:24|Al-Mumtahanah:13|As-Saff:14|Al-Jumu'ah:11|Al-Munafiqun:11|At-Tagabun:18|At-Talaq:12|At-Tahrim:12|Al-Mulk:30|Al-Qalam:52|Al-Haqqah:52|Al-Ma'arij:44|Nuh:28|Al-Jinn:28|Al-Muzzammil:20|Al-Muddassir:56|Al-Qiyamah:40|Al-Insan:31|Al-Mursalat:50|An-Naba':40|An-Nazi'at:46|'Abasa:42|At-Takwir:29|Al-Infitar:19|Al-Mutaffifin:36|Al-Insyiqaq:25|Al-Buruj:22|At-Tariq:17|Al-A'la:19|Al-Gasyiyah:26|Al-Fajr:30|Al-Balad:20|Asy-Syams:15|Al-Lail:21|Ad-Duha:11|Asy-Syarh:8|At-Tin:8|Al-'Alaq:19|Al-Qadr:5|Al-Bayyinah:8|Az-Zalzalah:8|Al-'Adiyat:11|Al-Qari'ah:11|At-Takasur:8|Al-'Asr:3|Al-Humazah:9|Al-Fil:5|Quraisy:4|Al-Ma'un:7|Al-Kausar:3|Al-Kafirun:6|An-Nasr:3|Al-Lahab:5|Al-Ikhlas:4|Al-Falaq:5|An-Nas:6")
+const SURAT = ("Al-Fatihah:7|Al-Baqarah:286|Ali 'Imran:200|An-Nisa':176|Al-Ma'idah:120|Al-An'am:165|Al-A'raf:206|Al-Anfal:75|At-Taubah:129|Yunus:109|Hud:123|Yusuf:111|Ar-Ra'd:43|Ibrahim:52|Al-Hijr:99|An-Nahl:128|Al-Isra':111|Al-Kahf:110|Maryam:98|Taha:135|Al-Anbiya':112|Al-Hajj:78|Al-Mu'minun:118|An-Nur:64|Al-Furqan:77|Asy-Syu'ara':227|An-Naml:93|Al-Qasas:88|Al-'Ankabut:69|Ar-Rum:60|Luqman:34|As-Sajdah:30|Al-Ahzab:73|Saba':54|Fatir:45|Yasin:83|As-Saffat:182|Sad:88|Az-Zumar:75|Ghafir:85|Fussilat:54|Asy-Syura:53|Az-Zukhruf:89|Ad-Dukhan:59|Al-Jasiyah:37|Al-Ahqaf:35|Muhammad:38|Al-Fath:29|Al-Hujurat:18|Qaf:45|Az-Zariyat:60|At-Tur:49|An-Najm:62|Al-Qamar:55|Ar-Rahman:78|Al-Waqi'ah:96|Al-Hadid:29|Al-Mujadilah:22|Al-Hasyr:24|Al-Mumtahanah:13|As-Saff:14|Al-Jumu'ah:11|Al-Munafiqun:11|At-Tagabun:18|At-Talaq:12|At-Tahrim:12|Al-Mulk:30|Al-Qalam:52|Al-Haqqah:52|Al-Ma'arij:44|Nuh:28|Al-Jinn:28|Al-Muzzammil:20|Al-Muddassir:56|Al-Qiyamah:40|Al-Insan:31|Al-Mursalat:50|An-Naba':40|An-Nazi'at:46|'Abasa:42|At-Takwir:29|Al-Infitar:19|Al-Mutaffifin:36|Al-Insyiqaq:25|Al-Buruj:22|At-Tariq:17|Al-A'la:19|Al-Ghasyiyah:26|Al-Fajr:30|Al-Balad:20|Asy-Syams:15|Al-Lail:21|Adh-Dhuha:11|Al-Insyirah:8|At-Tin:8|Al-'Alaq:19|Al-Qadr:5|Al-Bayyinah:8|Az-Zalzalah:8|Al-'Adiyat:11|Al-Qari'ah:11|At-Takasur:8|Al-'Asr:3|Al-Humazah:9|Al-Fil:5|Quraisy:4|Al-Ma'un:7|Al-Kausar:3|Al-Kafirun:6|An-Nasr:3|Al-Lahab:5|Al-Ikhlas:4|Al-Falaq:5|An-Nas:6")
   .split('|').map(function (s) { const p = s.split(':'); return [p[0], Number(p[1])]; });
 const JUZ = [1, 149, 260, 386, 517, 641, 751, 900, 1042, 1201, 1328, 1479, 1649, 1803, 2030, 2215, 2484, 2674, 2876, 3215, 3386, 3564, 3733, 4090, 4265, 4511, 4706, 5105, 5242, 5673];   // ayat pertama tiap juz, dihitung urut 1-6236
 
@@ -68,7 +81,7 @@ function setup() {
   Object.keys(HEAD).forEach(function (nama) { const sh = ss.getSheetByName(nama); sh.getRange(1, 1, sh.getMaxRows(), sh.getLastColumn()).setNumberFormat('@'); });
   props.setProperty('SKEMA', String(VERSI));
   ss.getSheets().forEach(function (sh) { if (/^(Sheet|Lembar)\s?1$/i.test(sh.getName()) && sh.getLastRow() === 0) ss.deleteSheet(sh); });   // lembar kosong bawaan
-  siapkanAtur_();
+  siapkanAtur_(); siapkanTabel_();
   if (!baca_('Musyrif').some(function (m) { return m.PERAN === 'admin'; })) {
     tambah_('Musyrif', [{ KODE: 'A01', NAMA: 'Admin', NO_WA: '', PERAN: 'admin', PIN: pinBaru_(), AKTIF: 'YA' }]);
   }
@@ -94,11 +107,16 @@ function siapkanAtur_() {
   const baru = PENGATURAN_AWAL.filter(function (r) { return !ada[r[0]]; }).map(function (r) { return { KUNCI: r[0], NILAI: r[0] === 'HITUNG_MULAI' ? hariIni_() : r[1], KETERANGAN: r[2] }; });
   if (baru.length) tambah_('Pengaturan', baru);
 }
+/** Tab Target yang masih kosong langsung diisi tabel target sekolah. Yang sudah diubah admin tidak disentuh. */
+function siapkanTabel_() {
+  if (baca_('Target', true).some(function (r) { return r.SEMESTER; })) return;
+  tambah_('Target', TABEL_AWAL.map(function (b) { return { SEMESTER: b[0], KELAS: b[1], MULAI: b[2], SELESAI: b[3], SAMPAI: b[4] }; }));
+}
 /** Setelah Code.gs diganti versi baru, Sheet menyesuaikan diri di panggilan pertama. Tidak perlu menjalankan setup lagi. */
 function cekSkema_() {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('RAHASIA') || p.getProperty('SKEMA') === String(VERSI)) return;
-  kunci_(function () { siapkanTab_(ss_()); siapkanAtur_(); p.setProperty('SKEMA', String(VERSI)); });
+  kunci_(function () { siapkanTab_(ss_()); siapkanAtur_(); siapkanTabel_(); p.setProperty('SKEMA', String(VERSI)); });
 }
 
 /** Isi PIN yang kosong, misalnya setelah menempel daftar santri langsung ke Sheet. */
@@ -119,7 +137,7 @@ function lengkapiPin() {
 const API = { login: login, sync: sync, simpanSetoran: simpanSetoran, simpanAbsen: simpanAbsen, simpanTarget: simpanTarget,
   simpanSantri: simpanSantri, simpanMusyrif: simpanMusyrif, akses: akses, resetPin: resetPin, buatPin: buatPin,
   simpanLibur: simpanLibur, hapusLibur: hapusLibur, simpanHitung: simpanHitung,
-  simpanTargetKelas: simpanTargetKelas, hapusTargetKelas: hapusTargetKelas };
+  simpanTabel: simpanTabel, simpanPorsi: simpanPorsi, simpanHafalan: simpanHafalan };
 
 /** Buka alamat /exec di browser buat cek: versi yang aktif dan apakah setup sudah dijalankan. */
 function doGet() { return json_({ ok: true, app: 'mutabaah-tahsin-tahfizh', versi: VERSI, siap: !!PropertiesService.getScriptProperties().getProperty('RAHASIA'), waktu: stempel_() }); }
@@ -232,7 +250,8 @@ function sync(token, sejak, dikenal) {
     url: atur.URL_APLIKASI || '',
     hitung: atur.HITUNG_MULAI || '',
     libur: baca_('Libur').map(function (r) { return { id: r.ID, mulai: r.MULAI, selesai: r.SELESAI || r.MULAI, ket: r.KETERANGAN }; }),   // tanpa ID: diketik langsung di Sheet
-    target: baca_('Target').map(function (r) { return { id: r.ID, kelas: r.KELAS, mulai: r.MULAI, selesai: r.SELESAI, hal: angka_(r.HALAMAN), sampai: nomorAyat_(r.SAMPAI), teks: r.SAMPAI }; }),
+    tabel: baca_('Target').filter(function (r) { return r.SEMESTER; }).map(function (r) { return { n: Number(r.SEMESTER), dari: r.MULAI, ke: r.SELESAI, sampai: nomorAyat_(r.SAMPAI), teks: r.SAMPAI }; }),
+    porsi: { min: angka_(atur.PORSI_MIN), maks: angka_(atur.PORSI_MAKS), tambah: angka_(atur.PORSI_TAMBAHAN) },
     santri: santri.map(function (s) { return keluarSantri_(s, pengurus); }),
     musyrif: baca_('Musyrif').filter(function (m) { return m.KODE && (u.peran === 'admin' || aktif_(m)); }).map(function (m) {
       const o = { id: m.KODE, nama: m.NAMA };
@@ -246,7 +265,7 @@ function sync(token, sejak, dikenal) {
 
 function keluarSantri_(s, pengurus) {
   const o = { id: s.NIS, nama: s.NAMA, kelas: s.KELAS, jk: s.JK === 'P' ? 'P' : 'L', halaqoh: s.HALAQOH || 'Tahfizh', musyrif: s.KODE_MUSYRIF,
-    juzAwal: daftarJuz_(s.JUZ_AWAL), target: { hal: angka_(s.TARGET_HAL), sampai: nomorAyat_(s.TARGET_SAMPAI), teks: s.TARGET_SAMPAI, mulai: s.TARGET_MULAI, selesai: s.TARGET_SELESAI },
+    juzAwal: daftarJuz_(s.JUZ_AWAL), hafal: { sampai: nomorAyat_(s.HAFAL_SAMPAI), teks: s.HAFAL_SAMPAI }, target: { hal: angka_(s.TARGET_HAL), sampai: nomorAyat_(s.TARGET_SAMPAI), teks: s.TARGET_SAMPAI, mulai: s.TARGET_MULAI, selesai: s.TARGET_SELESAI },
     aktif: aktif_(s), terdaftar: s.TERDAFTAR };
   if (pengurus) o.wa = s.WA_ORTU;
   return o;
@@ -369,11 +388,17 @@ function ayatKe_(n) { for (let i = 0; i < 114; i++) { if (n <= SURAT[i][1]) retu
 /** Kebalikannya: "Al-Mursalat 50" atau "Juz 29" (akhir juznya) jadi nomor ayat urut. Tidak terbaca: 0. */
 function nomorAyat_(teks) {
   const t = String(teks || '').trim(), j = /^juz\s*(\d{1,2})$/i.exec(t), m = /^(.*?)[\s:]+(\d{1,3})$/.exec(t);
-  if (j) return Number(j[1]) >= 1 && Number(j[1]) <= 30 ? (Number(j[1]) === 30 ? 6236 : JUZ[Number(j[1])] - 1) : 0;
+  if (j) return Number(j[1]) === 26 ? 4675 : Number(j[1]) >= 1 && Number(j[1]) <= 30 ? (Number(j[1]) === 30 ? 6236 : JUZ[Number(j[1])] - 1) : 0;   // juz 26 berhenti di Qaf 45: Az-Zariyat 1-30 dihafal bareng juz 27
   if (!m) return 0;
-  const huruf = function (x) { return x.toLowerCase().replace(/[^a-z]/g, ''); }, cari = huruf(m[1]), n = Number(m[2]);
-  for (let i = 0, awal = 0; i < 114; awal += SURAT[i][1], i++) if (huruf(SURAT[i][0]) === cari) return n >= 1 && n <= SURAT[i][1] ? awal + n : 0;
+  const cari = ejaan_(m[1]), n = Number(m[2]);
+  for (let i = 0, awal = 0; i < 114; awal += SURAT[i][1], i++) if (ejaan_(SURAT[i][0]) === cari) return n >= 1 && n <= SURAT[i][1] ? awal + n : 0;
   return 0;
+}
+/** Beda ejaan dianggap sama: Al-Ghosyiyah, Al-Gasyiyah, As-Shaff, An-Naas. */
+function ejaan_(x) {
+  let t = x.toLowerCase().replace(/[^a-z]/g, '');
+  [['dz', 'z'], ['gh', 'g'], ['dh', 'd'], ['sh', 's'], ['th', 't'], ['kh', 'k'], ['ts', 's'], ['o', 'a'], ['ee', 'i']].forEach(function (g) { t = t.split(g[0]).join(g[1]); });
+  return t.replace(/(.)\1+/g, '$1').split('iya').join('ia');
 }
 
 /* ===================== TARGET, SANTRI, MUSYRIF ===================== */
@@ -402,26 +427,47 @@ function isiTarget_(t) {
   if (Date.parse(selesai) - Date.parse(mulai) > 400 * 864e5) throw galat_('Masa targetnya kepanjangan, maksimal setahun. Cek lagi tahunnya.');
   return { MULAI: mulai, SELESAI: selesai, HALAMAN: sampai ? '' : hal, SAMPAI: sampai ? ayatKe_(sampai).join(' ') : '' };
 }
-/** Target satu kelas, otomatis berlaku buat semua santrinya. ID dibuat di HP, jadi kiriman yang terulang tidak bikin baris dobel. */
-function simpanTargetKelas(token, d) {
+/** Satu baris tabel target sekolah: semester 1-6, dari bulan apa sampai bulan apa, dan sampai ayat mana. sampai 0: murojaah saja. */
+function simpanTabel(token, d) {
   const u = pengguna_(token); wajib_(u, ['admin']); d = d || {};
-  const id = teks_(d.id, 60), kelas = teks_(d.kelas, 10);
-  if (!/^[A-Za-z0-9.-]{8,60}$/.test(id)) throw galat_('ID target tidak valid.');
-  if (!kelas) throw galat_('Pilih dulu kelasnya.');
-  const isi = isiTarget_(d); isi.KELAS = kelas;
+  const n = Number(d.n), a = Number(d.dari), z = Number(d.ke), sampai = Number(d.sampai) || 0, awal = n % 2 ? 7 : 1, bulat = function (x) { return Math.floor(x) === x; };
+  if (!(bulat(n) && n >= 1 && n <= 6)) throw galat_('Semesternya tidak dikenal.');
+  if (!(bulat(a) && bulat(z) && a >= awal && z <= awal + 5 && a <= z)) throw galat_('Bulannya harus urut, antara ' + BULAN[awal - 1] + ' dan ' + BULAN[awal + 4] + '.');
+  if (!bulat(sampai) || sampai < 0 || sampai > 6236) throw galat_('Surat dan ayat targetnya belum benar.');
   return kunci_(function () {
-    const ada = baca_('Target').filter(function (r) { return r.ID === id; })[0];
-    if (ada) ubah_('Target', ada._baris, isi); else { isi.ID = id; tambah_('Target', [isi]); }
-    return { id: id };
-  });
-}
-function hapusTargetKelas(token, id) {
-  const u = pengguna_(token); wajib_(u, ['admin']); id = teks_(id, 60);
-  return kunci_(function () {
-    const ada = id && baca_('Target').filter(function (r) { return r.ID === id; })[0];
-    if (ada) { tab_('Target').deleteRow(ada._baris); CACHE_TAB = {}; }          // sudah tidak ada: anggap beres
+    const isi = { KELAS: ['VII', 'VIII', 'IX'][Math.floor((n - 1) / 2)], MULAI: BULAN[a - 1], SELESAI: BULAN[z - 1], SAMPAI: sampai ? ayatKe_(sampai).join(' ') : 'Murojaah' };
+    const ada = baca_('Target').filter(function (r) { return Number(r.SEMESTER) === n; })[0];
+    if (ada) ubah_('Target', ada._baris, isi); else { isi.SEMESTER = n; tambah_('Target', [isi]); }
     return {};
   });
+}
+/** Porsi setoran sehari dalam baris, dan tambahannya buat yang telat. */
+function simpanPorsi(token, d) {
+  const u = pengguna_(token); wajib_(u, ['admin']); d = d || {};
+  const a = Number(d.min), z = Number(d.maks), t = Number(d.tambah), sah = function (x, b) { return Math.floor(x) === x && x >= b && x <= 60; };
+  if (!sah(a, 1) || !sah(z, 1) || !sah(t, 0) || a > z) throw galat_('Porsinya diisi angka 1 sampai 60 baris, dan yang kiri tidak boleh lebih besar dari yang kanan.');
+  return kunci_(function () { simpanAtur_('PORSI_MIN', a); simpanAtur_('PORSI_MAKS', z); simpanAtur_('PORSI_TAMBAHAN', t); return {}; });
+}
+/** Hafalan sebelum pakai aplikasi, boleh banyak santri sekaligus. sampai: nomor ayat terakhirnya dalam urutan sekolah, 0 belum ada hafalan, -1 belum diisi. */
+function simpanHafalan(token, daftar) {
+  const u = pengguna_(token); wajib_(u, ['admin', 'musyrif']);
+  if (!Array.isArray(daftar) || !daftar.length) throw galat_('Tidak ada data yang dikirim.');
+  if (daftar.length > 100) throw galat_('Maksimal 100 santri sekali kirim.');
+  return kunci_(function () {
+    const boleh = {}; santriBoleh_(u).forEach(function (s) { boleh[s.NIS] = s; });
+    ubahBanyak_('Santri', daftar.map(function (d) {
+      const s = boleh[teks_(d && d.id, 30)]; if (!s) throw galat_('Ada santri yang bukan di halaqoh akun ini.', 'AKSES');
+      return [s._baris, kolomHafal_(d.sampai, d.juzAwal)];
+    }));
+    return { jumlah: daftar.length };
+  });
+}
+function kolomHafal_(sampai, juz) {
+  const n = Number(sampai), o = {};
+  if (sampai === null || sampai === '' || Math.floor(n) !== n || n < -1 || n > 6236) throw galat_('Surat dan ayat hafalan awalnya belum benar.');
+  o.HAFAL_SAMPAI = n < 0 ? '' : n ? ayatKe_(n).join(' ') : 'Belum ada';
+  if (Array.isArray(juz)) o.JUZ_AWAL = daftarJuz_(juz).join(',');
+  return o;
 }
 
 function simpanSantri(token, d, baru) {
@@ -436,6 +482,7 @@ function simpanSantri(token, d, baru) {
     if (d.wa && (wa.length < 10 || wa.length > 15)) throw galat_('Nomor WA orang tua belum benar.');
     const isi = { NAMA: nama, KELAS: teks_(d.kelas, 10), JK: d.jk === 'P' ? 'P' : 'L', HALAQOH: d.halaqoh === 'Tahsin' ? 'Tahsin' : 'Tahfizh',
       KODE_MUSYRIF: guru, WA_ORTU: wa, JUZ_AWAL: daftarJuz_(d.juzAwal).join(','), AKTIF: d.aktif === false ? 'TIDAK' : 'YA' };
+    if (d.hafal !== undefined) { const h = kolomHafal_(d.hafal); isi.HAFAL_SAMPAI = h.HAFAL_SAMPAI; }              // aplikasi versi lama belum mengirim ini
     const ada = baca_('Santri').filter(function (s) { return s.NIS.toUpperCase() === nis; })[0];
     if (baru && ada) throw galat_('NIS ' + nis + ' sudah dipakai ' + ada.NAMA + '.');
     if (!baru && !ada) throw galat_('Santri tidak ditemukan.');
@@ -504,11 +551,11 @@ function hapusLibur(token, id) {
 function simpanHitung(token, tgl) {
   const u = pengguna_(token); wajib_(u, ['admin']); const t = tanggal_(tgl);
   if (!t) throw galat_('Tanggalnya belum benar.');
-  return kunci_(function () {
-    const r = baca_('Pengaturan').filter(function (x) { return x.KUNCI === 'HITUNG_MULAI'; })[0];
-    if (r) ubah_('Pengaturan', r._baris, { NILAI: t }); else tambah_('Pengaturan', [{ KUNCI: 'HITUNG_MULAI', NILAI: t, KETERANGAN: PENGATURAN_AWAL[2][2] }]);
-    return {};
-  });
+  return kunci_(function () { simpanAtur_('HITUNG_MULAI', t); return {}; });
+}
+function simpanAtur_(kunci, nilai) {
+  const r = baca_('Pengaturan').filter(function (x) { return x.KUNCI === kunci; })[0];
+  if (r) ubah_('Pengaturan', r._baris, { NILAI: nilai }); else tambah_('Pengaturan', [{ KUNCI: kunci, NILAI: nilai, KETERANGAN: PENGATURAN_AWAL.filter(function (x) { return x[0] === kunci; })[0][2] }]);
 }
 
 /** Lihat PIN. Khusus admin, tidak pernah ikut disimpan offline di HP. */
@@ -601,6 +648,17 @@ function tambah_(nama, daftar) {
 function ubah_(nama, baris, isi) {
   const sh = tab_(nama), h = judul_(sh), r = sh.getRange(baris, 1, 1, h.length), v = r.getValues()[0];
   r.setNumberFormat('@').setValues([h.map(function (k, i) { return tulis_(Object.prototype.hasOwnProperty.call(isi, k) ? isi[k] : sel_(v[i])); })]);
+  CACHE_TAB = {};
+}
+/** Ubah kolom yang sama di banyak baris sekaligus, supaya 30 santri tidak jadi 30 kali bolak-balik ke Sheet. daftar: [[baris, isi], ...] */
+function ubahBanyak_(nama, daftar) {
+  const sh = tab_(nama), h = judul_(sh), kolom = {}, baris = daftar.map(function (x) { return x[0]; }), a = Math.min.apply(null, baris), n = Math.max.apply(null, baris) - a + 1;
+  daftar.forEach(function (x) { Object.keys(x[1]).forEach(function (k) { kolom[k] = 1; }); });
+  Object.keys(kolom).forEach(function (k) {
+    const r = sh.getRange(a, h.indexOf(k) + 1, n, 1), v = r.getValues().map(function (x) { return [tulis_(sel_(x[0]))]; });
+    daftar.forEach(function (x) { if (Object.prototype.hasOwnProperty.call(x[1], k)) v[x[0] - a][0] = tulis_(x[1][k]); });
+    r.setNumberFormat('@').setValues(v);
+  });
   CACHE_TAB = {};
 }
 function kunci_(kerja) {
