@@ -25,7 +25,15 @@ export function rapiSantri(s, salah = []) {
   if (!s.nama) salah.push(`${nama}: namanya kosong`);
   if (!/^[A-Za-z0-9.-]{1,40}$/.test(s.id)) salah.push(`${nama}: NIS cuma boleh angka, huruf, titik, dan strip`);
   if (s.wa) { const n = nomorWA(s.wa).length; if (n < 10 || n > 15) salah.push(`${nama}: nomor WA orang tua belum benar, isi satu nomor saja`); }
-  return { ...s, nama, kelas: String(s.kelas || ''), halaqoh: /tahsin/i.test(s.halaqoh) ? 'Tahsin' : 'Tahfizh', juzAwal: s.juzAwal || [], target };
+  return { ...s, nama, kelas: String(s.kelas || ''), halaqoh: /tahsin/i.test(s.halaqoh) ? 'Tahsin' : 'Tahfizh', juzAwal: s.juzAwal || [], target, terdaftar: tglRapi(s.terdaftar) };
+}
+
+/** Libur boleh diketik langsung di Sheet. Selesai kosong berarti sehari. */
+export function rapiLibur(l, salah = []) {
+  const ket = String(l.ket || '').trim() || 'Libur', mulai = tglRapi(l.mulai), selesai = tglRapi(l.selesai || l.mulai);
+  if (!mulai || !selesai) { salah.push(`Tab Libur, ${ket}: tanggalnya tidak terbaca, tulis seperti 2027-01-31`); return null; }
+  if (selesai < mulai) { salah.push(`Tab Libur, ${ket}: SELESAI harus setelah MULAI`); return null; }
+  return { id: String(l.id || ''), mulai, selesai, ket };
 }
 
 const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", "Tasmi'", 'Ujian'];

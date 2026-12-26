@@ -1,5 +1,6 @@
 // Kehadiran: satu catatan per santri per hari. Hari yang ada setorannya otomatis dihitung hadir, walaupun ada catatan lain di hari itu.
-import { absenSantri, setoranSantri } from './store.js';
+import { S, absenSantri, setoranSantri } from './store.js';
+import { hariIni, geser, bukanSekolah } from './util.js';
 
 export const ABSEN = {
   'Tidak hadir': [['Alpha', 'Alpha', 'tanpa kabar'], ['Izin', 'Izin', ''], ['Sakit', 'Sakit', ''], ['Lainnya', 'Lainnya', 'tulis alasannya']],
@@ -17,6 +18,26 @@ export const absenPada = (nis, tgl) => absenSantri(nis).find((x) => x.tgl === tg
 export function absenBerlaku(nis, a = '', z = '9') {
   const setor = new Set(setoranSantri(nis).map((x) => x.tgl));
   return absenSantri(nis).filter((x) => x.tgl >= a && x.tgl <= z && !setor.has(x.tgl));
+}
+let ingat = {};
+/**
+ * Hari sekolah yang belum ada catatannya sama sekali, sejak tanggal mulai dihitung (atau sejak santrinya terdaftar).
+ * Pengurus: hari ini ikut dihitung. Ortu: sampai kemarin, karena halaqoh hari ini bisa jadi belum mulai.
+ */
+export function tanggalKosong(s) {
+  const kini = hariIni(), peran = S.saya && S.saya.peran; if (!S.hitung || peran === 'santri') return [];
+  if (ingat.v !== S.versi || ingat.kini !== kini || ingat.peran !== peran) ingat = { v: S.versi, kini, peran, per: new Map() };
+  if (!ingat.per.has(s.id)) {
+    const isi = new Set([...setoranSantri(s.id), ...absenSantri(s.id)].map((x) => x.tgl)), z = peran === 'ortu' ? geser(kini, -1) : kini, d = [];
+    for (let t = s.terdaftar > S.hitung ? s.terdaftar : S.hitung; t <= z; t = geser(t, 1)) if (!bukanSekolah(t) && !isi.has(t)) d.push(t);
+    ingat.per.set(s.id, d);
+  }
+  return ingat.per.get(s.id);
+}
+/** Tanggal yang masih ada santri belum diisi, terbaru dulu: [tanggal, jumlah santri]. */
+export function tanggalBolong(santri) {
+  const per = new Map(); santri.forEach((s) => tanggalKosong(s).forEach((t) => per.set(t, (per.get(t) || 0) + 1)));
+  return [...per].sort((a, b) => (a[0] < b[0] ? 1 : -1));
 }
 export function kehadiran(nis, a, z) {
   const k = { setor: new Set(setoranSantri(nis).filter((x) => x.tgl >= a && x.tgl <= z).map((x) => x.tgl)).size, tanpa: 0, Alpha: 0, Izin: 0, Sakit: 0, Lainnya: 0 };

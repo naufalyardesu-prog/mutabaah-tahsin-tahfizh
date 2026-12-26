@@ -21,14 +21,16 @@ function contoh(peran, nama, sudah = []) {
   catatS('1003', kini, 'Ziyadah', 5441, 5448); catatS('1004', hari[23], 'Murojaah', 5673, 5700); catatA('1004', kini, 'Hadir tidak setor', 'Persiapan', 'Lomba MTQ');
   if (sudah.includes('sakit')) catatA('1002', kini, 'Tidak hadir', 'Sakit'); if (sudah.includes('setor')) catatS('1001', kini, 'Ziyadah', 6222, 6225, 'AAAAA');
   const semua = [s('1001', 'Contoh Ahmad', '7A', 'Tahfizh', [], target), s('1002', 'Contoh Bilal', '7A', 'Tahfizh', [], target), s('1003', 'Contoh Hamzah', '8A', 'Tahfizh', [30], target), s('1004', 'Contoh Umar', '8A', 'Tahfizh', [30])];
-  const wali = peran === 'ortu' || peran === 'santri';
-  return { saya: wali ? { peran, id: '1001', nama: 'Contoh Ahmad' } : { peran, id: 'latihan', nama }, santri: wali ? semua.slice(0, 1) : semua, musyrif: [{ id: guru, nama: namaGuru, wa: '', peran: 'musyrif', aktif: true }].concat(peran === 'admin' ? [{ id: 'latihan', nama, wa: '', peran: 'admin', aktif: true }] : []), setoran, absen, terakhir: Date.now() };
+  if (peran === 'ortu') absen.forEach((x, k) => { if (x.tgl === hari[19]) absen.delete(k); });   // satu tanggal kosong, supaya angka merahnya kelihatan
+  const wali = peran === 'ortu' || peran === 'santri', libur = [{ id: 'contoh', mulai: geser(kini, 20), selesai: geser(kini, 33), ket: 'Libur semester' }];
+  return { hitung: hari[18], libur, saya: wali ? { peran, id: '1001', nama: 'Contoh Ahmad' } : { peran, id: 'latihan', nama }, santri: wali ? semua.slice(0, 1) : semua, musyrif: [{ id: guru, nama: namaGuru, wa: '', peran: 'musyrif', aktif: true }].concat(peran === 'admin' ? [{ id: 'latihan', nama, wa: '', peran: 'admin', aktif: true }] : []), setoran, absen, terakhir: Date.now() };
 }
 
 /* ---------- langkah: sel = yang disorot, tekan = harus dipencet sendiri, hanya = tombol yang benar di dalam sorotan, hindar = jangan ditutupi gelembung, titik = bisa dimulai dari sini, d = di dalam pop up ---------- */
 const kartu = (isi) => () => { const x = $(isi, $('#layar')); return x && x.closest('.kartu, section'); };
 const ayat = (id) => `.rak section[data-h="604"] .ay[data-v="${id}"]`;
 const absenSakit = [
+  { d: 1, opsional: 1, sel: '.kosong-tgl', t: 'Tanggal yang terlewat muncul di sini. Tinggal dipencet, lalu diisi seperti biasa.' },
   { d: 1, sel: '.lipat>button[data-v="Tidak hadir"]', t: 'Pilihannya selalu tiga. Bilal tidak masuk, jadi pencet <b>Tidak hadir</b>.', tekan: 1 },
   { d: 1, sel: '[data-a=absen][data-h="Tidak hadir"][data-v=Sakit]', t: 'Pencet <b>Sakit</b>. Langsung tersimpan, tidak perlu tombol lain.', tekan: 1 },
   { d: 1, sel: '#dialog [data-a=input]', t: 'Absennya sudah tercatat. Lanjut ke santri berikutnya.', tekan: 1 }
@@ -55,7 +57,11 @@ const halamanSantri = [
 /** Garis kuning asli, dimunculkan dengan satu data contoh yang seolah belum terkirim. */
 function contohLuring(on) { S.luring = on; S.antre = new Map(on ? [['x', { id: 'x', santri: '1001', tgl: hariIni(), keg: 'Murojaah', materi: 'quran', dari: 6222, sampai: 6225, nilai: ['A', 'A', 'A', 'A', 'A'], hasil: 'Lanjut', catatan: '', ubah: 0 }]] : []); S.versi++; alat.gambar(); }
 const penutup = [
-  { sel: '#nav a[href="#laporan"]', t: 'Sekarang buka menu <b>Laporan WA</b>.', tekan: 1 },
+  { sel: '#nav a[href="#pantau"]', t: 'Sekarang buka menu <b>Pantauan</b>.', tekan: 1 },
+  { titik: 1, di: 'pantau', sudah: ['sakit', 'setor'], sel: '.pilih-tgl', t: 'Di sini kelihatan siapa yang sudah dan belum diinput tiap hari. Ganti harinya pakai panah, atau pencet tanggalnya.' },
+  { sel: '.cincin4', t: 'Ringkasan di tanggal itu: yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Daftar santrinya ada di bawah.' },
+  { opsional: 1, sel: '.belum-lengkap', t: 'Ada tanggal yang lupa diisi? Semuanya terkumpul di sini. Pencet tanggalnya, lalu isi santri yang terlewat.' },
+  { sel: '#nav a[href="#laporan"]', t: 'Sekarang buka menu <b>Laporan</b>.', tekan: 1 },
   { titik: 1, di: 'laporan', sudah: ['sakit', 'setor'], sel: 'main .daftar .baris', t: 'Satu baris satu santri. Pencet <b>Kirim</b>, pesan rekapnya sudah jadi.' },
   { sel: '#nav a[href="#akun"]', t: 'Terakhir, buka menu <b>Akun</b>.', tekan: 1 },
   { titik: 1, di: 'akun', sudah: ['sakit', 'setor'], siap: () => contohLuring(true), sel: '#status', t: 'Tidak ada sinyal? Tetap input seperti biasa. Garis kuning ini artinya datanya aman di HP dan terkirim sendiri begitu online. Selama masih ada, jangan keluar akun dulu.' },
@@ -71,13 +77,15 @@ const wali = (anak) => [
   { sel: kartu('.tumpuk'), t: 'Kehadiran 30 hari terakhir: hadir, izin, sakit, atau alpha.' },
   { sel: '#nav a[href="#riwayat"]', t: 'Sekarang buka menu <b>Riwayat</b>.', tekan: 1 },
   { titik: 1, di: 'riwayat', sel: 'main .daftar .setoran', t: 'Semua setoran dan absen ada di sini, yang terbaru paling atas. Kalau ada yang keliru, hubungi musyrif.' },
+  { opsional: 1, sel: kartu('.cip.mati'), t: 'Angka merah di menu Riwayat artinya ada hari sekolah yang belum diisi musyrif. Tanggalnya ada di sini.' },
   { sel: '#nav a[href="#akun"]', t: 'Terakhir, buka menu <b>Akun</b>.', tekan: 1 },
   { titik: 1, di: 'akun', sel: '[data-a=ulang-demo]', t: 'Lupa caranya? Ulangi demonya dari sini. PIN-nya jangan dibagikan ke orang lain ya.' }
 ];
 const LANGKAH = {
   musyrif: [
     { titik: 1, di: 'halaqoh', sel: '.kubah', t: 'Satu kubah satu santri. Kubahnya terang kalau santrinya sudah diinput hari ini.' },
-    { sel: '.tambah[data-v="1002"]', t: 'Yang belum diinput ada di atas. Hari ini Contoh Bilal sakit. Pencet <b>+</b> di sebelah namanya.', tekan: 1 },
+    { sel: '.tambah[data-v="1002"]', t: 'Angka merah di tombol <b>+</b> artinya jumlah tanggal yang belum diisi, seperti chat WA yang belum dibaca. Kalau sudah diisi, angkanya hilang sendiri.' },
+    { sel: '.tambah[data-v="1002"]', t: 'Hari ini Contoh Bilal sakit. Pencet <b>+</b> di sebelah namanya.', tekan: 1 },
     ...absenSakit, ...setoranBaru('halaqoh'), ...halamanSantri, ...penutup],
   admin: [
     { titik: 1, di: 'ringkasan', sel: kartu('.angka4'), t: 'Kondisi hari ini: siapa yang setor, tidak setor, tidak hadir, dan belum diinput.' },
@@ -87,7 +95,9 @@ const LANGKAH = {
     { titik: 1, di: 'data', siap: () => { if (U.data !== 'santri') alat.tab('santri'); }, sel: 'a[href="#santri-baru"]', t: 'Tambah santri di sini, lalu pilih musyrifnya.' },
     { sel: '[data-a=tab-data][data-v=musyrif]', t: 'Daftar musyrif ada di sebelahnya. Pencet di sini.', tekan: 1 },
     { sel: '.tambah-cepat', t: 'Cukup isi nama dan nomor WA. Kode dan PIN-nya dibuat otomatis, lalu bisa langsung dikirim.' },
-    { sel: '#layar .chat', t: 'Tombol ini mengirim rekap halaqoh hari ini ke musyrifnya.' },
+    { sel: '#layar .chat', t: 'Tombol ini mengirim rekap halaqoh ke musyrifnya, termasuk tanggal yang belum diisi.' },
+    { sel: '[data-a=tab-data][data-v=libur]', t: 'Sekolah libur selain Sabtu–Minggu? Pencet <b>Libur</b>.', tekan: 1 },
+    { sel: kartu('form[data-f=libur]'), t: 'Tulis libur apa dan tanggalnya. Target, grafik, laporan, dan angka merah langsung menyesuaikan di semua akun.' },
     { titik: 1, di: 'santri-1001', sel: () => { const x = $('#s-wa'); return x && x.parentElement; }, t: 'Di data santri, isi nomor WA orang tua. Tanpa ini, laporan tidak langsung masuk ke chat-nya.' },
     { sel: '#akses', t: 'PIN orang tua dan PIN santri beda. Kirim ke orangnya langsung, jangan di grup.' },
     { titik: 1, di: 'detail-1002', sel: '.tombol3 [data-a=input]', t: 'Admin juga bisa input. Contoh Bilal hari ini sakit. Pencet <b>Input data</b>.', tekan: 1 },

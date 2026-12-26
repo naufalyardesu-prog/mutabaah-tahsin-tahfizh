@@ -7,7 +7,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 1. Buat Google Sheet baru, kasih nama **Mutabaah Alquran SMPIT BISA Depok**.
 2. Buka **Ekstensi → Apps Script**. Hapus isi editornya, tempel seluruh isi `backend/Code.gs`, lalu simpan.
 3. Di atas editor, pilih fungsi **setup**, klik **Jalankan**, lalu izinkan aksesnya.
-4. Balik ke Sheet. Sekarang ada tab Musyrif, Santri, Setoran, dan Pengaturan. Di tab **Musyrif** ada akun `A01`, catat PIN-nya.
+4. Balik ke Sheet. Sekarang ada tab Musyrif, Santri, Setoran, Absen, Libur, dan Pengaturan. Di tab **Musyrif** ada akun `A01`, catat PIN-nya.
 
 ## 2. Terbitkan backend
 
@@ -27,9 +27,10 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 ## 4. Isi data
 
 1. Buka link Vercel, masuk pakai `A01` dan PIN tadi.
-2. Menu **Data → Musyrif & admin**: tambah musyrif.
+2. Menu **Data → Musyrif**: tambah musyrif.
 3. Menu **Data → Santri**: tambah santri, pilih musyrifnya, centang juz yang sudah hafal.
 4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
+5. Menu **Data → Libur**: catat libur sekolah, dan cek tanggal **mulai dihitung** di bagian bawahnya.
 
 Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **Unduh laporan PDF**, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
 
@@ -42,6 +43,7 @@ Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi b
 | WA_ORTU | Satu nomor saja, misalnya `081234567890`. Saudara kandung pakai nomor yang sama, nanti ortu melihat semuanya |
 | JUZ_AWAL | Nomor juz dipisah koma, misalnya `29,30` |
 | TARGET_MULAI, TARGET_SELESAI | Tanggal seperti `2027-01-31`. `31/1/2027` juga terbaca |
+| TERDAFTAR | Boleh kosong. Terisi sendiri untuk santri yang ditambah lewat aplikasi, dan hari sebelum tanggal ini tidak dihitung belum diisi |
 
 Ada isian yang salah bentuk? Aplikasi melewatinya dan menulis daftarnya di **Ringkasan** admin, di kartu "isian di Sheet perlu dibetulkan".
 
@@ -57,7 +59,28 @@ Pencet **+** di sebelah nama santri, lalu pilih:
 - **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Waktu tidak cukup, Lainnya. Masuk ke tab **Absen**. Waktu tidak cukup tertulis sebagai ALASAN `Lainnya` dengan CATATAN `Waktu tidak cukup`.
 - **Setoran**: Ziyadah, Murojaah, Tahsin, Ujian kenaikan juz, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir. Ujian kenaikan juz tertulis sebagai KEGIATAN `Ujian`, dari ayat pertama sampai terakhir juz itu. Lulus tertulis `Lanjut`, belum lulus tertulis `Ulangi`.
 
-Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku. Target hafalan dibagi rata ke hari Senin–Jumat.
+Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku. Target hafalan dibagi rata ke hari sekolah, yaitu Senin–Jumat di luar libur.
+
+## Pantauan harian
+
+Menu **Pantauan** ada di akun admin dan musyrif. Pilih tanggalnya, lalu kelihatan siapa yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Admin bisa memilih halaqoh, yaitu kelompok santri per musyrif. Musyrif cuma melihat halaqohnya sendiri. Selama halamannya dibuka, datanya diperbarui sendiri tiap 1 menit.
+
+## Angka merah
+
+Artinya jumlah hari sekolah yang belum ada catatannya sama sekali, baik setoran maupun absen. Begitu diisi, angkanya hilang.
+
+| Akun | Letaknya | Hari ini |
+|---|---|---|
+| Musyrif | Di tombol **+** tiap santri, dan di menu Pantauan (jumlah tanggal yang belum lengkap) | Langsung dihitung |
+| Orang tua | Di menu Riwayat, tanggalnya ditulis di dalamnya | Baru dihitung besoknya |
+
+Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Pantauan. Hitungannya mulai dari `HITUNG_MULAI` di tab **Pengaturan**, yang bisa diganti di **Data → Libur**.
+
+## Libur sekolah
+
+Sabtu–Minggu otomatis libur. Libur lain dicatat admin di **Data → Libur**: tulis libur apa, tanggal mulai, dan tanggal selesai. Semua akun langsung menyesuaikan: target dan grafik tidak bertambah di hari itu, angka merah tidak menghitungnya, dan nama liburnya muncul di aplikasi, laporan WA, dan PDF. Kalau di hari libur ada yang setor, tetap bisa diinput.
+
+Libur juga bisa ditempel langsung ke tab **Libur** di Sheet: isi MULAI, SELESAI, dan KETERANGAN, kolom ID dikosongkan. Libur yang ditempel cuma bisa diubah di Sheet.
 
 ## Yang wajib diingat
 
@@ -76,6 +99,7 @@ Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yan
 | "Server lagi sibuk" | Google lagi penuh, dicoba lagi sendiri. Kalau terus-terusan: URL di `config.js` salah, atau akses deployment bukan "Siapa saja" |
 | "Tanggal atau jam HP ini salah" | Nyalakan tanggal dan jam otomatis di pengaturan HP. Yang telanjur dicatat, betulkan tanggalnya di riwayat santri |
 | "Jangan tutup aplikasi dulu" | Memori HP penuh atau browsernya mode privat, jadi datanya belum tersimpan di HP. Tunggu sampai terkirim |
+| "Kode server perlu diganti" | Code.gs di Apps Script masih versi lama. Ikuti langkah "Kode server berubah" di atas |
 | Santri tidak muncul di halaqoh | KODE_MUSYRIF kosong atau salah tulis. Cek Ringkasan admin |
 | "Server belum disiapkan" | Fungsi `setup` belum dijalankan |
 | "Sesi habis" | PIN baru diganti, akun dinonaktifkan, atau sudah 60 hari |

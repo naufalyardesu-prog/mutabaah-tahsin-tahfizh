@@ -17,7 +17,7 @@ function isiDemo(api, GAS) {
   santri.forEach((s, k) => {
     const [id, nama, kelas, jk, halaqoh, musyrif, juzAwal, rajin, hal] = s;
     api('simpanSantri', A, { id, nama, kelas, jk, halaqoh, musyrif, juzAwal, wa: '' }, true);
-    pakai('Santri', 'NIS', id, { PIN_SANTRI: '444444', PIN_ORTU: '555555' });
+    pakai('Santri', 'NIS', id, { PIN_SANTRI: '444444', PIN_ORTU: '555555', TERDAFTAR: hari(-70) });
     if (hal) api('simpanTarget', A, id, { hal, mulai: hari(-63), selesai: hari(56) });
     let juz = juzAwal.length ? Math.min(...juzAwal) - 1 : 30, ayat = JUZ[juz], jilid = 3 + k % 3, lembar = 4;
     for (let d = -62; d <= 0; d++) {
@@ -34,5 +34,9 @@ function isiDemo(api, GAS) {
     }
   });
   kirim.push({ id: 'demo-tasmi-1003', tgl: hari(-9), santri: '1003', keg: "Tasmi' 1 juz", juz: [30], materi: 'quran', nilai: ['A', 'B', 'A', 'B', 'A'], hasil: 'Lanjut', catatan: '' });
-  [['simpanSetoran', kirim], ['simpanAbsen', absen]].forEach(([fn, d]) => { for (let i = 0; i < d.length; i += 50) api(fn, A, d.slice(i, i + 50)).hasil.forEach((h) => { if (!h.ok) throw new Error(h.id + ' ' + h.pesan); }); });
+  // Libur contoh, dan beberapa tanggal yang sengaja dikosongkan supaya angka merahnya kelihatan
+  const kerja = []; for (let d = -1; kerja.length < 12; d--) if (!pekanan(d)) kerja.push(d);
+  api('simpanHitung', A, hari(kerja[9])); api('simpanLibur', A, { id: 'demo-libur-lewat', mulai: hari(kerja[5]), selesai: hari(kerja[5]), ket: 'Tanggal merah' }); api('simpanLibur', A, { id: 'demo-libur-nanti', mulai: hari(20), selesai: hari(33), ket: 'Libur semester' });
+  const lubang = new Set([['1002', 1], ['1002', 2], ['1004', 1], ['1006', 0], ['2002', 1], ['2003', 3]].map(([s, i]) => s + '|' + hari(kerja[i]))), bolong = (x) => !lubang.has(x.santri + '|' + x.tgl) && x.tgl !== hari(kerja[5]);
+  [['simpanSetoran', kirim.filter(bolong)], ['simpanAbsen', absen.filter(bolong)]].forEach(([fn, d]) => { for (let i = 0; i < d.length; i += 50) api(fn, A, d.slice(i, i + 50)).hasil.forEach((h) => { if (!h.ok) throw new Error(h.id + ' ' + h.pesan); }); });
 }

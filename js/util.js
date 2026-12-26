@@ -1,6 +1,6 @@
 // Pembantu kecil: teks aman, tanggal WIB, ikon.
 /** Naikkan tiap rilis, lalu jalankan `node tools/segel.mjs`. */
-export const VERSI = 20;
+export const VERSI = 21;
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''));
@@ -10,14 +10,29 @@ const fWIB = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 
 export const hariIni = () => fWIB.format(new Date());
 const utc = (t) => { const [y, m, d] = t.split('-').map(Number); return Date.UTC(y, m - 1, d); };
 export const geser = (t, n) => new Date(utc(t) + n * 864e5).toISOString().slice(0, 10);
-/** Sekolah aktif Senin–Jumat. Jumlah hari sekolah dari a sampai b, dua-duanya ikut dihitung. */
 const seninKe = (t) => utc(t) / 864e5 + 3, sampaiHari = (n) => Math.floor(n / 7) * 5 + Math.min(5, n % 7 + 1);
-export const hariSekolah = (a, b) => (b < a ? 0 : sampaiHari(seninKe(b)) - sampaiHari(seninKe(a) - 1));
 export const akhirPekan = (t) => seninKe(t) % 7 > 4;
+/* Hari sekolah = Senin–Jumat di luar libur yang diisi admin. Daftarnya dipasang store.js tiap berubah, jadi semua hitungan ikut sendiri. */
+let ketLibur = new Map(), liburKerja = [];                                  // semua tanggal libur → keterangannya, dan yang jatuh di Senin–Jumat
+export function pasangLibur(daftar) {
+  ketLibur = new Map();
+  (daftar || []).forEach((l) => { for (let t = l.mulai, n = 0; t <= l.selesai && n < 400; t = geser(t, 1), n++) if (!ketLibur.has(t)) ketLibur.set(t, l); });
+  liburKerja = [...ketLibur.keys()].filter((t) => !akhirPekan(t));
+}
+export const liburPada = (t) => ketLibur.get(t) || null;
+/** Libur yang kena rentang ini, yang paling awal dulu. */
+export const liburAntara = (a, z) => [...new Set(ketLibur.values())].filter((l) => l.mulai <= z && l.selesai >= a).sort((x, y) => (x.mulai < y.mulai ? -1 : 1));
+export const bukanSekolah = (t) => akhirPekan(t) || ketLibur.has(t);
+/** Jumlah hari sekolah dari a sampai b, dua-duanya ikut dihitung. */
+export const hariSekolah = (a, b) => (b < a ? 0 : sampaiHari(seninKe(b)) - sampaiHari(seninKe(a) - 1) - liburKerja.reduce((n, t) => n + (t >= a && t <= b), 0));
+/** Rentang tanggal sependek mungkin: "15–28 Jan 2027", "28 Des 2026 – 8 Jan 2027". */
+export const rentang = (a, z) => (a === z ? tgl(a, 'panjang') : a.slice(0, 7) === z.slice(0, 7) ? `${+a.slice(8)}–${tgl(z, 'sedang')}` : `${tgl(a, a.slice(0, 4) === z.slice(0, 4) ? 'pendek' : 'sedang')} – ${tgl(z, 'sedang')}`);
+/** Buat judul: "Libur semester", "libur Idulfitri", "libur sekolah" di akhir pekan biasa, atau kosong di hari sekolah. */
+export const namaLibur = (t) => { const l = liburPada(t); return l ? (/^libur/i.test(l.ket) ? l.ket : 'libur ' + l.ket) : akhirPekan(t) ? 'libur sekolah' : ''; };
 export const selisih = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
 const GAYA = {
   pendek: { day: 'numeric', month: 'short' }, sedang: { day: 'numeric', month: 'short', year: 'numeric' },
-  panjang: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, hari: { weekday: 'long', day: 'numeric', month: 'long' }
+  panjang: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }, hari: { weekday: 'long', day: 'numeric', month: 'long' }, singkat: { weekday: 'short', day: 'numeric', month: 'short' }
 };
 export const tgl = (t, gaya = 'pendek') => { const n = t ? utc(t) : NaN; return Number.isNaN(n) ? '-' : new Intl.DateTimeFormat('id-ID', { ...GAYA[gaya], timeZone: 'UTC' }).format(n); };
 export const lalu = (t) => { const n = selisih(t, hariIni()); return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : n < 14 ? `${n} hari lalu` : tgl(t); };
@@ -43,6 +58,7 @@ const P = {
   cari: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', luring: '<path d="M3 3l18 18M8 18h9M5.500 9.500A5 5 0 0 0 7 18M10 6.300A6 6 0 0 1 17.500 11c1.900.2 3.300 1.700 3.300 3.500 0 .8-.3 1.600-.8 2.200"/>',
   rumah: '<path d="M4 11l8-7 8 7v9h-5.500v-5.500h-5V20H4z"/>', riwayat: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
   unduh: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', bagi: '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.2 10.8l7-4M8.2 13.2l7 4"/>',
+  kalender: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8.500 14h.01M12 14h.01M15.500 14h.01M8.500 17h.01M12 17h.01"/>',
   absen: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9.5 13.2l5 5M14.5 13.2l-5 5"/>', hadir: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8.8 15.5l2.4 2.3 4-4.3"/>',
   kunci: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l3 3"/>'
 };

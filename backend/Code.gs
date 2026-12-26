@@ -14,7 +14,7 @@
  *   santri  : hanya dirinya sendiri
  */
 
-const VERSI = 3;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
+const VERSI = 4;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
 const TZ = 'Asia/Jakarta';
 const TOKEN_HARI = 60;          // lama login bertahan
 const MAKS_GAGAL = 5;           // salah PIN berturut-turut sebelum dikunci
@@ -23,18 +23,20 @@ const KUNCI_DETIK = 600;        // lama dikunci: 10 menit
 const HEAD = {
   Musyrif: ['KODE', 'NAMA', 'NO_WA', 'PERAN', 'PIN', 'AKTIF'],
   Santri: ['NIS', 'NAMA', 'KELAS', 'JK', 'HALAQOH', 'KODE_MUSYRIF', 'WA_ORTU', 'JUZ_AWAL',
-    'TARGET_HAL', 'TARGET_MULAI', 'TARGET_SELESAI', 'PIN_SANTRI', 'PIN_ORTU', 'AKTIF'],
+    'TARGET_HAL', 'TARGET_MULAI', 'TARGET_SELESAI', 'PIN_SANTRI', 'PIN_ORTU', 'AKTIF', 'TERDAFTAR'],
   Setoran: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEGIATAN', 'MATERI',
     'SURAT_DARI', 'AYAT_DARI', 'SURAT_SAMPAI', 'AYAT_SAMPAI', 'JUMLAH_AYAT', 'IQRO_JILID', 'IQRO_HAL_DARI', 'IQRO_HAL_SAMPAI',
     'KELANCARAN', 'MAKHROJ', 'SIFAT_HURUF', 'TAJWID', 'MAD', 'HASIL', 'CATATAN', 'STATUS', 'WAKTU_SIMPAN',
     'NO_AYAT_DARI', 'NO_AYAT_SAMPAI', 'DIUBAH_MS', 'JUZ'],
   Absen: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEHADIRAN', 'ALASAN', 'CATATAN',
     'STATUS', 'WAKTU_SIMPAN', 'DIUBAH_MS'],
+  Libur: ['ID', 'MULAI', 'SELESAI', 'KETERANGAN'],
   Pengaturan: ['KUNCI', 'NILAI', 'KETERANGAN']
 };
 const PENGATURAN_AWAL = [
   ['NAMA_SEKOLAH', 'SMPIT BISA Depok', 'Muncul di aplikasi dan di laporan WA'],
-  ['URL_APLIKASI', '', 'Link Vercel aplikasi, ikut dikirim waktu bagi-bagi PIN']
+  ['URL_APLIKASI', '', 'Link Vercel aplikasi, ikut dikirim waktu bagi-bagi PIN'],
+  ['HITUNG_MULAI', '', 'Angka tanggal yang belum diisi dihitung mulai tanggal ini']      // waktu dibuat, diisi tanggal hari itu
 ];
 const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", "Tasmi'", 'Ujian'];   // dua terakhir: catatan versi lama
 const ABSEN = { 'Tidak hadir': ['Alpha', 'Izin', 'Sakit', 'Lainnya'], 'Hadir tidak setor': ['Persiapan', 'Ujian', 'Belum siap', 'Lainnya'] };
@@ -65,7 +67,7 @@ function setup() {
   Object.keys(HEAD).forEach(function (nama) { const sh = ss.getSheetByName(nama); sh.getRange(1, 1, sh.getMaxRows(), sh.getLastColumn()).setNumberFormat('@'); });
   props.setProperty('SKEMA', String(VERSI));
   ss.getSheets().forEach(function (sh) { if (/^(Sheet|Lembar)\s?1$/i.test(sh.getName()) && sh.getLastRow() === 0) ss.deleteSheet(sh); });   // lembar kosong bawaan
-  if (!baca_('Pengaturan').length) tambah_('Pengaturan', PENGATURAN_AWAL.map(function (r) { return { KUNCI: r[0], NILAI: r[1], KETERANGAN: r[2] }; }));
+  siapkanAtur_();
   if (!baca_('Musyrif').some(function (m) { return m.PERAN === 'admin'; })) {
     tambah_('Musyrif', [{ KODE: 'A01', NAMA: 'Admin', NO_WA: '', PERAN: 'admin', PIN: pinBaru_(), AKTIF: 'YA' }]);
   }
@@ -85,11 +87,17 @@ function siapkanTab_(ss) {
     sh.setFrozenRows(1);
   });
 }
+/** Tambah baris Pengaturan yang belum ada. Nilai yang sudah diisi tidak disentuh. */
+function siapkanAtur_() {
+  const ada = {}; baca_('Pengaturan', true).forEach(function (r) { ada[r.KUNCI] = 1; });
+  const baru = PENGATURAN_AWAL.filter(function (r) { return !ada[r[0]]; }).map(function (r) { return { KUNCI: r[0], NILAI: r[0] === 'HITUNG_MULAI' ? hariIni_() : r[1], KETERANGAN: r[2] }; });
+  if (baru.length) tambah_('Pengaturan', baru);
+}
 /** Setelah Code.gs diganti versi baru, Sheet menyesuaikan diri di panggilan pertama. Tidak perlu menjalankan setup lagi. */
 function cekSkema_() {
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('RAHASIA') || p.getProperty('SKEMA') === String(VERSI)) return;
-  kunci_(function () { siapkanTab_(ss_()); p.setProperty('SKEMA', String(VERSI)); });
+  kunci_(function () { siapkanTab_(ss_()); siapkanAtur_(); p.setProperty('SKEMA', String(VERSI)); });
 }
 
 /** Isi PIN yang kosong, misalnya setelah menempel daftar santri langsung ke Sheet. */
@@ -108,7 +116,8 @@ function lengkapiPin() {
 /* ===================== PINTU MASUK API ===================== */
 
 const API = { login: login, sync: sync, simpanSetoran: simpanSetoran, simpanAbsen: simpanAbsen, simpanTarget: simpanTarget,
-  simpanSantri: simpanSantri, simpanMusyrif: simpanMusyrif, akses: akses, resetPin: resetPin, buatPin: buatPin };
+  simpanSantri: simpanSantri, simpanMusyrif: simpanMusyrif, akses: akses, resetPin: resetPin, buatPin: buatPin,
+  simpanLibur: simpanLibur, hapusLibur: hapusLibur, simpanHitung: simpanHitung };
 
 /** Buka alamat /exec di browser buat cek: versi yang aktif dan apakah setup sudah dijalankan. */
 function doGet() { return json_({ ok: true, app: 'mutabaah-tahsin-tahfizh', versi: VERSI, siap: !!PropertiesService.getScriptProperties().getProperty('RAHASIA'), waktu: stempel_() }); }
@@ -219,6 +228,8 @@ function sync(token, sejak, dikenal) {
     saya: publikSaya_(u),
     sekolah: atur.NAMA_SEKOLAH || 'SMPIT BISA Depok',
     url: atur.URL_APLIKASI || '',
+    hitung: atur.HITUNG_MULAI || '',
+    libur: baca_('Libur').map(function (r) { return { id: r.ID, mulai: r.MULAI, selesai: r.SELESAI || r.MULAI, ket: r.KETERANGAN }; }),   // tanpa ID: diketik langsung di Sheet
     santri: santri.map(function (s) { return keluarSantri_(s, pengurus); }),
     musyrif: baca_('Musyrif').filter(function (m) { return m.KODE && (u.peran === 'admin' || aktif_(m)); }).map(function (m) {
       const o = { id: m.KODE, nama: m.NAMA };
@@ -232,7 +243,7 @@ function sync(token, sejak, dikenal) {
 
 function keluarSantri_(s, pengurus) {
   const o = { id: s.NIS, nama: s.NAMA, kelas: s.KELAS, jk: s.JK === 'P' ? 'P' : 'L', halaqoh: s.HALAQOH || 'Tahfizh', musyrif: s.KODE_MUSYRIF,
-    juzAwal: daftarJuz_(s.JUZ_AWAL), target: { hal: Number(s.TARGET_HAL) || 0, mulai: s.TARGET_MULAI, selesai: s.TARGET_SELESAI }, aktif: aktif_(s) };
+    juzAwal: daftarJuz_(s.JUZ_AWAL), target: { hal: Number(s.TARGET_HAL) || 0, mulai: s.TARGET_MULAI, selesai: s.TARGET_SELESAI }, aktif: aktif_(s), terdaftar: s.TERDAFTAR };
   if (pengurus) o.wa = s.WA_ORTU;
   return o;
 }
@@ -393,7 +404,7 @@ function simpanSantri(token, d, baru) {
     if (ada) ubah_('Santri', ada._baris, isi);
     else {
       if (baca_('Musyrif').some(function (m) { return m.KODE.toUpperCase() === nis; })) throw galat_('NIS ini sama dengan kode musyrif.');
-      isi.NIS = nis; isi.PIN_SANTRI = pinBaru_();
+      isi.NIS = nis; isi.TERDAFTAR = hariIni_(); isi.PIN_SANTRI = pinBaru_();
       do { isi.PIN_ORTU = pinBaru_(); } while (isi.PIN_ORTU === isi.PIN_SANTRI);
       tambah_('Santri', [isi]);
     }
@@ -423,6 +434,42 @@ function simpanMusyrif(token, d, baru) {
     if (ada.KODE === u.id && (isi.AKTIF !== 'YA' || isi.PERAN !== 'admin')) throw galat_('Akun admin yang lagi dipakai tidak bisa dinonaktifkan atau diturunkan.');
     ubah_('Musyrif', ada._baris, isi);
     return { id: ada.KODE };
+  });
+}
+
+/* ===================== LIBUR SEKOLAH ===================== */
+
+/** Libur selain Sabtu-Minggu. ID dibuat di HP, jadi kiriman yang terulang tidak bikin baris dobel. */
+function simpanLibur(token, d) {
+  const u = pengguna_(token); wajib_(u, ['admin']); d = d || {};
+  const id = teks_(d.id, 60), ket = teks_(d.ket, 60), mulai = tanggal_(d.mulai), selesai = tanggal_(d.selesai || d.mulai);
+  if (!/^[A-Za-z0-9.-]{8,60}$/.test(id)) throw galat_('ID libur tidak valid.');
+  if (!ket) throw galat_('Tulis dulu ini libur apa.');
+  if (!mulai || !selesai) throw galat_('Isi tanggal liburnya dulu.');
+  if (selesai < mulai) throw galat_('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+  if (Date.parse(selesai) - Date.parse(mulai) > 200 * 864e5) throw galat_('Liburnya kepanjangan, maksimal 200 hari. Cek lagi tahunnya.');
+  return kunci_(function () {
+    const isi = { MULAI: mulai, SELESAI: selesai, KETERANGAN: ket }, ada = baca_('Libur').filter(function (r) { return r.ID === id; })[0];
+    if (ada) ubah_('Libur', ada._baris, isi); else { isi.ID = id; tambah_('Libur', [isi]); }
+    return { id: id };
+  });
+}
+function hapusLibur(token, id) {
+  const u = pengguna_(token); wajib_(u, ['admin']); id = teks_(id, 60);
+  return kunci_(function () {
+    const ada = id && baca_('Libur').filter(function (r) { return r.ID === id; })[0];
+    if (ada) { tab_('Libur').deleteRow(ada._baris); CACHE_TAB = {}; }           // sudah tidak ada: anggap beres
+    return {};
+  });
+}
+/** Sejak kapan hari sekolah yang kosong dihitung sebagai belum diisi. */
+function simpanHitung(token, tgl) {
+  const u = pengguna_(token); wajib_(u, ['admin']); const t = tanggal_(tgl);
+  if (!t) throw galat_('Tanggalnya belum benar.');
+  return kunci_(function () {
+    const r = baca_('Pengaturan').filter(function (x) { return x.KUNCI === 'HITUNG_MULAI'; })[0];
+    if (r) ubah_('Pengaturan', r._baris, { NILAI: t }); else tambah_('Pengaturan', [{ KUNCI: 'HITUNG_MULAI', NILAI: t, KETERANGAN: PENGATURAN_AWAL[2][2] }]);
+    return {};
   });
 }
 

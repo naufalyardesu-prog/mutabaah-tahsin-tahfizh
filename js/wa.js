@@ -2,8 +2,8 @@
 import { S, setoranSantri, namaMusyrif } from './store.js';
 import { progres, urutBaru, ASPEK } from './progres.js';
 import { bacaan } from './quran.js';
-import { tgl, angka, hariIni, geser, nomorWA } from './util.js';
-import { absenBerlaku, kehadiran, teksAbsen, teksHadir, labelAbsen } from './absen.js';
+import { tgl, angka, hariIni, geser, nomorWA, bukanSekolah, namaLibur, liburAntara, rentang } from './util.js';
+import { absenBerlaku, kehadiran, teksAbsen, teksHadir, labelAbsen, tanggalBolong } from './absen.js';
 import { DEMO } from './api.js';
 
 export const PILIH_KEG = ['Ziyadah', 'Murojaah', 'Tahsin', 'Ujian', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz"];
@@ -34,18 +34,21 @@ export function pesanRekap(s, hari) {
   if (hari === '1' && !d.length && ab.length) return pesanAbsen(s, ab[0]);
   const kapan = hari === '1' ? tgl(hariIni(), 'hari') : `${tgl(a)} – ${tgl(hariIni(), 'sedang')}`;
   const semua = [...d, ...ab].sort(urutBaru), tampil = semua.slice(0, 12).reverse().map((x) => `• ${tgl(x.tgl)}: ${x.hadir ? teksAbsen(x) : `${KEG[x.keg]}, ${bacaan(x)} (${labelHasil(x)}${x.nilai[0] ? ', kelancaran ' + x.nilai[0] : ''})`}`).join('\n');
-  const baru = p.antara(a, hariIni()), catatan = d.find((x) => x.catatan);
-  return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nRekap tahsin-tahfizh ${kapan}:\nJumlah setoran: *${d.length}*${k.tercatat && hari !== '1' ? `\nKehadiran: ${teksHadir(k)}` : ''}`
+  const baru = p.antara(a, hariIni()), catatan = d.find((x) => x.catatan), libur = hari === '1' ? [] : liburAntara(a, hariIni());
+  return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nRekap tahsin-tahfizh ${kapan}:\nJumlah setoran: *${d.length}*${k.tercatat && hari !== '1' ? `\nKehadiran: ${teksHadir(k)}` : ''}${libur.length ? `\nLibur: ${libur.map((l) => `${l.ket} (${rentang(l.mulai, l.selesai)})`).join(', ')}` : ''}`
     + (baru >= 0.05 ? `\nZiyadah: *${angka(baru)} halaman*` : '') + (tampil ? `\n\n${tampil}` : '') + (semua.length > 12 ? `\n(dan ${semua.length - 12} catatan sebelumnya)` : '')
     + (catatan ? `\n\nCatatan terakhir: ${catatan.catatan}` : '') + (p.hal > 0 ? `\n\nTotal hafalan: ${totalTeks(p)}` : '')
     + (t ? `\nTarget: ${angka(t.dapat)} dari ${t.hal} halaman sampai ${tgl(t.selesai, 'sedang')}` : '') + penutup(s);
 }
 export const pesanAkses = (s, jenis, pin) => `Assalamu'alaikum ${jenis === 'ortu' ? `Ayah/Bunda ananda *${s.nama}*` : `*${s.nama}*`}.\n\nIni akses ${jenis === 'ortu' ? 'orang tua ' : ''}untuk melihat perkembangan tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}NIS: *${s.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;
 export const pesanAksesGuru = (m, pin) => `Assalamu'alaikum ${m.nama}.\n\nIni akses untuk mencatat setoran tahsin-tahfizh:\n${S.url ? 'Link: ' + S.url + '\n' : ''}Kode: *${m.id}*\nPIN: *${pin}*\n\nPIN ini rahasia, mohon tidak dibagikan.\n${S.sekolah}`;
-/** Pesan ke musyrif: siapa yang sudah dan belum diinput hari ini di halaqohnya. */
+/** Pesan ke musyrif: siapa yang sudah dan belum diinput hari ini di halaqohnya, dan tanggal lama yang masih bolong. */
 export function pesanHalaqoh(m, santri) {
   const kini = hariIni(), d = santri.map((s) => ({ s, n: setoranSantri(s.id).filter((x) => x.tgl === kini).length, a: absenBerlaku(s.id, kini, kini)[0] })), daftar = (t, x) => (x.length ? `\n\n*${t} (${x.length})*\n${x.join('\n')}` : '');
-  return `Assalamu'alaikum ${m.nama}.\n\nRekap halaqoh ${tgl(kini, 'hari')}, ${d.length} santri:` + (d.length ? daftar('Sudah setor', d.filter((x) => x.n).map((x) => `• ${x.s.nama}`)) + daftar('Tidak setor', d.filter((x) => !x.n && x.a).map((x) => `• ${x.s.nama}: ${teksAbsen(x.a)}`)) + daftar('Belum diinput', d.filter((x) => !x.n && !x.a).map((x) => `• ${x.s.nama}`)) : '\nBelum ada santri di halaqoh ini.') + `\n\nJazakumullahu khairan.\n\n${S.saya.nama}\n${S.sekolah}`;
+  const libur = bukanSekolah(kini), lama = tanggalBolong(santri).filter(([t]) => t < kini), belum = d.filter((x) => !x.n && !x.a), sepi = libur && belum.length === d.length;
+  return `Assalamu'alaikum ${m.nama}.\n\nRekap halaqoh ${tgl(kini, 'hari')}${libur ? ` (${namaLibur(kini)})` : ''}, ${d.length} santri:`
+    + (!d.length ? '\nBelum ada santri di halaqoh ini.' : sepi ? '\nHari ini libur, belum ada yang diinput.' : daftar('Sudah setor', d.filter((x) => x.n).map((x) => `• ${x.s.nama}`)) + daftar('Tidak setor', d.filter((x) => !x.n && x.a).map((x) => `• ${x.s.nama}: ${teksAbsen(x.a)}`)) + (libur ? '' : daftar('Belum diinput', belum.map((x) => `• ${x.s.nama}`))))
+    + daftar('Tanggal yang belum lengkap', lama.slice(0, 15).map(([t, n]) => `• ${tgl(t, 'hari')}: ${n === d.length ? 'semua' : n} santri belum diinput`)) + (lama.length > 15 ? `\n(dan ${lama.length - 15} tanggal sebelumnya)` : '') + (lama.length ? '\n\nMohon dilengkapi lewat menu Pantauan ya.' : '') + `\n\nJazakumullahu khairan.\n\n${S.saya.nama}\n${S.sekolah}`;
 }
 export const nomorSah = (x) => { const n = nomorWA(x); return n.length >= 10 && n.length <= 15 ? n : ''; };
 /**

@@ -22,6 +22,7 @@ function buatGAS(simpanan) {
       getMaxRows: () => t.maks, getMaxColumns: () => t.lebar,
       insertColumnsAfter: (_, n) => { t.lebar += n; },
       insertRowsAfter: (_, n) => { t.maks += n; },
+      deleteRow(r) { if (r < 1 || r > t.maks) throw new Error('Baris tidak ada: ' + r); t.v.splice(r - 1, 1); t.maks--; },
       setFrozenRows: () => s,
       getRange(r, c, nr = 1, nc = 1) {
         if (r < 1 || c < 1 || nr < 1 || nc < 1 || r + nr - 1 > t.maks || c + nc - 1 > t.lebar) throw new Error('Rentang di luar batas: ' + [nama, r, c, nr, nc]);

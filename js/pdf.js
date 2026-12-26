@@ -2,7 +2,7 @@
 import { S, santriAktif, setoranSantri, namaMusyrif } from './store.js';
 import { progres, urutBaru } from './progres.js';
 import { bacaan } from './quran.js';
-import { hariIni, geser, hariSekolah, tgl, angka } from './util.js';
+import { hariIni, geser, hariSekolah, liburAntara, tgl, angka, rentang } from './util.js';
 import { absenBerlaku, kehadiran, labelAbsen } from './absen.js';
 
 export const RENTANG = [['7', '7 hari'], ['30', '30 hari'], ['bulan', 'Bulan ini'], ['lalu', 'Bulan lalu'], ['pilih', 'Pilih tanggal']];
@@ -10,7 +10,6 @@ export function rentangTgl(v) {
   const kini = hariIni(), awal = kini.slice(0, 8) + '01', akhirLalu = geser(awal, -1);
   return { 7: [geser(kini, -6), kini], 30: [geser(kini, -29), kini], bulan: [awal, kini], lalu: [akhirLalu.slice(0, 8) + '01', akhirLalu] }[v] || [awal, kini];
 }
-const kapan = (a, z) => (a === z ? tgl(a, 'panjang') : `${tgl(a, a.slice(0, 4) === z.slice(0, 4) ? 'pendek' : 'sedang')} – ${tgl(z, 'sedang')}`);
 
 const diam = (r, z) => hariSekolah(geser(r.akhir.tgl, 1), z);                // hari sekolah tanpa setoran sampai akhir periode
 /** Semua angka laporan, dihitung sampai tanggal akhir periode. */
@@ -23,7 +22,7 @@ export function dataLaporan({ a, z, guru }) {
   const nama = new Map(); baris.forEach((r) => { const g = namaMusyrif(r.s.musyrif), k = g === '-' ? '' : r.s.musyrif; if (!nama.has(k)) nama.set(k, { nama: k ? g : 'Belum ada musyrif', kosong: !k, baris: [] }); nama.get(k).baris.push(r); });
   const grup = [...nama.values()].sort((x, y) => x.kosong - y.kosong || x.nama.localeCompare(y.nama));
   grup.forEach((g) => { g.baris.sort((x, y) => String(x.s.kelas).localeCompare(String(y.s.kelas), 'id', { numeric: true }) || x.s.nama.localeCompare(y.s.nama)); Object.assign(g, jumlah(g.baris)); });
-  return { a, z, guru, grup, total: jumlah(baris), belum: baris.filter((r) => !r.n),
+  return { a, z, guru, grup, libur: liburAntara(a, z), total: jumlah(baris), belum: baris.filter((r) => !r.n),
     alpha: baris.filter((r) => r.k.Alpha > 1).sort((x, y) => y.k.Alpha - x.k.Alpha), diam: baris.filter((r) => r.n && diam(r, z) >= 5).sort((x, y) => (x.akhir.tgl < y.akhir.tgl ? -1 : 1)), kurang: baris.filter((r) => r.target && r.target.status === 'kurang' && r.target.beda < -2).sort((x, y) => x.target.beda - y.target.beda) };
 }
 
@@ -49,7 +48,7 @@ const hal = (n) => angka(n), persen = (r) => (r.setoran ? Math.round(r.lanjut / 
 export async function buatPDF(opsi) {
   const { biasa, tebal, logo } = await siapkanPDF(), D = dataLaporan(opsi), doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
   doc.addFileToVFS('p4.ttf', biasa); doc.addFont('p4.ttf', 'Poppins', 'normal'); doc.addFileToVFS('p6.ttf', tebal); doc.addFont('p6.ttf', 'Poppins', 'bold');
-  const judul = 'Laporan Mutabaah Alquran'; doc.setProperties({ title: `${judul} ${aman(S.sekolah)}, ${kapan(D.a, D.z)}`, author: aman(S.sekolah) }); doc.setLanguage('id');
+  const judul = 'Laporan Mutabaah Alquran'; doc.setProperties({ title: `${judul} ${aman(S.sekolah)}, ${rentang(D.a, D.z)}`, author: aman(S.sekolah) }); doc.setLanguage('id');
   let y = 0;
   const tulis = (t, x, yy, { u = 9, b = false, w = C.tinta, r = 'left', maks = 0 } = {}) => {
     doc.setFont('Poppins', b ? 'bold' : 'normal'); doc.setFontSize(u); doc.setTextColor(w); let s = aman(t);
@@ -66,13 +65,19 @@ export async function buatPDF(opsi) {
   const k = W / 390, o = 11 / 64; doc.lines([[46 * k, 20 * o, 112 * k, 24 * o, 186 * k, 2 * o], [76 * k, -23 * o, 136 * k, -38 * o, 204 * k, -42 * o], [0, 64 * o], [-W, 0]], 0, 33 + 42 * o, [1, 1], 'F', true);
   kotak(M, 9, 19, 19, '#ffffff', 5); doc.addImage(logo, 'JPEG', M + 1.5, 10.5, 16, 16);
   tulis(judul, M + 24, 16, { u: 17, b: true, w: '#ffffff' }); tulis(S.sekolah, M + 24, 22, { u: 10, w: '#ffffff' });
-  tulis(`${kapan(D.a, D.z)}, ${D.guru ? 'halaqoh ' + namaMusyrif(D.guru) : 'semua musyrif'}`, M + 24, 27.5, { u: 10, w: '#ffffff', maks: L - 24 });
+  tulis(`${rentang(D.a, D.z)}, ${D.guru ? 'halaqoh ' + namaMusyrif(D.guru) : 'semua musyrif'}`, M + 24, 27.5, { u: 10, w: '#ffffff', maks: L - 24 });
   y = 50;
 
   /* angka utama */
   const T = D.total, lebar = (L - 9) / 4;
   [[`${T.setor} dari ${T.santri}`, 'santri setor'], [angka(T.setoran), 'setoran'], [hal(T.baru), 'halaman ziyadah'], [persen(T), 'setoran hasilnya Lanjut']].forEach(([n, t], i) => { const x = M + i * (lebar + 3); kotak(x, y, lebar, 19, C.isi, 3); tulis(n, x + 4, y + 9, { u: 15, b: true }); tulis(t, x + 4, y + 14.5, { u: 8, w: C.tinta2, maks: lebar - 6 }); });
   y += 26;
+
+  /* libur di periode ini, supaya hari yang kosong tidak disangka lupa */
+  if (D.libur.length) {
+    doc.setFont('Poppins', 'normal'); doc.setFontSize(9); const teks = doc.splitTextToSize(aman(`Libur di periode ini: ${D.libur.map((l) => `${l.ket} (${rentang(l.mulai, l.selesai)})`).join(', ')}.`), L);
+    teks.forEach((b) => { muat(5); tulis(b, M, y, { w: C.tinta2 }); y += 4.8; }); y += 3;
+  }
 
   /* kehadiran: satu batang bertumpuk */
   if (T.k.tercatat) {
@@ -114,7 +119,7 @@ export async function buatPDF(opsi) {
   const X = { no: M + 7, nama: M + 10, kelas: M + 66, hadir: M + 90, S: M + 97, I: M + 103, A: M + 109, L: M + 115, n: M + 129, baru: M + 143, total: M + 157, target: W - M - 3 };
   const ABS = [['S', 'Sakit'], ['I', 'Izin'], ['A', 'Alpha'], ['L', 'Lainnya']];
   const kepalaS = () => { kotak(M, y, L, 7, C.isi, 1.5); [['No', X.no, 'right'], ['Santri', X.nama, 'left'], ['Kelas', X.kelas, 'left'], ['Hadir', X.hadir, 'right'], ...ABS.map(([t]) => [t, X[t], 'right']), ['Setoran', X.n, 'right'], ['Hal baru', X.baru, 'right'], ['Hafalan', X.total, 'right'], ['Target', X.target, 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
-  if (D.grup.length) { bab('Rincian santri', 60); tulis(`Hadir dan S (sakit), I (izin), A (alpha), L (lainnya) dalam hari. Hal baru: halaman ziyadah di periode ini.`, M, y + 1, { u: 8, w: C.tinta2 }); tulis(`Hafalan dan target dihitung sampai ${tgl(D.z, 'sedang')}. Target dibagi rata ke hari sekolah, Senin–Jumat.`, M, y + 5, { u: 8, w: C.tinta2 }); y += 9; }
+  if (D.grup.length) { bab('Rincian santri', 60); tulis(`Hadir dan S (sakit), I (izin), A (alpha), L (lainnya) dalam hari. Hal baru: halaman ziyadah di periode ini.`, M, y + 1, { u: 8, w: C.tinta2 }); tulis(`Hafalan dan target dihitung sampai ${tgl(D.z, 'sedang')}. Target dibagi rata ke hari sekolah, Senin–Jumat di luar libur.`, M, y + 5, { u: 8, w: C.tinta2 }); y += 9; }
   D.grup.forEach((g) => {
     muat(14 + 11 * Math.min(3, g.baris.length)); const namaGrup = (l) => { tulis(g.nama + (l ? ' (lanjutan)' : ''), M, y + 4.5, { u: 10, b: true, w: C.baik }); tulis(`${g.setor} dari ${g.santri} santri setor`, W - M, y + 4.5, { u: 8.5, w: C.tinta2, r: 'right' }); y += 7; kepalaS(); };
     namaGrup(false);

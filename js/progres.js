@@ -12,7 +12,7 @@ function siapkan() {
 const urutLama = (a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : (a.ubah || 0) - (b.ubah || 0));
 export const urutBaru = (a, b) => urutLama(b, a);
 
-/** Halaman yang mestinya sudah tercapai di akhir tanggal d. Target dibagi rata ke hari sekolah, jadi Sabtu-Minggu datar. */
+/** Halaman yang mestinya sudah tercapai di akhir tanggal d. Target dibagi rata ke hari sekolah, jadi akhir pekan dan libur datar. */
 export const mestinyaPada = (t, d) => t.hal * hariSekolah(t.mulai, d < t.selesai ? d : t.selesai) / (hariSekolah(t.mulai, t.selesai) || 1);
 /** `kini`: hitung keadaan target per tanggal itu (laporan bulan lalu dihitung per akhir bulannya). */
 export function progres(santri, daftar, kini = hariIni()) {
