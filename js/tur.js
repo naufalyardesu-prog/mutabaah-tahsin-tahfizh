@@ -76,8 +76,8 @@ const wali = (anak) => [
   { sel: '#ket-juz', t: 'Jumlah halaman yang sudah dihafal muncul di sini.' },
   { sel: kartu('.tumpuk'), t: 'Kehadiran 30 hari terakhir: hadir, izin, sakit, atau alpha.' },
   { sel: '#nav a[href="#riwayat"]', t: 'Sekarang buka menu <b>Riwayat</b>.', tekan: 1 },
-  { titik: 1, di: 'riwayat', sel: 'main .daftar .setoran', t: 'Semua setoran dan absen ada di sini, yang terbaru paling atas. Kalau ada yang keliru, hubungi musyrif.' },
-  { opsional: 1, sel: kartu('.cip.mati'), t: 'Angka merah di menu Riwayat artinya ada hari sekolah yang belum diisi musyrif. Tanggalnya ada di sini.' },
+  { titik: 1, di: 'riwayat', sel: 'main .daftar .setoran', t: 'Semua setoran dan absen ada di sini, yang terbaru paling atas. Kalau ada yang keliru, kabari musyrif ya.' },
+  { opsional: 1, sel: kartu('.cip.mati'), t: 'Angka merah di menu Riwayat artinya ada hari yang belum dicatat musyrif. Tanggalnya ada di sini, dan hilang sendiri kalau sudah diisi.' },
   { sel: '#nav a[href="#akun"]', t: 'Terakhir, buka menu <b>Akun</b>.', tekan: 1 },
   { titik: 1, di: 'akun', sel: '[data-a=ulang-demo]', t: 'Lupa caranya? Ulangi demonya dari sini. PIN-nya jangan dibagikan ke orang lain ya.' }
 ];

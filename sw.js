@@ -1,6 +1,6 @@
 // Simpan seluruh aplikasi + mushaf di HP, jadi bisa dibuka dan dipakai mencatat tanpa internet.
 // VERSI dan SEGEL diisi oleh tools/segel.mjs, jangan diubah manual.
-const VERSI = 'setoran-v25';
+const VERSI = 'setoran-v26';
 const SEGEL = {
   'style.css': 'd8b993f53c02d671',
   'manifest.json': '4b0da3b9bc4ff85b',
@@ -9,15 +9,15 @@ const SEGEL = {
   'js/app.js': '3aa3e164b28f056b',
   'js/form.js': 'c7f59625290bc184',
   'js/grafik.js': 'cf654ba354e47f8c',
-  'js/layar.js': 'c56548a6c26e8e9c',
+  'js/layar.js': '1b0d3efaaa0afcd8',
   'js/mushaf.js': '05cfd2c75a2d43ac',
   'js/pdf.js': 'ea6257017d889220',
   'js/progres.js': '1448717cc68c9204',
   'js/quran.js': '28620440496eb559',
   'js/rapi.js': 'b7d400f031906970',
   'js/store.js': '8608d7dac97fb47f',
-  'js/tur.js': 'ec2006f923d928b2',
-  'js/util.js': '3f46bfb4bcd433f5',
+  'js/tur.js': '132434ed935426e5',
+  'js/util.js': '97d0bf358f883f7d',
   'js/wa.js': 'ee60fb9b0ef625a8',
   'data/meta.json': '9d65685bdf2c7cf2',
   'fonts/poppins-400.woff2': '7d93459d86585bfc',

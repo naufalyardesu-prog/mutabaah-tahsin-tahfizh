@@ -34,6 +34,8 @@ export const statusSinkron = () => {
 const avatar = (s) => `<span class="ava ${s.jk === 'P' ? 'p' : ''}" aria-hidden="true">${esc(inisial(s.nama.replace(/^Contoh /, '')))}</span>`;
 /** Sambutan di halaman pertama tiap akun. Ortu disapa Ayah/Bunda, nama anaknya ada di baris bawahnya. */
 const salam = () => { const n = S.saya.peran === 'ortu' ? 'Ayah/Bunda' : S.saya.nama; return `<p class="salam">Assalamu'alaikum${n ? `, <b>${esc(n)}</b>` : ''}</p>`; };
+/** Kalimat buat wali santri dibuat lebih hangat. Peran lain tetap membaca versi ringkasnya. */
+const untukWali = (hangat, ringkas) => (S.saya.peran === 'ortu' ? hangat : ringkas);
 /** Data pertama belum berhasil diambil: jangan bilang kosong. */
 const belumMuat = () => (S.terakhir ? '' : `<header class="kepala">${salam()}<h1>${S.luring || S.galat ? 'Datanya belum kebuka' : 'Mengambil data…'}</h1></header><main><p class="kosong">${S.luring ? 'Internetnya belum nyambung. Dicoba lagi sendiri begitu ada sinyal.' : S.galat ? 'Server lagi sibuk. Dicoba lagi sendiri sebentar lagi.' : 'Sebentar ya.'}</p></main>`);
 const lencana = (x) => `<span class="len ${x.hasil === 'Lanjut' ? 'baik' : 'ulang'}">${ikon(x.hasil === 'Lanjut' ? 'cek' : 'ulang')}${labelHasil(x)}</span>`;
@@ -47,7 +49,7 @@ const bolong = (n) => (n ? `<i class="bolong" aria-hidden="true">${n > 99 ? '99+
 const jumlahKosong = (s) => (S.saya.peran === 'admin' ? 0 : tanggalKosong(s).length);
 const tombolTambah = (s, t = '') => { const n = jumlahKosong(s); return `<button class="tambah" data-a="input" data-v="${esc(s.id)}"${t ? ` data-t="${t}"` : ''} aria-label="Input data ${esc(s.nama)}${n ? `, ${n} tanggal belum diisi` : ''}">${ikon('tambah')}${bolong(n)}</button>`; };
 /** Angka di menu bawah, yaitu berapa tanggal yang belum lengkap: musyrif di Halaqoh, ortu di Riwayat. */
-export const angkaNav = (r) => { const n = r === { musyrif: 'halaqoh', ortu: 'riwayat' }[S.saya.peran] ? tanggalBolong(santriAktif()).length : 0; return n ? `${bolong(n)}<span class="sr">${n} tanggal belum diisi. </span>` : ''; };
+export const angkaNav = (r) => { const n = r === { musyrif: 'halaqoh', ortu: 'riwayat' }[S.saya.peran] ? tanggalBolong(santriAktif()).length : 0; return n ? `${bolong(n)}<span class="sr">${n} ${untukWali('hari belum ada catatannya', 'tanggal belum diisi')}. </span>` : ''; };
 const judulHari = (t) => tgl(t, 'hari') + (namaLibur(t) ? ', ' + esc(namaLibur(t)) : '');
 /** Kartu kecil kalau tanggal itu masuk libur yang diisi admin. */
 const kartuLibur = (t) => { const l = liburPada(t); return l ? `<p class="kartu libur">${ikon('kalender')}<span><b>${esc(l.ket)}</b>${rentang(l.mulai, l.selesai)}</span></p>` : ''; };
@@ -86,21 +88,24 @@ function kartuHadir(id) {
   const j = [['Setor', k.setor, 'k1'], ['Tidak setor', k.tanpa, 'k2'], ['Izin', k.Izin, 'k3'], ['Sakit', k.Sakit, 'k4'], ['Alpha', k.Alpha, 'k5'], ['Lainnya', k.Lainnya, 'k6']].filter((x) => x[1]);
   return `<section class="kartu"><h2>Kehadiran 30 hari terakhir</h2><p class="kecil">Hadir ${k.hadir} dari ${k.tercatat} hari yang dicatat.</p><div class="tumpuk" aria-hidden="true">${j.map(([, n, c]) => `<i class="${c}" style="flex:${n}"></i>`).join('')}</div><div class="kunci-warna">${j.map(([t, n, c]) => `<span><i class="${c}"></i>${t} <b>${n}</b></span>`).join('')}</div></section>`;
 }
+const targetRingkas = (t) => `${angka(t.dapat)} dari ${t.hal} halaman, sampai ${tgl(t.selesai, 'sedang')}.${t.status !== 'tercapai' && t.sisaHari ? ` Butuh sekitar ${angka(t.perHari * 5)} halaman per pekan sekolah (Senin–Jumat), sisa ${t.sisaHari} hari sekolah.` : ''}`;
+const targetWali = (t) => (t.status === 'tercapai' ? `Alhamdulillah, ananda sudah menghafal ${angka(t.dapat)} halaman dari target ${t.hal} halaman.`
+  : `Targetnya ${t.hal} halaman sampai ${tgl(t.selesai, 'sedang')}${t.dapat >= .05 ? `, ananda sudah dapat ${angka(t.dapat)} halaman` : ''}.${t.sisaHari ? ` Supaya tercapai, perlu tambah sekitar ${angka(t.perHari * 5)} halaman tiap pekan sekolah.` : ''}`);
 function isiProgres(s) {
   const d = setoranSantri(s.id), p = progres(s, d), t = p.target, as = aspek(d), x = terakhir(s.id), lemah = as.filter((a) => a.n > 2).sort((a, b) => a.rata - b.rata)[0], tahsin = s.halaqoh === 'Tahsin' && p.hal === 0;
-  const status = t && { tercapai: ['baik', 'Target tercapai'], sesuai: ['baik', 'Sesuai target'], kurang: ['ulang', `Tertinggal ${angka(-t.beda)} halaman`] }[t.status];
-  return `${x ? `<section class="kartu akhir"><h2>${x.keg === 'Ujian' ? KEG.Ujian : 'Setoran terakhir'}, ${lalu(x.tgl)}</h2><p class="besar">${bacaanH(x)}</p><div class="nilai-ringkas">${ASPEK.map((a, i) => (x.nilai[i] ? `<span class="n${x.nilai[i]}"><b>${x.nilai[i]}</b>${a}</span>` : '')).join('')}</div>${lencana(x)}${x.catatan ? `<blockquote>${esc(x.catatan)}<cite>${esc(x.namaMusyrif)}</cite></blockquote>` : ''}</section>` : '<p class="kosong kartu">Belum ada setoran yang dicatat.</p>'}
+  const status = t && { tercapai: ['baik', 'Target tercapai'], sesuai: ['baik', 'Sesuai target'], kurang: ['ulang', `${untukWali('Perlu kejar', 'Tertinggal')} ${angka(-t.beda)} halaman`] }[t.status];
+  return `${x ? `<section class="kartu akhir"><h2>${x.keg === 'Ujian' ? KEG.Ujian : 'Setoran terakhir'}, ${lalu(x.tgl)}</h2><p class="besar">${bacaanH(x)}</p><div class="nilai-ringkas">${ASPEK.map((a, i) => (x.nilai[i] ? `<span class="n${x.nilai[i]}"><b>${x.nilai[i]}</b>${a}</span>` : '')).join('')}</div>${lencana(x)}${x.catatan ? `<blockquote>${esc(x.catatan)}<cite>${esc(x.namaMusyrif)}</cite></blockquote>` : ''}</section>` : `<p class="kosong kartu">${untukWali('Belum ada setoran. Nanti catatan ananda muncul di sini.', 'Belum ada setoran yang dicatat.')}</p>`}
   ${tahsin ? '' : `<section class="kartu"><div class="sebaris"><h2>${t ? 'Target hafalan' : 'Ziyadah, 90 hari terakhir'}</h2>${status ? `<span class="len ${status[0]}">${ikon(status[0] === 'baik' ? 'cek' : 'target')}${status[1]}</span>` : ''}</div>
-    ${t ? `<p class="kecil">${angka(t.dapat)} dari ${t.hal} halaman, sampai ${tgl(t.selesai, 'sedang')}.${t.status !== 'tercapai' && t.sisaHari ? ` Butuh sekitar ${angka(t.perHari * 5)} halaman per pekan sekolah (Senin–Jumat), sisa ${t.sisaHari} hari sekolah.` : ''}</p>` : ''}${grafikHafalan(p)}</section>
+    ${t ? `<p class="kecil">${untukWali(targetWali(t), targetRingkas(t))}</p>` : ''}${grafikHafalan(p)}</section>
   <section class="kartu"><h2>Peta 30 juz</h2><div class="peta">${p.juz.map((j) => { const f = j.ada / j.dari; return `<button type="button" data-a="juz" data-v="Juz ${j.no}: ${angka(j.ada)} dari ${angka(j.dari)} halaman" class="${f > .995 ? 'penuh' : f > 0 ? 'ada' : ''}" style="--f:${(f * 100).toFixed(0)}%" aria-label="Juz ${j.no}, ${angka(j.ada)} dari ${angka(j.dari)} halaman"><span>${j.no}</span></button>`; }).join('')}</div><p class="kecil" id="ket-juz" aria-live="polite">Ketuk satu juz buat lihat jumlah halamannya.</p></section>`}
   ${kartuHadir(s.id)}
   <section class="kartu"><h2>Setoran per pekan</h2>${grafikPekan(pekanan(d))}</section>
-  ${as.some((a) => a.n) ? `<section class="kartu"><h2>Rata-rata nilai 30 hari</h2>${as.map((a) => `<div class="ukur"><div><b>${a.nama}</b><span>${a.huruf}</span></div><div class="rel"><i style="width:${a.rata / 4 * 100}%"></i></div></div>`).join('')}${lemah && lemah.rata < 3.5 ? `<p class="info">Paling perlu dilatih: ${lemah.nama.toLowerCase()}.</p>` : ''}</section>` : ''}`;
+  ${as.some((a) => a.n) ? `<section class="kartu"><h2>Rata-rata nilai 30 hari</h2>${as.map((a) => `<div class="ukur"><div><b>${a.nama}</b><span>${a.huruf}</span></div><div class="rel"><i style="width:${a.rata / 4 * 100}%"></i></div></div>`).join('')}${lemah && lemah.rata < 3.5 ? `<p class="info">${untukWali(`Yang masih perlu dilatih: ${lemah.nama.toLowerCase()}. Dibantu murojaah di rumah ya, Ayah/Bunda.`, `Paling perlu dilatih: ${lemah.nama.toLowerCase()}.`)}</p>` : ''}</section>` : ''}`;
 }
 const kepalaSantri = (s, atas) => { const p = progres(s, setoranSantri(s.id)), x = terakhir(s.id); return `${atas}<h1>${p.hal > 0 ? `${angka(p.jumlahJuz)} juz <small>${angka(p.hal)} halaman hafalan</small>` : x ? `${bacaanH(x)}<small>bacaan terakhir</small>` : 'Belum mulai'}</h1>`; };
 export function riwayat(id, semua, ubah) {
   const d = [...setoranSantri(id), ...absenBerlaku(id)].sort(urutBaru), t = semua ? d : d.slice(0, U.banyak), tahan = (x) => (x.gagal ? ' · ditolak server' : x.antre ? ' · belum terkirim' : '');
-  if (!d.length) return '<p class="kosong">Belum ada catatan.</p>';
+  if (!d.length) return `<p class="kosong">${untukWali('Belum ada catatan. Nanti setoran ananda muncul di sini.', 'Belum ada catatan.')}</p>`;
   const isi = (x) => (x.hadir ? `<span><b>${x.hadir === 'Tidak hadir' ? 'Tidak hadir' : 'Hadir, tidak setor'}</b><small>${esc(labelAbsen(x))}${tahan(x)}</small>${x.catatan && x.alasan !== 'Lainnya' ? `<small class="cat">${esc(x.catatan)}</small>` : ''}</span>${lenAbsen(x)}`
     : `<span><b>${bacaanH(x)}</b><small>${KEG[x.keg]} · ${x.nilai.map((n) => n || '-').join(' ')}${tahan(x)}</small>${x.catatan ? `<small class="cat">${esc(x.catatan)}</small>` : ''}</span>${lencana(x)}`);
   return `<div class="daftar">${t.map((x) => `<${ubah ? `button type="button" data-a="${x.hadir ? 'lihat-absen' : 'lihat'}" data-v="${esc(x.id)}"` : 'div'} class="setoran"><span class="tgl"><b>${tgl(x.tgl).split(' ')[0]}</b>${tgl(x.tgl).split(' ')[1]}</span>${isi(x)}</${ubah ? 'button' : 'div'}>`).join('')}</div>${t.length < d.length ? `<button class="kedua penuh" data-a="lebih">Tampilkan ${Math.min(20, d.length - t.length)} lagi</button>` : ''}`;
@@ -114,12 +119,12 @@ export function layarDetail(id) {
 const anak = () => santriId(U.anak) || santriId(S.saya.id) || S.santri[0];
 const pilihAnak = () => (S.santri.length > 1 ? `<div class="cip terang">${S.santri.map((s) => `<button data-a="anak" data-v="${esc(s.id)}" aria-pressed="${s === anak()}">${esc(s.nama)}${bolong(jumlahKosong(s))}</button>`).join('')}</div>` : '');
 /** Ortu: tanggal yang belum diisi musyrif, sampai kemarin. */
-const kartuKosong = (s) => { const d = S.saya.peran === 'ortu' ? tanggalKosong(s).slice().reverse() : []; return d.length ? `<section class="kartu"><h2>${d.length} tanggal belum diisi musyrif</h2><div class="cip mati">${d.slice(0, 15).map((t) => `<span>${tgl(t, 'singkat')}</span>`).join('')}${d.length > 15 ? `<span>${d.length - 15} lagi</span>` : ''}</div><p class="kecil">Hari sekolah yang belum ada catatannya. Begitu musyrif mengisi, angkanya berkurang sendiri.</p></section>` : ''; };
+const kartuKosong = (s) => { const d = S.saya.peran === 'ortu' ? tanggalKosong(s).slice().reverse() : []; return d.length ? `<section class="kartu"><h2>${d.length} hari belum ada catatannya</h2><div class="cip mati">${d.slice(0, 15).map((t) => `<span>${tgl(t, 'singkat')}</span>`).join('')}${d.length > 15 ? `<span>${d.length - 15} lagi</span>` : ''}</div><p class="kecil">Mohon ditunggu ya, Ayah/Bunda. Begitu musyrif mengisinya, catatan ananda muncul di sini dan angka merahnya hilang sendiri.</p></section>` : ''; };
 export function layarProgres() {
-  const s = anak(); if (!s) return belumMuat() || `<header class="kepala"><h1>${esc(S.saya.nama)}</h1></header><main><p class="kosong">Data santri tidak ditemukan. Hubungi admin sekolah.</p></main>`;
+  const s = anak(); if (!s) return belumMuat() || `<header class="kepala"><h1>${esc(S.saya.nama)}</h1></header><main><p class="kosong">${untukWali('Data ananda belum ketemu. Coba hubungi admin sekolah ya.', 'Data santri tidak ditemukan. Hubungi admin sekolah.')}</p></main>`;
   return `<header class="kepala">${salam()}${pilihAnak()}<p>${S.saya.peran === 'santri' ? '' : `Ananda ${esc(s.nama)} · `}Kelas ${esc(s.kelas || '-')}</p>${kepalaSantri(s, '')}</header><main class="lebar">${kartuLibur(hariIni())}${isiProgres(s)}</main>`;
 }
-export function layarRiwayat() { const s = anak(); if (!s) return layarProgres(); return `<header class="kepala">${pilihAnak()}<p>${s ? esc(s.nama) : ''}</p><h1>${s ? setoranSantri(s.id).length : 0} setoran tercatat</h1></header><main>${s ? kartuKosong(s) + riwayat(s.id, false, false) : ''}</main>`; }
+export function layarRiwayat() { const s = anak(); if (!s) return layarProgres(); const n = setoranSantri(s.id).length; return `<header class="kepala">${pilihAnak()}<p>${esc(s.nama)}</p><h1>${n ? `Sudah ${n} setoran` : 'Belum ada setoran'}</h1></header><main>${kartuKosong(s)}${riwayat(s.id, false, false)}</main>`; }
 
 /** Pengaman terakhir kalau satu layar gagal digambar: jangan sampai kosong. */
 export const layarGagal = () => '<header class="kepala"><p>Mutabaah Alquran</p><h1>Halaman ini gagal dibuka</h1></header><main><p class="kosong">Datanya tetap aman. Coba buka ulang, atau pindah ke menu lain dulu.</p><button class="utama" data-a="muat-ulang">Buka ulang aplikasi</button></main>';
