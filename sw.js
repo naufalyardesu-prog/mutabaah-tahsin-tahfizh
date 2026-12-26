@@ -1,8 +1,8 @@
 // Simpan seluruh aplikasi + mushaf di HP, jadi bisa dibuka dan dipakai mencatat tanpa internet.
 // VERSI dan SEGEL diisi oleh tools/segel.mjs, jangan diubah manual.
-const VERSI = 'setoran-v21';
+const VERSI = 'setoran-v22';
 const SEGEL = {
-  'style.css': 'd15803f6f6110e3f',
+  'style.css': '194f59289ae65f7e',
   'manifest.json': '4b0da3b9bc4ff85b',
   'js/absen.js': '3afc67861cdcf59c',
   'js/api.js': 'e56d9c1f76ac3048',
@@ -17,7 +17,7 @@ const SEGEL = {
   'js/rapi.js': 'b7d400f031906970',
   'js/store.js': '8608d7dac97fb47f',
   'js/tur.js': '7d82a22b070c802d',
-  'js/util.js': 'fd9f5f17c6e37146',
+  'js/util.js': '24675335c071503c',
   'js/wa.js': '7cfee3427412db82',
   'data/meta.json': '9d65685bdf2c7cf2',
   'fonts/poppins-400.woff2': '7d93459d86585bfc',
