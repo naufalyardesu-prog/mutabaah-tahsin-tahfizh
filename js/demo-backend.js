@@ -196,9 +196,9 @@ const PENGATURAN_AWAL = [
   ['HITUNG_MULAI', '', 'Angka tanggal yang belum diisi dihitung mulai tanggal ini'],     // waktu dibuat, diisi tanggal hari itu
   ['PORSI_MIN', '5', 'Porsi setoran sehari, paling sedikit berapa baris'],
   ['PORSI_MAKS', '10', 'Porsi setoran sehari, paling banyak berapa baris'],
-  ['PORSI_TAMBAHAN', '5', 'Tambahan baris sehari buat santri yang telat atau punya hutang']
+  ['PORSI_TAMBAHAN', '5', 'Tambahan baris sehari buat santri yang telat atau targetnya belum tercapai']
 ];
-/* Tabel target tahfizh sekolah. Yang belum selesai di satu semester jadi hutang di semester berikutnya, dihitung aplikasi. */
+/* Tabel target tahfizh sekolah. Yang belum tercapai di satu semester dilanjutkan di semester berikutnya, dihitung aplikasi. */
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const TABEL_AWAL = [
   ['1', 'VII', 'November', 'Desember', 'Al-Ghasyiyah 26'],

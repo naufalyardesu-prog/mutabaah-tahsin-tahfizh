@@ -104,17 +104,17 @@ export async function buatPDF(opsi) {
     y += 7;
   }
 
-  /* target sekolah per kelas: berapa yang melebihi, sesuai, tertinggal, dan masih punya hutang */
+  /* target sekolah per kelas: berapa yang melebihi, sesuai, tertinggal, dan target semester lalunya belum tercapai */
   if (D.kelas.length) {
-    const kol = [M + 3, M + 16, M + 133, M + 148, M + 166, M + 179], kosong = D.kelas.reduce((n, k) => n + k.belum, 0);
-    const kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Kelas', kol[0], 'left'], ['Target semester', kol[1], 'left'], ['Melebihi', kol[2], 'right'], ['Sesuai', kol[3], 'right'], ['Tertinggal', kol[4], 'right'], ['Hutang', kol[5], 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
+    const kol = [M + 3, M + 16, M + 122, M + 135, M + 153.5, M + 179], kosong = D.kelas.reduce((n, k) => n + k.belum, 0);
+    const kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Kelas', kol[0], 'left'], ['Target semester', kol[1], 'left'], ['Melebihi', kol[2], 'right'], ['Sesuai', kol[3], 'right'], ['Tertinggal', kol[4], 'right'], ['Belum tercapai', kol[5], 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
     bab('Target sekolah'); kepala();
     D.kelas.forEach((k, i) => {
-      if (muat(9)) kepala(); else if (i) garis(y); const r = tabelSekolah()[k.t.n - 1];
-      tulis(NAMA_KELAS[k.t.kelas], kol[0], y + 5.7, { b: true }); tulis(`Semester ${k.t.n}: ${r.hal ? `${teksAyat(ayatUrut(r.a))} – ${teksAyat(r.sampai)}, paling lambat ${tgl(k.t.selesai)}` : "murojaah persiapan tasmi' 5 juz"}`, kol[1], y + 5.7, { maks: 102 });
-      ['lebih', 'sesuai', 'kurang', 'hutang'].forEach((v, n) => tulis(k[v], kol[2 + n], y + 5.7, { r: 'right', b: n > 1 && k[v] > 0, w: n > 1 && k[v] ? C.ulang : C.tinta })); y += 9;
+      if (muat(11)) kepala(); else if (i) garis(y); const r = tabelSekolah()[k.t.n - 1];
+      tulis(NAMA_KELAS[k.t.kelas], kol[0], y + 4.8, { b: true }); tulis(`Semester ${k.t.n}: ${r.hal ? `${teksAyat(ayatUrut(r.a))} – ${teksAyat(r.sampai)}` : "murojaah persiapan tasmi' 5 juz"}`, kol[1], y + 4.8, { maks: 91 }); tulis(`Paling lambat ${tgl(k.t.selesai, 'sedang')}`, kol[1], y + 8.7, { u: 7.5, w: C.tinta2 });
+      ['lebih', 'sesuai', 'kurang', 'hutang'].forEach((v, n) => tulis(k[v], kol[2 + n], y + 4.8, { r: 'right', b: n > 1 && k[v] > 0, w: n > 1 && k[v] ? C.ulang : C.tinta })); y += 11;
     });
-    if (kosong) { muat(6); tulis(`${kosong} santri belum diisi hafalan awalnya, jadi hutangnya belum bisa dihitung.`, M, y + 3.5, { u: 8, w: C.tinta2 }); y += 5; }
+    if (kosong) { muat(6); tulis(`${kosong} santri belum diisi hafalan awalnya, jadi targetnya belum bisa dihitung.`, M, y + 3.5, { u: 8, w: C.tinta2 }); y += 5; }
     y += 7;
   }
 
@@ -129,7 +129,7 @@ export async function buatPDF(opsi) {
     if (D.belum.length) daftar(D.belum.length === T.santri ? `Belum ada santri yang setor di periode ini (${T.santri} santri)` : `Belum setor di periode ini (${D.belum.length} santri)`, D.belum.map((r) => { const k = [r.s.kelas, r.sebab ? labelAbsen(r.sebab).toLowerCase() : ''].filter(Boolean).join(', '); return `${namaS(r.s)}${k ? ` (${k})` : ''}`; }));
     if (D.alpha.length) daftar(`Alpha 2 hari atau lebih (${D.alpha.length} santri)`, D.alpha.map((r) => `${namaS(r.s)} (${r.k.Alpha} hari)`));
     if (D.diam.length) daftar(`Tidak setor 5 hari sekolah atau lebih sampai ${tgl(D.z)} (${D.diam.length} santri)`, D.diam.map((r) => `${namaS(r.s)} (${diam(r, D.z)} hari${r.sebab ? ', ' + labelAbsen(r.sebab).toLowerCase() : ''})`));
-    if (D.hutang.length) daftar(`Punya hutang hafalan dari semester sebelumnya (${D.hutang.length} santri)`, D.hutang.map((r) => `${namaS(r.s)} (${seberapa(r.t.kurangnya, r.t.kurangBaris)})`));
+    if (D.hutang.length) daftar(`Target semester sebelumnya belum tercapai (${D.hutang.length} santri)`, D.hutang.map((r) => `${namaS(r.s)} (${seberapa(r.t.kurangnya, r.t.kurangBaris)})`));
     if (D.kurang.length) daftar(`Tertinggal lebih dari 2 halaman dari target semester ini (${D.kurang.length} santri)`, D.kurang.map((r) => `${namaS(r.s)} (${seberapa(r.t.kurangnya, r.t.kurangBaris)})`));
     if (D.khusus.length) daftar(`Semua target sekolah sudah lewat, belum punya target khusus (${D.khusus.length} santri)`, D.khusus.map((r) => namaS(r.s)));
     y += 3;
@@ -139,7 +139,7 @@ export async function buatPDF(opsi) {
   const X = { no: M + 7, nama: M + 10, kelas: M + 66, hadir: M + 90, S: M + 97, I: M + 103, A: M + 109, L: M + 115, n: M + 128.5, baru: M + 142, total: M + 155, target: W - M - 3 };
   const ABS = [['S', 'Sakit'], ['I', 'Izin'], ['A', 'Alpha'], ['L', 'Lainnya']];
   const kepalaS = () => { kotak(M, y, L, 7, C.isi, 1.5); [['No', X.no, 'right'], ['Santri', X.nama, 'left'], ['Kelas', X.kelas, 'left'], ['Hadir', X.hadir, 'right'], ...ABS.map(([t]) => [t, X[t], 'right']), ['Setoran', X.n, 'right'], ['Hal baru', X.baru, 'right'], ['Hafalan', X.total, 'right'], ['Target', X.target, 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
-  if (D.grup.length) { bab('Rincian santri', 60); tulis(`Hadir dan S (sakit), I (izin), A (alpha), L (lainnya) dalam hari. Hal baru: halaman ziyadah di periode ini.`, M, y + 1, { u: 8, w: C.tinta2 }); tulis(`Hafalan dan target dihitung sampai ${tgl(D.z, 'sedang')}. Hutang: target semester sebelumnya yang belum selesai.`, M, y + 5, { u: 8, w: C.tinta2 }); y += 9; }
+  if (D.grup.length) { bab('Rincian santri', 60); tulis(`Hadir dan S (sakit), I (izin), A (alpha), L (lainnya) dalam hari. Hal baru: halaman ziyadah di periode ini.`, M, y + 1, { u: 8, w: C.tinta2 }); tulis(`Hafalan dan target dihitung sampai ${tgl(D.z, 'sedang')}. Belum tercapai: target semester sebelumnya yang belum selesai.`, M, y + 5, { u: 8, w: C.tinta2 }); y += 9; }
   D.grup.forEach((g) => {
     muat(14 + 11 * Math.min(3, g.baris.length)); const namaGrup = (l) => { tulis(g.nama + (l ? ' (lanjutan)' : ''), M, y + 4.5, { u: 10, b: true, w: C.baik }); tulis(`${g.setor} dari ${g.santri} santri setor`, W - M, y + 4.5, { u: 8.5, w: C.tinta2, r: 'right' }); y += 7; kepalaS(); };
     namaGrup(false);

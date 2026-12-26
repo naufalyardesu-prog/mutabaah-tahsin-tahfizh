@@ -86,7 +86,7 @@ Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Ri
 
 ## Target hafalan
 
-Tabel target sekolah sudah terpasang: 5 juz dalam 5 semester, semester 6 murojaah persiapan tasmi'. Tiap santri otomatis ikut sesuai kelas dan tanggalnya, tidak perlu diisi satu per satu. Naik kelas tinggal ganti kelas santrinya, hutangnya ikut pindah sendiri.
+Tabel target sekolah sudah terpasang: 5 juz dalam 5 semester, semester 6 murojaah persiapan tasmi'. Tiap santri otomatis ikut sesuai kelas dan tanggalnya, tidak perlu diisi satu per satu. Naik kelas tinggal ganti kelas santrinya, target yang belum tercapai ikut pindah sendiri.
 
 | Semester | Kelas | Bulan | Target |
 |---|---|---|---|
@@ -99,18 +99,18 @@ Tabel target sekolah sudah terpasang: 5 juz dalam 5 semester, semester 6 murojaa
 
 Admin bisa mengubahnya di **Data → Target**: pencet barisnya, ganti ayat atau bulannya.
 
-**Isi hafalan awal dulu.** Aplikasi baru dipakai di tengah jalan, jadi harus dikasih tahu tiap anak sudah hafal sampai mana sebelum setorannya dicatat di sini. Buka **Data → Target → Isi sekarang**. Ada tombol buat mengisi semua anak sekelas sekaligus, lalu tinggal ubah yang belum sampai situ. Yang belum diisi tidak dihitung hutangnya, dan orang tuanya tidak melihat tulisan kurang.
+**Isi hafalan awal dulu.** Aplikasi baru dipakai di tengah jalan, jadi harus dikasih tahu tiap anak sudah hafal sampai mana sebelum setorannya dicatat di sini. Buka **Data → Target → Isi sekarang**. Ada tombol buat mengisi semua anak sekelas sekaligus, lalu tinggal ubah yang belum sampai situ. Yang belum diisi tidak dihitung statusnya, dan orang tuanya tidak melihat tulisan kurang.
 
 Statusnya dihitung sendiri dari setoran:
 
 - **Melebihi target:** target semesternya sudah selesai dan sudah menambah lagi. Targetnya otomatis lanjut ke semester berikutnya, dan setorannya tetap jalan.
 - **Sesuai target:** selisihnya dengan jadwal paling jauh 1 halaman. Jadwalnya dibagi rata ke hari sekolah, Senin–Jumat di luar libur.
 - **Tertinggal:** kurang dari jadwal semester ini.
-- **Punya hutang:** target semester sebelumnya belum selesai. Harus diselesaikan, dan ayat awal setoran berikutnya otomatis diarahkan ke situ.
+- **Belum tercapai:** target semester sebelumnya belum selesai. Harus diselesaikan, dan ayat awal setoran berikutnya otomatis diarahkan ke situ.
 
-Di akun orang tua, kata "hutang" dan "tertinggal" ditulis "perlu kejar".
+Di akun orang tua, "belum tercapai" dan "tertinggal" ditulis "perlu kejar".
 
-**Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau punya hutang, termasuk di target khususnya, ditambah 5 baris jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
+**Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau targetnya belum tercapai, termasuk di target khususnya, ditambah 5 baris jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
 
 **Target khusus** buat anak yang semua target sekolahnya sudah lewat, atau yang perlu target tambahan. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
 

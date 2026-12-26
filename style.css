@@ -31,7 +31,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;bo
 
 main{max-width:680px;margin:0 auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 124px);display:grid;gap:14px;position:relative;grid-template-columns:minmax(0,1fr)}
 .kepala.mini+main{margin-top:16px}main>section:not(.kartu){display:grid;gap:10px;align-content:start;grid-template-columns:minmax(0,1fr)}main>section>.kosong,main>.kosong{background:var(--kartu);border-radius:22px;box-shadow:var(--bayang)}
-.judul{padding:6px 6px 0;font-size:15px}
+.judul{padding:6px 6px 0;font-size:15px}dialog h3.judul{margin:0;padding-top:10px}dialog h3.judul+.kecil{margin:-10px 2px 0}
 .kartu{background:var(--kartu);border-radius:22px;padding:18px;display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr);box-shadow:var(--bayang)}
 .daftar{background:var(--kartu);border-radius:22px;overflow:hidden;box-shadow:var(--bayang)}
 .baris{display:flex;align-items:center;border-top:1px solid var(--garis)}.baris:first-child{border:0}.baris>a:first-child,.baris>button:not(.tambah):not(.chat){flex:1;display:flex;gap:12px;align-items:center;padding:12px 14px;min-height:68px;text-align:start}

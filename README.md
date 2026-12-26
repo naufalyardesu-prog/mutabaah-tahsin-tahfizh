@@ -11,7 +11,7 @@ js/layar.js, js/form.js   layar-layar, form setoran, pemilih ayat
 js/store.js               data di HP, antrean offline, sinkron
 js/rapi.js                merapikan isian Sheet yang diketik tangan, yang rusak dilewati
 js/progres.js             hitungan hafalan, saran setoran berikutnya
-js/target.js              tabel target sekolah, hutang, porsi sehari, target khusus, dan kalimatnya
+js/target.js              tabel target sekolah, status, porsi sehari, target khusus, dan kalimatnya
 js/absen.js               kehadiran dan tanggal yang belum diisi
 js/wa.js, js/grafik.js    laporan WhatsApp, grafik
 img/                      foto mushaf untuk halaman depan dan kepala layar
@@ -28,7 +28,7 @@ tools/                    tes backend, pembuat mode demo, penghitung baris musha
 
 **Halaman dan baris** dihitung dari tata letak mushaf Madinah. Tiap ayat punya jumlah baris di `data/meta.json`, dibuat `tools/hitung-baris.mjs` dari `data/mushaf.json`.
 
-**Aturan target:** tabel target sekolah ada di tab Target, satu baris per semester. Isi bawaannya di `js/target.js` dan `backend/Code.gs`, dua-duanya harus sama. Semester santri dihitung dari kelas dan tanggal. Hutang = bagian semester sebelumnya yang belum hafal. Urutan hafalannya per surat (`RUAS` di `js/quran.js`), jadi Az-Zariyat 1–30 dihafal bareng juz 27. Target khusus anak ada di kolom TARGET_* tab Santri. Hutang, status, dan porsi tidak disimpan, selalu dihitung ulang.
+**Aturan target:** tabel target sekolah ada di tab Target, satu baris per semester. Isi bawaannya di `js/target.js` dan `backend/Code.gs`, dua-duanya harus sama. Semester santri dihitung dari kelas dan tanggal. Status "belum tercapai" (di kode namanya `hutang`) = masih ada bagian semester sebelumnya yang belum hafal. Urutan hafalannya per surat (`RUAS` di `js/quran.js`), jadi Az-Zariyat 1–30 dihafal bareng juz 27. Target khusus anak ada di kolom TARGET_* tab Santri. Status dan porsi tidak disimpan, selalu dihitung ulang.
 
 **Hari sekolah** dihitung di satu tempat, `js/util.js`. Libur dari server dipasang `js/store.js`, jadi target, grafik, angka merah, WA, dan PDF selalu sama.
 
