@@ -2,7 +2,7 @@
 import { VERSI, esc, ikon, isian, tgl, lalu, angka, inisial, hariIni, geser, selisih, hariSekolah, akhirPekan, bukanSekolah, liburPada, namaLibur, rentang } from './util.js';
 import { S, tertahan, setoranSantri, santriId, santriAktif, namaMusyrif } from './store.js';
 import { progres, urutBaru, aspek, pekanan, ASPEK } from './progres.js';
-import { Q, KURIKULUM, bacaanH, suratKe, ayatNo, teksAyat, teksJuz } from './quran.js';
+import { Q, KURIKULUM, bacaanH, suratKe, ayatNo, akhirJuz, teksAyat, teksJuz } from './quran.js';
 import { judulTarget, statusTarget, kalimatTarget, isiTarget, isiSampai, halamanSampai, pilihanKelas, cocokKelas, namaKelas, belumHafalan, nilaiKelas, targetSantri } from './target.js';
 import { ABSEN, WAKTU, pilihanAbsen, labelAbsen, teksAbsen, absenPada, absenBerlaku, kehadiran, tanggalKosong, tanggalBolong } from './absen.js';
 import { bisaSimpan } from './mushaf.js';
@@ -255,13 +255,13 @@ export function masaTarget(anak = false) {
 }
 /** Masa yang disarankan: yang sedang jalan, kecuali sisanya tinggal sedikit. */
 const saranMasa = (a, b, sisa, anak) => { const m = masaTarget(anak); return selisih(hariIni(), m[a][1]) >= sisa ? m[a] : m[b]; };
-const pilihMasa = (d) => `<div class="cip kecil-cip geser">${d.map((x) => `<button type="button" data-a="t-masa" data-v="${x}">${x}</button>`).join('')}</div>`;
+const pilihMasa = (d, t, anak) => { const m = masaTarget(anak); return `<div class="cip kecil-cip geser">${d.map((x) => `<button type="button" data-a="t-masa" data-v="${x}" aria-pressed="${m[x][0] === t.mulai && m[x][1] === t.selesai}">${x}</button>`).join('')}</div>`; };
 export function isianTarget(t, p, masa) {
   const surat = S.server >= 5 && !t.hal, i = t.sampai ? suratKe(t.sampai) : -1;
   return `<input type="hidden" name="cara" value="${surat ? 'surat' : 'hal'}">${S.server >= 5 ? `<div class="seg" role="group" aria-label="Cara mengisi target"><button type="button" data-a="t-cara" data-v="surat" aria-pressed="${surat}">Sampai surat</button><button type="button" data-a="t-cara" data-v="hal" aria-pressed="${!surat}">Jumlah halaman</button></div>` : ''}
-    <div class="cara" data-cara="surat" ${surat ? '' : 'hidden'}><div class="cip kecil-cip geser">${KURIKULUM.map((j) => `<button type="button" data-a="t-juz" data-v="${j}">Juz ${j}</button>`).join('')}</div><div class="manual"><label for="${p}-s">Sampai surat dan ayat</label><select id="${p}-s" name="surat" data-i="t-surat"><option value="">Pilih surat</option>${Q.surat.map((x, n) => `<option value="${n}" ${n === i ? 'selected' : ''}>${n + 1}. ${esc(x[0])}</option>`).join('')}</select><input name="ayat" type="number" inputmode="numeric" min="1" value="${t.sampai ? ayatNo(t.sampai) : ''}" placeholder="Ayat" aria-label="Sampai ayat" data-i="t-isi"></div></div>
+    <div class="cara" data-cara="surat" ${surat ? '' : 'hidden'}><div class="cip kecil-cip geser">${KURIKULUM.map((j) => `<button type="button" data-a="t-juz" data-v="${j}" aria-pressed="${t.sampai === akhirJuz(j)}">Juz ${j}</button>`).join('')}</div><div class="manual"><label for="${p}-s">Sampai surat dan ayat</label><select id="${p}-s" name="surat" data-i="t-surat"><option value="">Pilih surat</option>${Q.surat.map((x, n) => `<option value="${n}" ${n === i ? 'selected' : ''}>${n + 1}. ${esc(x[0])}</option>`).join('')}</select><input name="ayat" type="number" inputmode="numeric" min="1" value="${t.sampai ? ayatNo(t.sampai) : ''}" placeholder="Ayat" aria-label="Sampai ayat" data-i="t-isi"></div></div>
     <div class="cara" data-cara="hal" ${surat ? 'hidden' : ''}><label for="${p}-h">Berapa halaman</label><input id="${p}-h" name="hal" inputmode="decimal" autocomplete="off" maxlength="5" value="${t.hal ? angka(t.hal) : ''}" placeholder="Misalnya 20, kira-kira 1 juz" data-i="t-isi"></div>
-    <div class="cara"><b class="nama-isian">Masa target</b>${pilihMasa(masa)}</div><div class="dua"><div><label for="${p}-a">Mulai</label><input id="${p}-a" name="mulai" type="date" value="${t.mulai || ''}" data-i="t-isi"></div><div><label for="${p}-z">Selesai</label><input id="${p}-z" name="selesai" type="date" value="${t.selesai || ''}" data-i="t-isi"></div></div>`;
+    <div class="cara"><b class="nama-isian">Masa target</b>${pilihMasa(masa, t, p === 't')}</div><div class="dua"><div><label for="${p}-a">Mulai</label><input id="${p}-a" name="mulai" type="date" value="${t.mulai || ''}" data-i="t-isi"></div><div><label for="${p}-z">Selesai</label><input id="${p}-z" name="selesai" type="date" value="${t.selesai || ''}" data-i="t-isi"></div></div>`;
 }
 /** Kalimat di bawah isian, langsung menghitung apa yang barusan diisi. `s`: target khusus santri ini. */
 export function kenaTarget(t, s) {

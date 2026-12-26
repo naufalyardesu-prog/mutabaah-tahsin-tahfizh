@@ -290,7 +290,12 @@ function bacaTarget(f) {
 /** Kelas pertama yang belum punya target, supaya langsung terpilih di isian berikutnya. */
 const kelasBerikutnya = () => { const kini = hariIni(), k = pilihanKelas(santriAktif()).find(([v]) => !S.targetKelas.some((x) => x.selesai >= kini && cocokKelas(x.kelas, v))); return k ? k[0] : ''; };
 const santriForm = (f) => (f.dataset.f === 'target' ? santriId(f.elements.id.value) : null);
-const hitungTarget = (f) => { f.dataset.isi = 1; const t = bacaTarget(f); $('.kena', f).textContent = t.galat || L.kenaTarget(t, santriForm(f)); f.querySelectorAll('.salah').forEach((x) => { x.hidden = true; }); };
+/** Juz dan masa yang lagi terisi ikut menyala, dari mana pun diisinya. */
+const tandaiTarget = (f, t) => {
+  const m = L.masaTarget(f.dataset.f === 'target');
+  f.querySelectorAll('[data-a=t-juz]').forEach((b) => b.setAttribute('aria-pressed', t.sampai === akhirJuz(+b.dataset.v))); f.querySelectorAll('[data-a=t-masa]').forEach((b) => b.setAttribute('aria-pressed', m[b.dataset.v].join() === [t.mulai, t.selesai].join()));
+};
+const hitungTarget = (f) => { f.dataset.isi = 1; const t = bacaTarget(f); tandaiTarget(f, t); $('.kena', f).textContent = t.galat || L.kenaTarget(t, santriForm(f)); f.querySelectorAll('.salah').forEach((x) => { x.hidden = true; }); };
 const I = {
   't-isi'(el) { hitungTarget(el.form); }, 't-surat'(el) { el.form.elements.ayat.value = el.value === '' ? '' : Q.surat[+el.value][2]; hitungTarget(el.form); },
   ...isianForm,
