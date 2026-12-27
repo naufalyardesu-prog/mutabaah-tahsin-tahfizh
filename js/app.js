@@ -7,7 +7,7 @@ import { saran, ASPEK } from './progres.js';
 import { idAbsen, absenPada, labelAbsen, teksAbsen, WAKTU } from './absen.js';
 import { bisaSimpan, jumlahTersimpan, simpanHalaman, halamanJuz } from './mushaf.js';
 import { gambarGrafik } from './grafik.js';
-import { F, bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
+import { F, bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, tutupPop, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
 import { RENTANG, rentangTgl, dataLaporan, siapkanPDF, buatPDF } from './pdf.js';
 import { mulaiDemo, batalDemo, lanjutkanDemo, lagiDemo, lagiSapa, layarSapa, jalankanDemo, aksiTur, pasangAlat } from './tur.js';
 import * as L from './layar.js';
@@ -246,15 +246,15 @@ const A = {
     if (d.v === 'guru') { const m = S.musyrif.find((x) => x.id === d.id); dialogWA(m, pesanAksesGuru(m, d.pin), '', `Akses buat ${m.nama}`); return; }
     const s = santriId($('#akses').dataset.id); dialogWA(s, pesanAkses(s, d.v, d.pin), '', `Akses buat ${d.v === 'ortu' ? 'ortu ' : ''}${s.nama}`);
   },
-  'm-lompat'() { dialog(lompatIsi()); }, 'f-manual'() { dialog(manualIsi()); }, 'f-keg-ganti'() { dialog(gantiKegIsi()); }, 'f-juz'() { dialog(juzIsi()); }, 'f-tanggal'() { dialog(tanggalIsi()); },
+  'm-lompat'() { tutupPop(); dialog(lompatIsi()); }, 'f-manual'() { tutupPop(); dialog(manualIsi()); }, 'f-keg-ganti'() { dialog(gantiKegIsi()); }, 'f-juz'() { dialog(juzIsi()); }, 'f-tanggal'() { dialog(tanggalIsi()); },
   async 'f-simpan'(d) {
     if (!F || !adaSantri(F.santri)) return;
     const x = await simpanForm(d.v); if (typeof x === 'string') { pesan(x); return; }
     const ab = absenPada(x.santri, x.tgl); if (ab) await buang(ab.id);          // santrinya setor, jadi catatan absen hari itu tidak berlaku lagi
-    if (x.edit) { pesan('Perubahan disimpan.'); mundur(); return; }
+    const pecah = x.bagi > 1; if (x.edit) { pesan(pecah ? `Perubahan disimpan, ditulis per juz jadi ${x.bagi} baris.` : 'Perubahan disimpan.'); mundur(); return; }
     const s = santriId(x.santri), lanjut = tombolLanjut(s, x.tgl);
     pergi('detail-' + s.id, true);
-    dialog(`<div class="sukses">${ikon('cek')}</div><h2>${x.keg === 'Ujian' ? 'Ujian' : 'Setoran'} ${esc(s.nama)} tersimpan</h2><p>${esc(bacaan(x))}, ${labelHasil(x).toLowerCase()}.${ab ? ` Catatan "${esc(labelAbsen(ab))}" di hari itu dihapus karena santrinya setor.` : ''}</p>${lanjut}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="wa-satu" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">Salah pencet, ubah</button><button class="kedua" data-a="tutup-dialog">Selesai</button></div>`);
+    dialog(`<div class="sukses">${ikon('cek')}</div><h2>${x.keg === 'Ujian' ? 'Ujian' : 'Setoran'} ${esc(s.nama)} tersimpan</h2><p>${esc(bacaan(x))}, ${labelHasil(x).toLowerCase()}.${pecah ? ` Di riwayat ditulis per juz, jadi ${x.bagi} baris.` : ''}${ab ? ` Catatan "${esc(labelAbsen(ab))}" di hari itu dihapus karena santrinya setor.` : ''}</p>${lanjut}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="${pecah ? 'wa' : 'wa-satu'}" data-v="${esc(pecah ? s.id : x.id)}">${ikon('laporan')}Kirim ke ortu</button>${pecah ? '<button class="kedua" data-a="tutup-dialog">Selesai</button>' : `<div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">Salah pencet, ubah</button><button class="kedua" data-a="tutup-dialog">Selesai</button></div>`}`);
   }
 };
 async function tampilPin(k, fn) {
@@ -400,7 +400,7 @@ function pasangPembaruan() {
 
 (async () => {
   try {
-    const [, m, t] = await Promise.all([muatMeta(), kv.get('mode').catch(() => ''), kv.get('terkirim').catch(() => null), mulai()]);
+    const meta = muatMeta(), [, m, t] = await Promise.all([meta, kv.get('mode').catch(() => ''), kv.get('terkirim').catch(() => null), meta.then(mulai)]);   // setoran tersimpan diperiksa urutan ayatnya, jadi peta mushafnya harus ada dulu
     U.mode = m || 'auto'; tema(); const kini = hariIni(); U.terkirim = Object.fromEntries(Object.entries(t || {}).filter(([k]) => k.endsWith(kini)));
   } catch (e) { console.error(e); layar.innerHTML = '<main><p class="kosong">Aplikasi gagal dimuat. Cek internet, lalu buka ulang.</p></main>'; return; }
   if (S.token) await lanjutkanDemo();

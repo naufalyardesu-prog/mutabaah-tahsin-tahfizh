@@ -62,6 +62,7 @@ Pencet **+** di sebelah nama santri, lalu pilih:
 - **Tidak hadir**: Alpha, Izin, Sakit, Lainnya. Masuk ke tab **Absen**.
 - **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Waktu tidak cukup, Lainnya. Masuk ke tab **Absen**. Waktu tidak cukup tertulis sebagai ALASAN `Lainnya` dengan CATATAN `Waktu tidak cukup`.
 - **Setoran**: Ziyadah, Murojaah, Tahsin, Ujian kenaikan juz, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir. Ujian kenaikan juz tertulis sebagai KEGIATAN `Ujian`, dari ayat pertama sampai terakhir juz itu. Lulus tertulis `Lanjut`, belum lulus tertulis `Ulangi`.
+- **Satu setoran boleh lewat batas juz.** Urutannya ikut hafalan sekolah: juz 30, 29, 28, 27, 26, lalu 1 sampai 25. Jadi An-Naba' 1 sampai Al-Mumtahanah 13 berarti juz 30, juz 29, dan awal juz 28. Di menu **Isi manual** surat juga diurutkan begitu, dan panjang bacaannya langsung kelihatan sebelum dipakai. Yang urut mushaf, misalnya Al-Mulk 1 sampai An-Nas 6, tetap bisa.
 
 Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku.
 

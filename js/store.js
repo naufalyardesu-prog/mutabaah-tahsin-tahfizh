@@ -44,7 +44,7 @@ const simpanSesi = () => kv.set('sesi', { libur: S.libur, tabel: S.tabel, porsi:
 let asli = null;
 export function masukLatihan(d) {
   if (!asli) asli = { ...S };
-  Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', token: 'latihan', antre: new Map(), server: 6, sibuk: false, luring: false, galat: '', habis: false, latihan: true, versi: S.versi + 1, rapuh: false, jamSalah: false, salah: [], rusak: {} }, d);
+  Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', token: 'latihan', antre: new Map(), server: 7, sibuk: false, luring: false, galat: '', habis: false, latihan: true, versi: S.versi + 1, rapuh: false, jamSalah: false, salah: [], rusak: {} }, d);
 }
 export function keluarLatihan() { if (!asli) return; Object.assign(S, asli, { sibuk: !!jalan, latihan: false, versi: S.versi + 1 }); asli = null; sinkron(); }
 

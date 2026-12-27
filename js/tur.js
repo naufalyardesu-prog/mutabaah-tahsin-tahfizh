@@ -40,7 +40,7 @@ const setoranBaru = (di) => [
   { titik: 1, di: 'setor-1001', sudah: ['sakit'], sel: '.lembar', t: 'Ini mushaf Madinah, isinya sama dengan cetakan. Coba geser ke samping buat pindah halaman, seperti buku.', lulus: () => $('.rak') && halKini() !== 604 },
   { siap: () => { aturPenanda(0, 0); pindahHal(604); }, sel: ayat(6222), t: 'Santri mulai membaca dari ayat ini. Ketuk ayatnya.', tekan: 1 },
   { sel: '.m-pop [data-a=m-awal]', balik: 1, hindar: '.m-pop', t: 'Pencet <b>Jadikan ayat awal</b>. Biasanya ayat awal sudah terisi dari setoran terakhir.', tekan: 1 },
-  { sel: ayat(6225), t: 'Sekarang ketuk ayat terakhir yang dibaca.', tekan: 1 },
+  { sel: ayat(6225), t: 'Sekarang ketuk ayat terakhir yang dibaca. Boleh sampai juz lain, urutannya 30, 29, 28, 27, 26, lalu 1 dan seterusnya.', tekan: 1 },
   { sel: '.m-pop [data-a=m-akhir]', balik: 1, hindar: '.m-pop', t: 'Pencet <b>Jadikan ayat akhir</b>. Kalau salah pilih, tombol <b>Hapus penanda</b> ada di bawahnya.', tekan: 1 },
   { sel: '.kisi-nilai .semua', hanya: '[data-v=A]', hindar: '#panel', t: 'Kasih nilai. Di sini semua aspek sekaligus, di kotak lain satu per satu. Coba pencet <b>A</b>.', tekan: 1 },
   { sel: '.hasil', hanya: '[data-v=Lanjut]', t: '<b>Lanjut</b>: hafalan dihitung, berikutnya ayat baru. <b>Ulangi</b>: belum dihitung, disetor lagi. Pencet <b>Lanjut</b>.', tekan: 1 },

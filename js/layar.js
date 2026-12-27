@@ -78,7 +78,7 @@ export function isiInput() {
     <button class="kedua" data-a="tutup-dialog">Tutup</button>`;
 }
 
-const infoServer = () => (S.server && S.server < 6 ? `<section class="kartu demo"><h2>Kode server perlu diganti</h2><p class="kecil">${S.server < 4 ? 'Libur sekolah, angka tanggal yang belum diisi, hafalan awal, dan tabel target' : 'Isi hafalan awal, ubah tabel target, dan atur porsi sehari'} baru jalan setelah kode Apps Script diganti ke versi 6.${S.server < 3 ? ' Absen dan tasmi\' per juz juga baru masuk Sheet setelah itu, sementara datanya aman di HP yang menginput.' : ' Yang lain tetap jalan seperti biasa.'}</p></section>` : '');
+const infoServer = () => (S.server && S.server < 7 ? `<section class="kartu demo"><h2>Kode server perlu diganti</h2><p class="kecil">${S.server < 4 ? 'Libur sekolah, angka tanggal yang belum diisi, hafalan awal, dan tabel target' : S.server < 6 ? 'Isi hafalan awal, ubah tabel target, dan atur porsi sehari' : 'Setoran lewat batas juz yang dicatat satu baris, bukan per juz,'} baru jalan setelah kode Apps Script diganti ke versi 7.${S.server < 3 ? ' Absen dan tasmi\' per juz juga baru masuk Sheet setelah itu, sementara datanya aman di HP yang menginput.' : ' Yang lain tetap jalan seperti biasa.'}</p></section>` : '');
 /** Isian di Sheet yang dilewati aplikasi karena salah bentuk, supaya admin tahu apa yang harus dibetulkan. */
 function kartuSalah() {
   const d = [...S.salah, ...Object.values(S.rusak)]; if (!d.length) return '';

@@ -14,7 +14,7 @@
  *   santri  : hanya dirinya sendiri
  */
 
-const VERSI = 6;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
+const VERSI = 7;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
 const TZ = 'Asia/Jakarta';
 const TOKEN_HARI = 60;          // lama login bertahan
 const MAKS_GAGAL = 5;           // salah PIN berturut-turut sebelum dikunci
@@ -361,16 +361,16 @@ function susunSetoran_(d) {
     if (j[j.length - 1] - j[0] !== j.length - 1) return o;               // juznya tidak berurutan, misalnya 26, 1, 2
     a = JUZ[j[0] - 1]; b = j[j.length - 1] === 30 ? 6236 : JUZ[j[j.length - 1]] - 1;
   }
-  if (Math.floor(a) !== a || Math.floor(b) !== b || a < 1 || b < a) throw galat_('Rentang bacaan belum benar.');
-  if (d.materi === 'iqro') {
+  const iqro = d.materi === 'iqro', ayat = iqro ? 0 : jumlahAyat_(a, b);
+  if (Math.floor(a) !== a || Math.floor(b) !== b || a < 1 || b < 1 || (iqro ? b < a : !ayat)) throw galat_('Rentang bacaan belum benar.');
+  if (iqro) {
     const j = Number(d.jilid);
     if ([1, 2, 3, 4, 5, 6].indexOf(j) < 0 || b > 60) throw galat_("Jilid atau halaman Iqro' belum benar.");
     o.MATERI = "Iqro'"; o.IQRO_JILID = j; o.IQRO_HAL_DARI = a; o.IQRO_HAL_SAMPAI = b;
   } else {
-    if (b > 6236) throw galat_('Ayat di luar mushaf.');
     const x = ayatKe_(a), y = ayatKe_(b);
     o.MATERI = "Qur'an"; o.SURAT_DARI = x[0]; o.AYAT_DARI = x[1]; o.SURAT_SAMPAI = y[0]; o.AYAT_SAMPAI = y[1];
-    o.JUMLAH_AYAT = b - a + 1; o.NO_AYAT_DARI = a; o.NO_AYAT_SAMPAI = b;
+    o.JUMLAH_AYAT = ayat; o.NO_AYAT_DARI = a; o.NO_AYAT_SAMPAI = b;
   }
   return o;
 }
@@ -382,6 +382,18 @@ function susunAbsen_(d, nis, id) {
   if (!Object.prototype.hasOwnProperty.call(ABSEN, d.hadir) || ABSEN[d.hadir].indexOf(d.alasan) < 0) throw galat_('Pilihan absen tidak dikenal.');
   if (d.alasan === 'Lainnya' && !catatan) throw galat_('Tulis alasannya dulu.');
   return { TANGGAL: tgl, KEHADIRAN: d.hadir, ALASAN: d.alasan, CATATAN: catatan };
+}
+/** Urutan hafalan sekolah: juz 30, 29, 28, 27 (mulai Az-Zariyat 1), 26, lalu 1 sampai 25. [ayat pertama, ayat terakhir] tiap bagian. */
+const URUTAN = [[5673, 6236], [5242, 5672], [5105, 5241], [4676, 5104], [4511, 4675], [1, 4510]];
+/** Jumlah ayat dari a sampai b. b lebih kecil dari a berarti lewat batas juz menurut urutan sekolah: An-Naba' 1 sampai Al-Mumtahanah 13 = juz 30, 29, lalu awal juz 28. Rentangnya salah: 0. */
+function jumlahAyat_(a, b) {
+  if (!(a >= 1 && b >= 1 && a <= 6236 && b <= 6236)) return 0;
+  if (a <= b) return b - a + 1;
+  const di = function (n) { for (let i = 0; i < 6; i++) if (n >= URUTAN[i][0] && n <= URUTAN[i][1]) return i; }, x = di(a), y = di(b);
+  if (y <= x) return 0;
+  let n = URUTAN[x][1] - a + 1 + b - URUTAN[y][0] + 1;
+  for (let i = x + 1; i < y; i++) n += URUTAN[i][1] - URUTAN[i][0] + 1;
+  return n;
 }
 /** Nomor ayat urut mushaf (1-6236) jadi [nama surat, nomor ayat]. */
 function ayatKe_(n) { for (let i = 0; i < 114; i++) { if (n <= SURAT[i][1]) return [SURAT[i][0], n]; n -= SURAT[i][1]; } return ['', '']; }

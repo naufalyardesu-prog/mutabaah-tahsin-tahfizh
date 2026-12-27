@@ -1,6 +1,7 @@
 // Rapikan data dari Sheet sebelum dipakai. Admin boleh mengetik langsung di Sheet, jadi bentuknya bisa macam-macam:
 // yang masih terbaca dibetulkan, yang tidak terbaca dilewati dan dilaporkan ke admin. Satu isian salah tidak boleh bikin layar kosong.
 import { nomorWA } from './util.js';
+import { sahRentang } from './quran.js';
 
 const BULAN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
 /** 2027-1-5, 5/1/2027, 5-1-2027, atau 5 Januari 2027 jadi 2027-01-05. Tidak terbaca: ''. */
@@ -64,8 +65,8 @@ export function rapiLibur(l, salah = []) {
 const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", "Tasmi'", 'Ujian'];
 /** null: barisnya tidak bisa dibaca. */
 export function rapiSetoran(x) {
-  const tgl = tglRapi(x.tgl), keg = cocok(KEGIATAN, x.keg), hasil = cocok(['Lanjut', 'Ulangi'], x.hasil), urut = Number.isInteger(x.dari) && Number.isInteger(x.sampai) && x.dari > 0 && x.sampai >= x.dari;
-  if (!tgl || !keg || !hasil || !(x.materi === 'iqro' ? urut && x.jilid >= 1 && x.jilid <= 6 : (urut && x.sampai <= 6236) || (x.juz && x.juz.length))) return null;
+  const tgl = tglRapi(x.tgl), keg = cocok(KEGIATAN, x.keg), hasil = cocok(['Lanjut', 'Ulangi'], x.hasil), bulat = Number.isInteger(x.dari) && Number.isInteger(x.sampai) && x.dari > 0;
+  if (!tgl || !keg || !hasil || !(x.materi === 'iqro' ? bulat && x.sampai >= x.dari && x.jilid >= 1 && x.jilid <= 6 : (bulat && sahRentang(x.dari, x.sampai)) || (x.juz && x.juz.length))) return null;
   return { ...x, tgl, keg, hasil, nilai: [0, 1, 2, 3, 4].map((i) => cocok(['A', 'B', 'C', 'D'], (x.nilai || [])[i]) || '') };
 }
 const ALASAN = { 'Tidak hadir': ['Alpha', 'Izin', 'Sakit', 'Lainnya'], 'Hadir tidak setor': ['Persiapan', 'Ujian', 'Belum siap', 'Lainnya'] };
