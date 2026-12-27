@@ -21,10 +21,13 @@ function hitung(santri, daftar, kini) {
   if (santri.hafal.sampai) isi(ayatUrut(0), santri.hafal.sampai, 1);
   const awal = total, tambah = {}, tambahBaris = {}, ziyadah = daftar.filter((s) => s.keg === 'Ziyadah' && s.materi === 'quran' && s.hasil === 'Lanjut').sort(urutLama);   // tambah, tambahBaris: halaman dan baris baru per tanggal
   ziyadah.forEach((s) => { const [n, baris] = isi(s.dari, s.sampai, nomorHari(s.tgl)); if (!n) return; tambah[s.tgl] = (tambah[s.tgl] || 0) + n; tambahBaris[s.tgl] = (tambahBaris[s.tgl] || 0) + baris; if (!akhir || s.tgl > akhir.tgl || urutan(s.sampai) > urutan(akhir.sampai)) akhir = s; });
+  if (hafal[8]) isi(1, 7, 1);                                                // sudah mulai Al-Baqarah, Al-Fatihah pasti hafal. Dianggap dari sebelumnya, supaya juz 1 bisa penuh tanpa dihitung ziyadah
   const antara = (a, b) => Object.keys(tambah).reduce((x, k) => x + (k >= a && k <= b ? tambah[k] : 0), 0);
   return { hafal, hal: total, awal, tambah, tambahBaris, ziyadah, antara, juz: KURIKULUM.map((no) => ({ no, ada: juz[no], dari: bobotJuz[no] })), jumlahJuz: juz.reduce((x, v, i) => x + (i ? v / bobotJuz[i] : 0), 0),
     /** Ayat terakhir yang dicapai: ujung ziyadah terakhir yang menambah hafalan. Belum ada ziyadah: ujung hafalan yang dibawa. Belum ada hafalan: 0. */
     capaian: akhir ? akhir.sampai : ujungAwal(santri),
+    /** Tanggal setoran kelima: sejak kira-kira kapan anak ini rutin dicatat. Satu dua catatan yang disusulkan belum dihitung rutin. */
+    rutin: daftar.length > 4 ? daftar.map((x) => x.tgl).sort()[4] : '',
     /** Semua target yang berlaku, yang utama di depan. Dihitung waktu diminta saja. */
     get targets() { return (target = target || targetSantri(santri, this, kini)); }, get target() { return this.targets[0] || null; } };
 }
@@ -43,11 +46,11 @@ export function saran(santri, daftar, keg, materi) {
   }
   if (akhir && akhir.hasil === 'Ulangi') return { dari: akhir.dari, sampai: akhir.sampai, dariSetoran: akhir };
   let dari = akhir ? ayatLanjut(akhir.sampai) : 0;
-  const p = progres(santri, daftar), cari = (sudah) => { for (let k = 0; k < 6236; k++) if (!!p.hafal[ayatUrut(k)] === sudah) return ayatUrut(k); return 0; };   // ayat pertama yang sudah atau belum hafal dalam urutan sekolah
+  const p = progres(santri, daftar), cari = (sudah) => { for (let k = 0; k < 6236; k++) { const i = ayatUrut(k); if (!!p.hafal[i] === sudah && (sudah || i > 7)) return i; } return 0; };   // ayat pertama yang sudah atau belum hafal dalam urutan sekolah. Al-Fatihah dilewati
   if (keg === 'Ziyadah') {
     const t = p.targets.find((x) => x.jenis === 'sekolah'), h = t && t.status === 'hutang' ? t.hutangPer : [];
     const pindah = dari && bagian(dari) !== bagian(akhir.sampai) && !(t && t.status === 'belum');                // juznya habis. Kalau hafalan awalnya belum diisi, yang bolong belum bisa dipercaya
-    if (!dari || p.hafal[dari] || pindah || (h.length && urutan(dari) > urutan(h.at(-1).sampai))) dari = cari(false);   // mulai dari yang bolong paling awal menurut urutan sekolah
+    if (!dari || p.hafal[dari] || pindah || (dari < 8 && akhir.sampai > 7) || (h.length && urutan(dari) > urutan(h.at(-1).sampai))) dari = cari(false);   // mulai dari yang bolong paling awal menurut urutan sekolah
   } else if (keg === 'Murojaah' && dari && p.hafal[akhir.sampai] && !p.hafal[dari]) dari = cari(true);          // sudah sampai ujung hafalannya: muter lagi dari awal
   if (!dari) dari = Q.juz[29];
   return { dari, sampai: 0, dariSetoran: akhir || null };

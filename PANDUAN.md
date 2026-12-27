@@ -107,35 +107,45 @@ Admin bisa mengubahnya di **Data → Target**: pencet barisnya, ganti ayat atau 
 
 **Isi hafalan awal dulu.** Aplikasi baru dipakai di tengah jalan, jadi harus dikasih tahu tiap anak sudah hafal sampai mana sebelum setorannya dicatat di sini. Buka **Data → Target → Isi sekarang**. Ada tombol buat mengisi semua anak sekelas sekaligus, lalu tinggal ubah yang belum sampai situ. Yang belum diisi tidak dihitung statusnya, dan orang tuanya tidak melihat tulisan kurang.
 
+**Jumlah halamannya sama buat semua anak.** Di awal semester, anak yang hafalannya sudah lewat target sekolah tetap dapat jumlah halaman yang sama dengan teman sekelasnya. Yang beda cuma surat dan ayatnya: mulai dari ayat sesudah hafalan terakhirnya, ikut urutan juz 30, 29, 28, 27, 26, lalu Al-Baqarah 1 dan seterusnya. Contohnya kelas VII semester 2, jatahnya 12 halaman:
+
+| Hafalannya sampai | Jatah semester 2 |
+|---|---|
+| Al-Ghasyiyah 26, pas target | Al-Fajr 1 – An-Nas 6 |
+| Al-Hadid 29 | Al-Ahqaf 1 – Al-Fath 25 |
+| Qaf 45 | Al-Baqarah 1–88 |
+
+Anak seperti ini diberi label hijau **Lanjutan** di sebelah namanya. Porsi sehari, batas waktu, dan statusnya sama seperti yang lain.
+
 Statusnya dihitung sendiri dari setoran:
 
-- **Target lanjutan** (hijau): target semester ini sudah selesai dan hafalannya sudah lewat, entah karena rajin nambah atau membawa hafalan sebelum masuk SMPIT.
-- **Target tercapai** (biru): target semester ini pas selesai, belum ada tambahan.
+- **Melebihi target** (hijau): jatah semester ini sudah selesai dan hafalannya terus bertambah.
+- **Target tercapai** (biru): jatah semester ini pas selesai, belum ada tambahan.
 - **Sesuai target:** selisihnya dengan jadwal paling jauh 1 halaman. Jadwalnya dibagi rata ke hari sekolah, Senin–Jumat di luar libur.
 - **Tertinggal:** kurang dari jadwal semester ini.
-- **Sisa semester lalu:** target semester sebelumnya belum selesai. Harus diselesaikan, dan ayat awal setoran berikutnya otomatis diarahkan ke situ.
+- **Sisa semester lalu:** jatah semester sebelumnya belum selesai. Harus diselesaikan, dan ayat awal setoran berikutnya otomatis diarahkan ke situ.
 
 Di akun orang tua, "sisa semester lalu" dan "tertinggal" ditulis "perlu kejar".
 
-**Patokannya kelas santri yang sebenarnya.** Sejauh apa pun hafalannya, kelas dan semesternya tidak ikut maju. Yang menyesuaikan targetnya:
+**Patokannya kelas santri yang sebenarnya.** Sejauh apa pun hafalannya, kelas dan semesternya tidak ikut maju:
 
-- Di halaman santri ada satu bar tiap semester, cuma dua semester di kelasnya. Semester yang belum dijalani selalu kosong.
-- Bar biru: target sekolah semester itu. Kuning: sisa semester lalu.
-- Selama hafalannya sudah lewat target semester ini, barnya nyambung hijau. Birunya halaman target semester itu, hijaunya halaman yang sudah lewat, termasuk hafalan yang dibawa dari sebelum aplikasi dipakai.
-- Pas selesai dan belum ada tambahan: biru penuh.
-- Masuk semester berikutnya, yang dipakai target semester itu. Kalau hafalannya masih di dalam target, barnya biru lagi. Kalau lewat lagi, hijau lagi. Kelasnya tetap.
-- Target barunya diambil dari potongan kurikulum berikutnya, satu potong per semester. Yang tampil cuma yang lagi dikerjakan. Begitu selesai, berikutnya muncul sendiri.
-- Kalau 5 juz kurikulum sudah selesai, lanjut juz 1, 2, 3, satu juz per semester. Semester 6 tetap murojaah.
-- Sisa potongan yang kurang dari 8 halaman digabung dengan potongan sesudahnya.
-- Yang 5 juznya sudah selesai boleh dibuatkan target khusus sendiri. Kalau ada, itu yang dipakai.
+- Di halaman santri ada satu bar tiap semester, cuma dua semester di kelasnya. Semester yang belum dijalani barnya kosong, tapi jatahnya sudah tertulis.
+- Bar biru: jatah semester itu. Kuning: sisa semester lalu.
+- Selesai duluan? Terus menambah saja. Barnya nyambung hijau, sebanyak halaman yang lewat.
+- Masuk semester berikutnya, semua anak mulai lagi dari 0 dengan jatah penuh, dihitung dari hafalan terakhirnya. Yang belum selesai dibawa jadi sisa semester lalu.
+- Santri baru yang masuk di tengah semester dicocokkan ke tabel sekolah dulu. Jatah sendirinya mulai semester berikutnya.
+- Semester 6 semuanya murojaah.
+- Al-Fatihah tidak ikut dihitung sebagai jatah, dan dianggap sudah hafal begitu setoran Al-Baqarah mulai.
 
-**Peta 30 juz** juga dua warna. Biru: hafalan sampai target semester ini. Hijau: yang sudah lewat target. Satu juz bisa dua warna, misalnya juz 30 di semester 1 yang targetnya cuma sampai Al-Ghasyiyah.
+**Grafik di kartu target** menunjukkan perjalanan satu semester: ujung kiri tanggal mulainya, ujung kanan batas akhirnya. Garis putus-putus jadwalnya, garis tebal hafalannya. Kuning berarti masih ada sisa semester lalu, hijau berarti sudah lewat target.
+
+**Peta 30 juz** juga dua warna. Biru: hafalan sampai target semester ini. Hijau: tambahan yang sudah lewat target. Satu juz bisa dua warna.
 
 Di bawah petanya ada **Capaian terakhir**: juz, surat, dan ayat terakhir yang dicapai. Yang dipakai ujung ziyadah terakhirnya. Kalau belum pernah ziyadah di aplikasi, yang dipakai ujung hafalan yang dibawa dari awal. Juznya ikut batas juz di mushaf, sama seperti petanya.
 
 **Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau masih punya sisa semester lalu, termasuk di target khususnya, ditambah 5 baris jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
 
-**Target khusus** buat anak yang perlu target tambahan, atau yang mau beda dari target lanjutannya. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
+**Target khusus** buat anak yang perlu target tambahan di luar target sekolahnya. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
 
 Santri halaqoh Tahsin yang belum punya hafalan tidak dihitung.
 

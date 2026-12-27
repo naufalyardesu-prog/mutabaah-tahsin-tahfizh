@@ -1,5 +1,5 @@
-// Target hafalan. Yang utama tabel target sekolah: otomatis ikut kelas dan semesternya. Sisanya dilanjutkan di semester berikutnya (di kode namanya hutang, di layar "sisa semester lalu"),
-// yang sudah selesai langsung lanjut ke target semester berikutnya. Target khusus per anak buat yang semua target sekolahnya sudah lewat, atau yang perlu tambahan.
+// Target hafalan. Tiap semester semua anak dapat jumlah halaman yang sama, dari tabel target sekolah. Yang hafalannya sudah lewat, surat dan ayatnya bergeser: mulai dari ayat sesudah hafalan terakhirnya.
+// Yang belum selesai dilanjutkan di semester berikutnya (di kode namanya hutang, di layar "sisa semester lalu"). Yang selesai duluan boleh terus menambah, barnya hijau. Target khusus per anak buat yang perlu tambahan.
 // Status, hutang, dan porsi sehari tidak pernah diketik, selalu dihitung di sini dari setoran.
 import { S } from './store.js';
 import { Q, KURIKULUM, beratAyat, barisAyat, ayatUrut, urutan, juzHafal, akhirHafal, akhirJuz, idAyat, teksAyat, juzUjian, juzKe, rentang as rentangAyat } from './quran.js';
@@ -82,15 +82,12 @@ function ujungHalaman(hal, mulai, d) {
 const BASI = 45, LUNAS = .1;                                                 // hari: target khusus yang sudah lewat selama ini tidak ditampilkan lagi. baris: sisa di bawah ini cuma pembulatan
 /** Masih belajar membaca dan belum punya hafalan: target sekolahnya belum berlaku buat dia. */
 export const belumHafalan = (s, d) => s.halaqoh === 'Tahsin' && !d.hal;
-/** `d`: hasil progres(). Yang utama di depan: target sekolah, atau target khususnya kalau semua target sekolah sudah lewat. */
+/** `d`: hasil progres(). Yang utama di depan: target sekolah, atau target khususnya kalau tidak ada lagi yang harus ditambah dari target sekolah. */
 export function targetSantri(s, d, kini = hariIni()) {
   const k = s.target, ada = (k.hal || k.sampai) && !(k.selesai < kini && selisih(k.selesai, kini) > BASI), sekolah = belumHafalan(s, d) ? null : nilaiSekolah(s, d, kini);
   const khusus = ada ? nilaiKhusus({ ...k, jenis: 'khusus', sendiri: !sekolah }, d, kini) : null;
   const buntu = !khusus || khusus.lewat || khusus.tercapai;                   // tidak ada target khusus yang lagi jalan
-  if (sekolah) {
-    sekolah.lanjutan = sekolah.tercapai && !sekolah.hutangPer.length && (!sekolah.tamat || buntu) ? nilaiLanjutan(s, d, sekolah.n, kini) : null;   // yang semua targetnya sudah lewat boleh dibuatkan target khusus sendiri, itu yang dipakai
-    sekolah.perluKhusus = sekolah.tamat && !sekolah.murojaah && !sekolah.lanjutan && buntu;
-  }
+  if (sekolah) sekolah.perluKhusus = sekolah.tamat && !sekolah.murojaah && buntu;   // 30 juz sudah hafal semua
   return (sekolah && sekolah.tamat ? [khusus, sekolah] : [sekolah, khusus]).filter(Boolean);
 }
 
@@ -98,72 +95,70 @@ export function targetSantri(s, d, kini = hariIni()) {
 export const mestinyaPada = (t, d) => t.hal * hariSekolah(t.mulai, d < t.selesai ? d : t.selesai) / (hariSekolah(t.mulai, t.selesai) || 1);
 const batasLonggar = (n) => Math.min(1, Math.max(.25, .15 * n)), jumlah = (d, k) => d.reduce((a, x) => a + x[k], 0);
 
-/**
- * Posisi satu santri di tabel target sekolah.
- * status: belum (hafalan awalnya belum diisi), hutang (target semester lalu belum selesai), kurang (tertinggal di semester ini), sesuai, lebih (sudah masuk target berikutnya), nanti (belum mulai).
- * awal dan tambah dipakai grafik: 0 berarti semua target semester lalu pas selesai, di bawah nol masih hutang.
- */
-function nilaiSekolah(s, d, kini) {
-  const n = semesterKe(s.kelas, kini); if (!n) return null;
-  const T = tabelSekolah(), [mulai, selesai] = masaSemester(n, kini), m = nomorHari(mulai), [bobot] = beratAyat(), br = barisAyat(), tambah = {}, luar = []; let awal = 0, tuntas = 1;
-  const isi = (h, b) => { if (h < m) awal += b; else { const t = dariNomor(h); tambah[t] = (tambah[t] || 0) + b; } };
-  const per = T.map((x) => {
-    const r = { n: x.n, kelas: x.kelas, hal: x.hal, baris: x.baris, ujung: x.sampai, mula: x.z > x.a ? ayatUrut(x.a) : 0, dapat: 0, sisaBaris: 0, dari: 0, sampai: 0 };
-    for (let k = x.a; k < x.z; k++) {
-      const i = ayatUrut(k), h = d.hafal[i];
-      if (!h) { r.sisaBaris += br[i]; r.dari = r.dari || i; r.sampai = i; } else { r.dapat += bobot[i]; if (x.n > n) luar.push([h, bobot[i], juzKe(i), br[i]]); else { isi(h, bobot[i]); if (h > tuntas) tuntas = h; } }
-    }
-    r.selesai = r.sisaBaris < LUNAS; r.sisa = r.selesai ? 0 : r.hal - r.dapat; return r;
-  });
-  for (let k = T[5].z; k < 6236; k++) { const i = ayatUrut(k); if (d.hafal[i]) luar.push([d.hafal[i], bobot[i], juzKe(i), br[i]]); }
-  const ini = per[n - 1], lunas = per.slice(0, n).every((x) => x.selesai), hutangPer = per.slice(0, n - 1).filter((x) => !x.selesai), hutang = jumlah(hutangPer, 'sisa'), hutangBaris = jumlah(hutangPer, 'sisaBaris');
-  if (lunas) luar.forEach(([h, b]) => isi(Math.max(h, tuntas), b));               // hafalan di luar target semester ini baru dihitung setelah kewajibannya selesai
-  awal -= jumlah(per.slice(0, n - 1), 'hal');
-  const luarJuz = {}; if (lunas) luar.forEach(([, b, j]) => { luarJuz[j] = (luarJuz[j] || 0) + b; });   // buat peta juz: yang ini digambar hijau
-  const lewat = kini > selesai, nanti = kini < mulai, r = {
-    jenis: 'sekolah', luarJuz, n, kelas: T[n - 1].kelas, mulai, selesai, sampai: T[n - 1].sampai, hal: ini.hal, dapat: ini.dapat, per, hutang, hutangBaris, hutangPer, awal, tambah, lewat, luar: luar.reduce((a, x) => a + x[1], 0), luarBaris: luar.reduce((a, x) => a + x[3], 0),
-    murojaah: !ini.hal, tamat: per.every((x) => x.selesai), tercapai: ini.selesai, tol: batasLonggar(ini.hal), sisaBaris: hutangBaris + (ini.selesai ? 0 : ini.sisaBaris)
-  };
-  r.mestinya = nanti || r.murojaah ? 0 : mestinyaPada(r, kini < hariIni() ? kini : geser(kini, -1));   // hari ini belum ditagih, setorannya bisa jadi belum masuk
-  r.beda = r.dapat - r.mestinya;
-  r.status = !lunas && awalKosong(s, kini) ? 'belum' : hutangPer.length ? 'hutang' : r.tercapai ? (r.luar > .03 && !r.murojaah ? 'lebih' : 'sesuai') : nanti ? 'nanti' : lewat || r.beda < -r.tol ? 'kurang' : 'sesuai';
-  r.kurangnya = r.status === 'hutang' ? hutang : r.status !== 'kurang' ? 0 : lewat ? ini.sisa : -r.beda; r.kurangBaris = r.status === 'hutang' ? hutangBaris : r.hal ? r.kurangnya * ini.baris / r.hal : 0;
-  r.sisaHari = lewat ? 0 : hariSekolah(nanti ? mulai : kini, selesai);
-  return r;
-}
-
-/* ---------- target baru: target semester ininya sudah selesai ---------- */
-const KECIL = 8;                                                             // halaman: sisa target yang lebih pendek dari ini digabung dengan target sesudahnya
+/* ---------- jatah tiap semester ---------- */
 const paruh = (t) => +t.slice(0, 4) * 2 + (+t.slice(5, 7) > 6 ? 1 : 0);
 /** Mulai dan selesainya semester m, buat anak yang di tanggal `kini` ada di semester n. */
 const masaNanti = (m, n, kini) => masaSemester(m, `${Math.floor((paruh(kini) + m - n) / 2)}-01-01`);
 /**
- * Buat anak yang target sekolah semester ininya sudah selesai. Kelas dan semesternya tetap, yang menyesuaikan targetnya: diambil dari potongan kurikulum berikutnya, satu potong tiap semester. Habis 5 juz kurikulum, lanjut juz 1, 2, 3, satu juz tiap semester.
- * Target pertamanya jatuh di semester waktu mulai pakai aplikasi kalau porsi harian yang wajar masih cukup, kalau tidak di semester sesudahnya. Selesai satu, berikutnya jatuh di semester depannya lagi.
- * Yang dihitung cuma hafalan barunya, yang dibawa dari sebelum pakai aplikasi tidak ikut. Semester 5 sudah selesai: tinggal murojaah, jadi null.
+ * Semester pertama yang jatahnya dihitung dari posisi anaknya sendiri. Semester sebelum itu berjalan tanpa aplikasi, jadi hafalan yang dibawa dicocokkan ke tabel sekolah apa adanya.
+ * Baru masuk di tengah semester, lewat dari seperempatnya: semester itu masih ikut tabel, jatah sendirinya mulai semester berikutnya.
+ * Tanggal mulai dipakai bisa dimajukan admin belakangan. Yang sudah rutin dicatat sebelum tanggal itu tetap dihitung dari catatannya, supaya jatahnya tidak berubah di tengah jalan.
  */
-function nilaiLanjutan(s, d, n, kini) {
-  const T = tabelSekolah(), [bobot] = beratAyat(), br = barisAyat(), H = d.hafal, p = aturPorsi(); if (!T[n - 1].hal) return null;
-  const ukur = (x) => {                                                       // H = 1: dibawa dari sebelum aplikasi, tidak ikut dihitung
-    const r = { hal: 0, baris: 0, dapat: 0, sisaBaris: 0, dari: 0, sampai: 0, akhir: 0 };
-    x.ruas.forEach(([a, z]) => { for (let k = a; k < z; k++) { const i = ayatUrut(k), h = H[i]; if (h === 1) continue; if (h > r.akhir) r.akhir = h; r.hal += bobot[i]; r.baris += br[i]; r.dari = r.dari || i; r.sampai = i; if (h) r.dapat += bobot[i]; else r.sisaBaris += br[i]; } });
-    return r;
+function semesterAwal(s, d, n, kini) {
+  const awal = s.terdaftar > S.hitung ? s.terdaftar : S.hitung, pakai = d.rutin && !(awal <= d.rutin && awal) ? d.rutin : awal; if (!pakai) return n;
+  const m = n + paruh(pakai) - paruh(kini); if (m < 1 || m > 6) return Math.max(1, m);
+  const [mulai, selesai] = masaNanti(m, n, kini); return hariSekolah(mulai, geser(pakai, -1)) * 4 > hariSekolah(mulai, selesai) ? m + 1 : m;
+}
+/**
+ * Ayat-ayat jatah semester 1 sampai `batas`. Jumlah halamannya selalu dari tabel sekolah.
+ * Semua jatah sebelumnya sudah selesai waktu semesternya mulai: diambil dari ayat pertama yang belum dihafal. Anak yang pas target dapatnya persis isi tabel, yang hafalannya sudah lewat jadi bergeser, dan semester-semester sesudahnya ikut bergeser.
+ * Masih punya sisa: ikut tabel apa adanya. Al-Fatihah tidak ikut dihitung, jadi habis juz 26 langsung Al-Baqarah 1. Berhenti di ayat yang jumlahnya paling dekat.
+ */
+function jatah(d, n, kini, batas, m0) {
+  const [bobot] = beratAyat(), punya = new Uint8Array(6237), semua = []; let bergeser = false;
+  return tabelSekolah().slice(0, batas).map((x, i) => {
+    const m = i + 1, mulai = m > n ? Infinity : nomorHari(masaNanti(m, n, kini)[0]), sudah = (v) => d.hafal[v] && d.hafal[v] < mulai, sendiri = m >= m0 && (bergeser || semua.every(sudah)), ayat = []; let hal = 0;
+    if (x.hal) for (let k = sendiri ? 0 : x.a; k < (sendiri ? 6236 : x.z); k++) {
+      const v = ayatUrut(k); if (sendiri) { if (punya[v] || v < 8 || sudah(v)) continue; if (ayat.length && Math.abs(hal + bobot[v] - x.hal) > Math.abs(hal - x.hal) - 1e-9) break; }
+      ayat.push(v); hal += bobot[v]; punya[v] = 1;
+    }
+    if (ayat.length && (ayat[0] !== ayatUrut(x.a) || ayat.at(-1) !== x.sampai)) bergeser = true;
+    semua.push(...ayat); return ayat;
+  });
+}
+
+/**
+ * Posisi satu santri di target sekolah.
+ * status: belum (hafalan awalnya belum diisi), hutang (jatah semester lalu belum selesai), kurang (tertinggal di semester ini), sesuai, lebih (jatah semester ini selesai dan sudah nambah lagi), nanti (belum mulai).
+ * awal dan tambah dipakai grafik: 0 berarti semua jatah semester lalu pas selesai, di bawah nol masih ada sisanya.
+ * geser: hafalannya sudah lewat target sekolah waktu semesternya mulai, jadi surat dan ayatnya beda dari tabel. depan: jatah semester berikutnya di kelas yang sama.
+ */
+function nilaiSekolah(s, d, kini) {
+  const n = semesterKe(s.kelas, kini); if (!n) return null;
+  const T = tabelSekolah(), [mulai, selesai] = masaSemester(n, kini), m = nomorHari(mulai), [bobot] = beratAyat(), br = barisAyat(), m0 = semesterAwal(s, d, n, kini), sendiri = n >= m0, tambah = {}, luar = []; let awal = 0, tuntas = 1;
+  const isi = (h, b) => { if (h < m) awal += b; else { const t = dariNomor(h); tambah[t] = (tambah[t] || 0) + b; } }, milik = new Uint8Array(6237);
+  const semua = jatah(d, n, kini, n % 2 ? n + 1 : n, m0).map((ayat, i) => {
+    const r = { n: i + 1, kelas: T[i].kelas, hal: 0, baris: 0, penuh: totalHal(T[i].hal), mula: ayat[0] || 0, ujung: ayat.at(-1) || 0, dapat: 0, sisaBaris: 0, dari: 0, sampai: 0 };
+    ayat.forEach((v) => {
+      const h = d.hafal[v]; r.hal += bobot[v]; r.baris += br[v]; if (i < n) milik[v] = 1;
+      if (!h) { r.sisaBaris += br[v]; r.dari = r.dari || v; r.sampai = v; } else { r.dapat += bobot[v]; if (i < n) { isi(h, bobot[v]); if (h > tuntas) tuntas = h; } }
+    });
+    r.selesai = r.sisaBaris < LUNAS; r.sisa = r.selesai ? 0 : r.hal - r.dapat; r.geser = ayat.length > 0 && (r.mula !== ayatUrut(T[i].a) || r.ujung !== T[i].sampai); return r;
+  });
+  for (let v = 1; v < 6237; v++) { const h = d.hafal[v]; if (h && !milik[v] && !(sendiri && h < m)) luar.push([h, bobot[v], juzKe(v), br[v]]); }   // yang sudah dihafal sebelum semesternya mulai bukan tambahan semester ini
+  const per = semua.slice(0, n), ini = per[n - 1], lunas = per.every((x) => x.selesai), hutangPer = per.slice(0, n - 1).filter((x) => !x.selesai), hutang = jumlah(hutangPer, 'sisa'), hutangBaris = jumlah(hutangPer, 'sisaBaris');
+  if (lunas) luar.forEach(([h, b]) => isi(Math.max(h, tuntas), b));               // hafalan di luar jatah semester ini baru dihitung setelah kewajibannya selesai
+  awal -= jumlah(per.slice(0, n - 1), 'hal');
+  const luarJuz = {}; if (lunas) luar.forEach(([, b, j]) => { luarJuz[j] = (luarJuz[j] || 0) + b; });   // buat peta juz: yang ini digambar hijau
+  const lewat = kini > selesai, nanti = kini < mulai, r = {
+    jenis: 'sekolah', luarJuz, n, kelas: T[n - 1].kelas, mulai, selesai, mula: ini.mula, sampai: ini.ujung, hal: ini.hal, penuh: ini.penuh, dapat: ini.dapat, per, geser: ini.geser, depan: semua[n] || null, hutang, hutangBaris, hutangPer, awal, tambah, lewat, luar: luar.reduce((a, x) => a + x[1], 0), luarBaris: luar.reduce((a, x) => a + x[3], 0),
+    murojaah: !T[n - 1].hal, tamat: !ini.hal && !hutangPer.length, tercapai: ini.selesai, tol: batasLonggar(ini.hal), sisaBaris: hutangBaris + (ini.selesai ? 0 : ini.sisaBaris)
   };
-  const semua = T.filter((x) => x.hal).map((x) => ({ n: x.n, ruas: [[x.a, x.z]] }));
-  for (let k = T[5].z, m = 7; k < 6236 && m < 20; m++) { const z = urutan(akhirHafal(juzHafal(ayatUrut(k)))) + 1; semua.push({ n: m, ruas: [[k, z]] }); k = z; }
-  const target = semua.filter((x) => ukur(x).baris >= LUNAS); if (!target.length) return null;
-  const pakai = s.terdaftar > S.hitung ? s.terdaftar : S.hitung, t0 = pakai && pakai < kini ? pakai : kini, semPada = (t) => Math.min(n, Math.max(1, n + paruh(t) - paruh(kini)));
-  const slot = (m) => { while (m < 7 && !T[m - 1].hal) m++; return m; };     // semester murojaah dilewati
-  const c0 = semPada(t0), [a0, z0] = masaNanti(c0, n, kini), hari = hariSekolah(t0 > a0 ? t0 : a0, z0), pertama = (x) => slot(hari && ukur(x).baris / hari < (p.min + p.maks) / 2 + .001 ? c0 : c0 + 1);
-  let mulaiDi = pertama(target[0]);
-  if (target[1] && target[0].n > c0 + 1 && ukur(target[0]).hal < KECIL) { const [x, y] = target; target.splice(0, 2, { n: x.n, ruas: [...x.ruas, ...y.ruas] }); mulaiDi = pertama(target[0]); }
-  const semuanya = target.map((x) => ukur(x)), i = semuanya.findIndex((x) => x.sisaBaris >= LUNAS); if (i < 0) return null;
-  const sejak = i ? dariNomor(Math.max(...semuanya.slice(0, i).map((x) => x.akhir))) : t0, sem = slot(Math.max(n, i ? semPada(sejak) + 1 : mulaiDi));
-  if (sem > 6) return null;
-  const tambah = {}, m0 = nomorHari(sejak); let awal = 0; target[i].ruas.forEach(([a, z]) => { for (let k = a; k < z; k++) { const j = ayatUrut(k), h = H[j]; if (h > 1 && h < m0) awal += bobot[j]; else if (h > 1) { const t = dariNomor(h); tambah[t] = (tambah[t] || 0) + bobot[j]; } } });
-  const r = { jenis: 'lanjutan', ...semuanya[i], mulai: sejak, selesai: masaNanti(sem, n, kini)[1], awal, tambah };
-  r.lewat = kini > r.selesai;
-  r.mestinya = r.lewat ? r.hal : mestinyaPada(r, kini < hariIni() ? kini : geser(kini, -1)); r.sisaHari = r.lewat ? 0 : hariSekolah(kini, r.selesai);
+  r.mestinya = nanti || !r.hal ? 0 : mestinyaPada(r, kini < hariIni() ? kini : geser(kini, -1));   // hari ini belum ditagih, setorannya bisa jadi belum masuk
+  r.beda = r.dapat - r.mestinya;
+  r.status = !lunas && awalKosong(s, kini) ? 'belum' : hutangPer.length ? 'hutang' : r.tercapai ? (r.luar > .03 && !r.murojaah ? 'lebih' : 'sesuai') : nanti ? 'nanti' : lewat || r.beda < -r.tol ? 'kurang' : 'sesuai';
+  r.kurangnya = r.status === 'hutang' ? hutang : r.status !== 'kurang' ? 0 : lewat ? ini.sisa : -r.beda; r.kurangBaris = r.status === 'hutang' ? hutangBaris : r.hal ? r.kurangnya * ini.baris / r.hal : 0;
+  r.sisaHari = lewat ? 0 : hariSekolah(nanti ? mulai : kini, selesai);
   return r;
 }
 
@@ -225,54 +220,50 @@ export function statusTarget(t, wali) {
   if (t.status === 'nanti') return ['biasa', 'kalender', `Mulai ${tgl(t.mulai)}`];
   if (t.status === 'hutang') return ['ulang', 'target', `${wali ? 'Perlu kejar' : 'Sisa semester lalu'} ${h}`];
   if (t.status === 'kurang') return ['ulang', 'target', `${t.lewat ? 'Kurang' : wali ? 'Perlu kejar' : 'Tertinggal'} ${h}`];
-  if (t.jenis === 'sekolah' && t.status === 'lebih') return ['lanjut', 'naik', t.lanjutan ? 'Target lanjutan' : 'Semua target selesai'];   // hijau: ada hafalan yang sudah lewat target semester ini
+  if (t.jenis === 'sekolah' && t.status === 'lebih') return ['lanjut', 'naik', 'Melebihi target'];   // hijau: jatah semester ini selesai dan sudah nambah lagi
   if (t.tamat) return t.murojaah ? ['baik', 'buku', 'Murojaah 5 juz'] : ['baik', 'cek', 'Semua target selesai'];
   return t.status === 'lebih' ? ['baik', 'naik', 'Melebihi target'] : ['baik', 'cek', t.tercapai ? 'Target tercapai' : 'Sesuai target'];
 }
 const kapital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-/** Kalimat di bawah judul kalau target semester ininya sudah selesai. */
+/** Kalimat di bawah judul: kenapa suratnya beda dari teman-temannya, atau target semester ininya sudah selesai. */
 export function ketSelesai(t, wali) {
-  if (!t.tercapai || t.murojaah || t.hutangPer.length) return '';
-  const isi = `${t.tamat ? 'semua target sekolah' : 'target sekolah semester ini'} sudah selesai`, lanjut = t.status === 'lebih' && t.lanjutan;
-  return wali ? `Masyaallah, ${isi}.${lanjut ? ' Sekarang ananda lanjut ke target baru.' : ''}` : `${kapital(isi)}${lanjut ? ', jadi lanjut ke target baru' : ''}.`;
-}
-/** Batas waktunya, posisi seharusnya kalau tertinggal, dan kira-kira kapan selesainya. a: porsi paling sedikit sehari. */
-export function waktuLanjutan(x, { a = aturPorsi().min, wali = false, kini = hariIni() } = {}) {
-  if (x.lewat) return `Batasnya ${tgl(x.selesai, 'sedang')} sudah lewat, sisanya dilanjutkan di semester berikutnya.`;
-  const perlu = Math.ceil(x.sisaBaris / (x.sisaHari || 1) - .01);
-  return `Paling lambat ${tgl(x.selesai, 'sedang')}. ${x.mestinya - x.dapat > batasLonggar(x.hal) ? `${wali ? 'Idealnya' : 'Harusnya'} sekarang sudah ${angka(x.mestinya)} halaman. ` : ''}${perlu > a ? `Supaya selesai tepat waktu, perlu sekitar ${perlu} baris sehari.` : `Kalau rutin ${a} baris sehari, selesai sekitar ${tgl(hariKe(kini, Math.ceil(x.sisaBaris / a - .01)), 'sedang')}.`}`;
+  if (t.murojaah || t.hutangPer.length || t.status === 'belum') return '';
+  const lebih = t.n === 1 ? 'sudah mulai lebih dulu' : 'sudah lewat target sekolah';
+  if (!t.tercapai) return !t.geser ? '' : wali ? `Masyaallah, hafalan ananda ${lebih}. Jumlah halamannya sama dengan teman-temannya, surat dan ayatnya yang menyesuaikan.` : `Hafalannya ${lebih}. Jumlah halamannya tetap sama, surat dan ayatnya yang menyesuaikan.`;
+  const isi = `${t.tamat ? 'semua target sekolah' : 'target sekolah semester ini'} sudah selesai`, tambah = t.status === 'lebih' ? ' Tambahan hafalannya tetap dicatat.' : '';
+  return `${wali ? `Masyaallah, ${isi}` : kapital(isi)}.${tambah}`;
 }
 /**
  * Rincian target sekolah: [judul, isi, keterangan, bar, kelas CSS, surat]. berikut: ayat awal setoran berikutnya. rata: hasil rataBaris().
- * layar: dipakai di aplikasi, jadi ada bar tiap semester. Yang tampil cuma dua semester di kelasnya, dan yang belum dijalani selalu kosong walau hafalannya sudah sampai situ. Tanpa itu cuma kalimatnya, buat pesan WA.
+ * layar: dipakai di aplikasi, jadi ada bar tiap semester. Yang tampil cuma dua semester di kelasnya, dan yang belum dijalani selalu kosong. Tanpa itu cuma kalimatnya, buat pesan WA.
  * surat: nama surat dan ayatnya. Di layar dipisah supaya bisa ditulis sebesar judulnya, di pesan WA jadi awal keterangannya.
- * bar: { isi, warna, hal, luar, ket }. isi: 0–1. Tiga yang terakhir cuma ada kalau hafalannya sudah lewat target semester ini: halaman targetnya, halaman yang lewat (termasuk yang dibawa dari sebelum pakai aplikasi), dan kalimatnya.
+ * bar: { isi, warna, hal, luar, ket }. isi: 0–1. Tiga yang terakhir cuma ada kalau hafalannya sudah lewat target semester ini: halaman targetnya, halaman yang lewat, dan kalimatnya.
+ * Isian ketujuh, geser: suratnya beda dari tabel sekolah, di layar diberi label hijau Lanjutan.
  */
 export function rinciSekolah(t, { wali = false, berikut = 0, rata = null, semua = [t], kini = hariIni(), layar = false } = {}) {
-  const d = [], p = porsi(semua), { min, maks } = aturPorsi(), x = t.lanjutan, hijau = t.status === 'lebih';
-  const tulis = (judul, isi, { surat = '', batas = '', ket = '', bar = null, kelas = '' } = {}) => {
+  const d = [], p = porsi(semua), { min, maks } = aturPorsi(), hijau = t.status === 'lebih', penuh = t.penuh, lewat = `Sudah lewat ${banyak(t.luar, t.luarBaris)} dari target.`;
+  const tulis = (judul, isi, { surat = '', batas = '', ket = '', bar = null, kelas = '', geser: tag = false } = {}) => {
     const awal = layar ? batas && kapital(batas) : `${surat}${surat && batas ? ', ' : ''}${batas}`;
-    d.push([judul, isi, [awal && `${awal}.`, ket].filter(Boolean).join(' '), bar, kelas, layar ? surat : '']);
+    d.push([judul, isi, [awal && `${awal}.`, ket].filter(Boolean).join(' '), bar, kelas, layar ? surat : '', tag]);
   };
-  const sampai = t.sampai ? `Sampai ${teksAyat(t.sampai)}` : '', batas = `paling lambat ${tgl(t.selesai, 'sedang')}`, judul = layar ? `Semester ${t.n}` : 'Target semester ini', satunya = layar && t.status !== 'belum' && t.per.find((y) => y.kelas === t.kelas && y.n !== t.n);
+  const sampai = !t.sampai ? '' : t.geser ? rentangAyat(t.mula, t.sampai) : `Sampai ${teksAyat(t.sampai)}`, batas = `paling lambat ${tgl(t.selesai, 'sedang')}`, judul = layar ? `Semester ${t.n}` : 'Target semester ini', dulu = layar && t.status !== 'belum' && !(t.n % 2) && t.per[t.n - 2], depan = layar && t.status !== 'belum' && t.depan;
   if (t.status === 'hutang') {
     const kelar = `Kalau rutin ${p.a} baris sehari, selesai sekitar ${tgl(hariKe(kini, Math.ceil(t.hutangBaris / p.a - .01)))}.`, h = t.hutangPer, nama = (y) => `Sisa semester ${y}`, bar = (y) => ({ isi: jumlah(y, 'dapat') / jumlah(y, 'hal'), warna: 'sisa' });
     if (h.length > 2) tulis(nama(`${h[0].n}–${h.at(-1).n}`), banyak(t.hutang, t.hutangBaris), { surat: `Mulai dari ${teksAyat(h[0].dari)}`, ket: kelar, bar: bar(h) });
     else h.forEach((y, i) => tulis(nama(y.n), banyak(y.sisa, y.sisaBaris), { surat: rentangAyat(y.dari, y.sampai), ket: i < h.length - 1 ? '' : kelar, bar: bar([y]) }));
   }
-  if (satunya && satunya.n < t.n && satunya.selesai) tulis(`Semester ${satunya.n}`, 'Selesai', { bar: { isi: 1 } });
-  if (t.tamat && !t.murojaah && !layar) tulis('Semua target sekolah', 'Selesai', { ket: wali ? 'Masyaallah.' : '' });
+  if (dulu && dulu.selesai) tulis(`Semester ${dulu.n}`, 'Selesai', { bar: { isi: 1 } });
+  if (t.tamat && !t.murojaah) tulis(layar ? judul : 'Semua target sekolah', 'Selesai', { ket: wali ? 'Masyaallah.' : '', bar: { isi: 1 }, kelas: 'kini' });
   else if (t.murojaah) tulis(`Semester ${t.n}`, 'Murojaah 5 juz', { ket: `Persiapan tasmi' akbar, 5 juz satu kali duduk.${t.tamat ? '' : ' Yang belum selesai dikejar dulu.'}`, kelas: 'kini' });
-  else if (t.status === 'belum') tulis(judul, `${totalHal(t.hal)} halaman`, { surat: sampai, batas, kelas: 'kini' });
-  else if (t.tercapai) tulis(judul, layar ? `${totalHal(t.hal)} dari ${totalHal(t.hal)} halaman` : 'Selesai', { surat: sampai, bar: { isi: 1, ...(hijau && { hal: t.hal, luar: t.luar, ket: `Sudah lewat ${banyak(t.luar, t.luarBaris)} dari target.` }) }, kelas: 'kini' });
-  else if (t.status === 'nanti') tulis(layar ? judul : `Target semester ${t.n}`, `Mulai ${tgl(t.mulai)}`, { surat: sampai, batas: `${totalHal(t.hal)} halaman`, ket: t.n === 1 ? 'Sebelum itu fokus takhosus tahsin.' : '', bar: { isi: t.dapat / t.hal }, kelas: 'kini' });
+  else if (t.status === 'belum') tulis(judul, `${penuh} halaman`, { surat: `Sampai ${teksAyat(tabelSekolah()[t.n - 1].sampai)}`, batas, kelas: 'kini' });
+  else if (t.tercapai) tulis(judul, layar ? `${penuh} dari ${penuh} halaman` : 'Selesai', { surat: sampai, geser: t.geser, ket: hijau && !layar ? lewat : '', bar: { isi: 1, ...(hijau && { hal: t.hal, luar: t.luar, ket: lewat }) }, kelas: 'kini' });
+  else if (t.status === 'nanti') tulis(layar ? judul : `Target semester ${t.n}`, `Mulai ${tgl(t.mulai)}`, { surat: sampai, batas: `${penuh} halaman`, ket: t.n === 1 ? 'Sebelum itu fokus takhosus tahsin.' : '', bar: { isi: t.dapat / t.hal }, kelas: 'kini', geser: t.geser });
   else {
     const ket = t.status === 'sesuai' ? (t.beda > t.tol ? `${wali ? 'Masyaallah, lebih' : 'Lebih'} cepat ${angka(t.beda)} halaman dari jadwal.` : '') : t.status !== 'kurang' ? '' : t.lewat ? `Sisanya dilanjutkan di ${t.n % 2 ? `semester ${t.n + 1}` : `kelas ${NAMA_KELAS[t.kelas + 1] || 'berikutnya'}`}.` : `${wali ? 'Idealnya' : 'Harusnya'} sekarang sudah ${angka(t.mestinya)} halaman.`;
-    tulis(judul, `${angka(t.dapat)} dari ${totalHal(t.hal)} halaman`, { surat: sampai, batas, ket, bar: { isi: t.dapat / t.hal }, kelas: 'kini' });
+    tulis(judul, `${angka(Math.min(t.dapat, penuh - .1))} dari ${penuh} halaman`, { surat: sampai, batas, ket, bar: { isi: t.dapat / t.hal }, kelas: 'kini', geser: t.geser });
   }
   if (t.status === 'belum') { tulis('Hafalan awal', wali ? 'Sedang dilengkapi' : 'Belum diisi', { ket: wali ? 'Hafalan ananda sebelum pakai aplikasi lagi dilengkapi sekolah. Nanti hitungannya muncul di sini.' : 'Isi dulu sudah hafal sampai mana, supaya statusnya kebaca.' }); return d; }
-  if (x) tulis('Target baru', `${angka(x.dapat)} dari ${totalHal(x.hal)} halaman`, { surat: rentangAyat(x.dari, x.sampai), ket: waktuLanjutan(x, { a: p.a, wali, kini }), kelas: hijau ? 'baru hijau' : 'baru' });
-  if (satunya && satunya.n > t.n) tulis(`Semester ${satunya.n}`, `Mulai ${tgl(masaNanti(satunya.n, t.n, kini)[0])}`, { ket: satunya.hal ? '' : "Murojaah 5 juz, persiapan tasmi' akbar.", bar: satunya.hal ? { isi: 0 } : null, kelas: 'nanti' });
+  if (depan) tulis(`Semester ${depan.n}`, `Mulai ${tgl(masaNanti(depan.n, t.n, kini)[0])}`, { surat: depan.ujung ? rentangAyat(depan.mula, depan.ujung) : '', ket: depan.hal ? `${depan.penuh} halaman.` : tabelSekolah()[depan.n - 1].hal ? '' : "Murojaah 5 juz, persiapan tasmi' akbar.", bar: depan.hal ? { isi: 0 } : null, kelas: 'nanti', geser: depan.geser });
   if (adaPorsi(semua)) tulis('Porsi sehari', p.teks, { surat: berikut ? `Mulai dari ${teksAyat(berikut)}` : '', ket: p.telat ? `${wali ? 'Biasanya' : 'Normalnya'} ${min === maks ? min : `${min}–${maks}`} baris, ditambah ${wali ? 'supaya cepat terkejar' : t.status === 'hutang' ? 'sampai sisanya selesai' : p.telat.jenis === 'khusus' ? 'sampai target khususnya kekejar' : 'sampai kekejar'}.` : '' });
   if (rata) tulis('Rata-rata setoran', `${angka(rata.baris)} baris sehari`, { ket: `${rata.n} hari sekolah terakhir.` });
   return d;

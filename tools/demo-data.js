@@ -6,17 +6,20 @@ function isiDemo(api, GAS) {
   pakai('Musyrif', 'KODE', 'A01', { NAMA: 'Ustadz Koordinator', PIN: '111111' });
   const A = api('login', 'A01', '111111').token;
   [['Ustadz Fulan', '222222'], ['Ustadzah Fulanah', '333333']].forEach((m, i) => { api('simpanMusyrif', A, { nama: m[0] }, true); pakai('Musyrif', 'KODE', 'M0' + (i + 1), { PIN: m[1] }); });
-  const santri = [['1001', 'Contoh Ahmad', '7A', 'L', 'Tahfizh', 'M01', 'sesuai', 0.95], ['1002', 'Contoh Bilal', '7A', 'L', 'Tahfizh', 'M01', 'hutang', 0.6], ['1003', 'Contoh Hamzah', '8A', 'L', 'Tahfizh', 'M01', 'lebih', 0.9],
+  const santri = [['1001', 'Contoh Ahmad', '7A', 'L', 'Tahfizh', 'M01', 'sesuai', 0.95], ['1002', 'Contoh Bilal', '7A', 'L', 'Tahfizh', 'M01', 'hutang', 0.6], ['1003', 'Contoh Hamzah', '8A', 'L', 'Tahfizh', 'M01', 'lanjut', 0.9],
     ['1004', 'Contoh Umar', '8B', 'L', 'Tahsin', 'M01', '', 0.8], ['1005', 'Contoh Zaid', '9A', 'L', 'Tahfizh', 'M01', 'hutang', 0.35], ['1006', 'Contoh Salman', '7B', 'L', 'Tahsin', 'M01', '', 0.7],
     ['2001', 'Contoh Aisyah', '7A', 'P', 'Tahfizh', 'M02', 'lebih', 0.95], ['2002', 'Contoh Hafshah', '8A', 'P', 'Tahfizh', 'M02', 'kurang', 0.75], ['2003', 'Contoh Maryam', '8B', 'P', 'Tahsin', 'M02', '', 0.85], ['2004', 'Contoh Zainab', '9B', 'P', 'Tahfizh', 'M02', 'tamat', 0.8]];
   const kirim = [], absen = [];
   // Hafalan contoh dibuat relatif ke tabel target sekolah di tanggal sekarang, jadi kapan pun demonya dibuka statusnya beragam.
   const mula = []; SURAT.reduce((a, s) => { mula.push(a); return a + s[1]; }, 1);
   const urut = []; [[77, 113], [66, 76], [57, 65], [50, 56], [45, 49], [0, 44]].forEach(([a, z]) => { for (let i = mula[a]; i < mula[z] + SURAT[z][1]; i++) urut.push(i); });
-  const ke = (s, n) => urut.indexOf(mula[s - 1] + n - 1) + 1, UJUNG = [0, ke(88, 26), ke(114, 6), ke(60, 13), ke(55, 78), ke(50, 45), ke(50, 45)], bulan = +hari(0).slice(5, 7), ganjil = bulan > 6;
-  const posisi = (kelas, mau) => {
-    const n = (kelas - 7) * 2 + (ganjil ? 1 : 2), y = hari(0).slice(0, 4), a = Date.parse(y + (n === 1 ? '-11-01' : ganjil ? '-07-01' : '-01-01')), z = Date.parse(y + (ganjil ? '-12-31' : '-05-31')), f = Math.min(1, Math.max(0, (Date.parse(hari(0)) - a) / (z - a)));
-    const harap = UJUNG[n - 1] + f * (UJUNG[n] - UJUNG[n - 1]); return Math.max(60, Math.round({ sesuai: harap + 5, lebih: UJUNG[n] + 45, kurang: Math.max(UJUNG[n - 1], harap - 75), hutang: n > 1 ? UJUNG[n - 1] - 60 : harap - 90, tamat: UJUNG[5] }[mau]));
+  const ke = (s, n) => urut.indexOf(mula[s - 1] + n - 1) + 1, UJUNG = [0, ke(88, 26), ke(114, 6), ke(60, 13), ke(55, 78), ke(50, 45), ke(50, 45)], HAL = [0, 11, 12, 30, 25, 26, 0], bulan = +hari(0).slice(5, 7), ganjil = bulan > 6;
+  /** [hari pertama setorannya, hafalan waktu itu, hafalan sekarang]. Semesternya belum lama mulai: setorannya dari awal semester, supaya jatah satu semesternya kelihatan utuh. */
+  const jalan = (kelas, mau) => {
+    const n = (kelas - 7) * 2 + (ganjil ? 1 : 2), y = hari(0).slice(0, 4), a = Date.parse(y + (n === 1 ? '-11-01' : ganjil ? '-07-01' : '-01-01')), z = Date.parse(y + (ganjil ? '-12-31' : '-05-31')), kini = Date.parse(hari(0));
+    const bagian = (t) => Math.min(1, Math.max(0, (t - a) / (z - a))), lama = Math.round((kini - a) / 864e5), dari = lama > 0 && bagian(kini - 62 * 864e5) < 0.3 ? -lama : -62, f0 = bagian(kini + dari * 864e5), f = bagian(kini), [p, q] = [UJUNG[n - 1], UJUNG[n]], di = (x) => p + x * (q - p);
+    const cepat = mau === 'lebih' && f > 0.25, [awal, akhir] = { sesuai: [di(f0), di(f) + 5], lebih: cepat ? [di(f0), q + 45] : [q + 30, q + 40 + f * HAL[n] * 20], lanjut: [q + 30, q + 38 + (f - f0) * HAL[n] * 20], kurang: [di(f0 * 0.7), Math.max(p + 8, di(f * 0.7) - 40)], hutang: n > 1 ? [p - 150, p - 60] : [0, di(f) - 90], tamat: [UJUNG[5] - 90, UJUNG[5]] }[mau];
+    return [dari, Math.max(0, Math.round(awal)), Math.max(60, Math.round(akhir))];
   };
   const ALASAN = [['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Sakit', ''], ['Hadir tidak setor', 'Persiapan', 'Lomba cerdas cermat'], ['Tidak hadir', 'Izin', ''], ['Hadir tidak setor', 'Ujian', ''], ['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Alpha', ''], ['Tidak hadir', 'Lainnya', 'Acara keluarga']];
   // Beberapa tanggal sengaja dikosongkan supaya angka merahnya kelihatan. Yang ke-6 tanggal merah
@@ -26,11 +29,11 @@ function isiDemo(api, GAS) {
   const nilai = (mutu) => Array.from({ length: 5 }, (_, i) => { const x = acak() * (i === 4 ? 0.8 : 1); return x < mutu * 0.55 ? 'A' : x < mutu * 1.05 ? 'B' : x < 0.97 ? 'C' : 'D'; });
   const bagus = ['Alhamdulillah lancar, pertahankan', 'Bacaannya makin tenang', 'Ghunnah sudah lebih jelas'], perbaiki = ["Panjang mad thabi'i masih kurang", 'Makhraj ض perlu dilatih', 'Perlu murojaah sebelum lanjut'];
   santri.forEach((s, k) => {
-    const [id, nama, kelas, jk, halaqoh, musyrif, mau, rajin] = s, maju = [];
+    const [id, nama, kelas, jk, halaqoh, musyrif, mau, rajin] = s, maju = [], [dari, awal, akhir] = mau ? jalan(+kelas[0], mau) : [-62, 0, 0];
     api('simpanSantri', A, { id, nama, kelas, jk, halaqoh, musyrif, juzAwal: [], wa: '' }, true);
     pakai('Santri', 'NIS', id, { PIN_SANTRI: '444444', PIN_ORTU: '555555', TERDAFTAR: hari(-70) });
     let jilid = 3 + k % 3, lembar = 4;
-    for (let d = -62; d <= 0; d++) {
+    for (let d = dari; d <= 0; d++) {
       if (pekanan(d) || kosong(id, d)) continue;
       if (acak() > rajin * 0.78 || (d === 0 && k % 2) || (id === '1005' && d > -11)) {
         const s = id === '1005' && d > -11 ? ALASAN[1] : pilih(ALASAN); if (d !== 0 || k === 1 || k === 3) absen.push({ id: 'absen-' + id + '-' + hari(d).replace(/-/g, ''), tgl: hari(d), santri: id, hadir: s[0], alasan: s[1], catatan: s[2] });
@@ -39,14 +42,14 @@ function isiDemo(api, GAS) {
       const n = nilai(rajin), lanjut = n[0] < 'C' || acak() < 0.3, x = { id: 'demo-' + id + '-' + (d + 100), tgl: hari(d), santri: id, nilai: n, hasil: lanjut ? 'Lanjut' : 'Ulangi', catatan: acak() < 0.35 ? pilih(lanjut ? bagus : perbaiki) : '' };
       if (halaqoh === 'Tahsin') { Object.assign(x, { keg: 'Tahsin', materi: 'iqro', jilid, dari: lembar, sampai: lembar + 1 }); if (lanjut) { lembar += 2; if (lembar > 30) { lembar = 1; jilid = Math.min(6, jilid + 1); } } }
       else if (acak() < 0.3 && mau !== 'hutang') { const a = 5673 + Math.floor(acak() * 180); Object.assign(x, { keg: 'Murojaah', materi: 'quran', dari: a, sampai: a + 20 }); }
-      else { Object.assign(x, { keg: 'Ziyadah', materi: 'quran' }); maju.push([x, 6 + Math.floor(acak() * 7), lanjut]); }
+      else { Object.assign(x, { keg: 'Ziyadah', materi: 'quran' }); maju.push([x, lanjut]); }
       kirim.push(x);
     }
     if (!mau) return;
-    // Panjang tiap setoran disesuaikan supaya setoran terakhirnya berhenti di posisi yang dimau. Sebelum itu masuk hafalan awal.
-    const akhir = posisi(+kelas[0], mau), jumlah = maju.reduce((n, [, p, l]) => n + (l ? p : 0), 0), skala = Math.min(1, (akhir - 1) / jumlah); let p = Math.max(0, akhir - Math.round(jumlah * skala));
+    // Panjang tiap setoran disesuaikan supaya jalannya rata dari hafalan awal sampai posisi yang dimau
+    const banyak = maju.filter((m) => m[1]).length || 1; let p = awal, kali = 0;
     api('simpanHafalan', A, [{ id, sampai: p ? urut[p - 1] : 0 }]);
-    maju.forEach(([x, n, lanjut]) => { let q = Math.min(6235, p + Math.max(1, Math.round(n * skala)) - 1); while (urut[q] - urut[p] !== q - p) q--; Object.assign(x, { dari: urut[p], sampai: urut[q] }); if (lanjut) p = q + 1; });
+    maju.forEach(([x, lanjut]) => { let q = Math.min(6235, Math.max(p, awal + Math.round((akhir - awal) * (kali + 1) / banyak) - 1)); while (urut[q] - urut[p] !== q - p) q--; Object.assign(x, { dari: urut[p], sampai: urut[q] }); if (lanjut) { p = q + 1; kali++; } });
   });
   kirim.push({ id: 'demo-tasmi-1003', tgl: hari(-9), santri: '1003', keg: "Tasmi' 1 juz", juz: [30], materi: 'quran', nilai: ['A', 'B', 'A', 'B', 'A'], hasil: 'Lanjut', catatan: '' });
   // Dua anak punya target khusus: satu tambahan buat pekan-pekan ini, satu lagi karena semua target sekolahnya sudah lewat
