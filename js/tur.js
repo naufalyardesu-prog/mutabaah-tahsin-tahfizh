@@ -49,7 +49,7 @@ const setoranBaru = (di) => [
 ];
 const halamanSantri = [
   { titik: 1, di: 'detail-1001', sudah: ['sakit', 'setor'], sel: '.tombol3', t: 'Ini halaman tiap santri: input data, kirim laporan, dan target khusus kalau anaknya perlu target sendiri.' },
-  { sel: '.rinci>div', t: 'Bar biru: target sekolah, otomatis ikut kelas dan semester santrinya. Kuning: masih ada sisa semester lalu. Hijau: tambahan setelah targetnya selesai.' },
+  { sel: '.rinci>div', t: 'Bar biru: target sekolah, otomatis ikut kelas dan semester santrinya. Kuning: masih ada sisa semester lalu. Hijau: hafalannya sudah lewat target semester ini.' },
   { sel: '.rinci', t: 'Sisa semester lalu dan porsi sehari dihitung sendiri dari setoran. Normalnya 5–10 baris, yang telat ditambah sampai kekejar.' },
   { sel: kartu('.peta'), t: 'Juz yang berwarna sudah dihafal, urutannya ikut kurikulum mulai juz 30. Yang hijau sudah lewat target semester ini.' },
   { sel: '.riwayat .setoran', t: 'Semua catatan ada di riwayat. Salah input? Pencet catatannya.', tekan: 1 },
@@ -72,7 +72,7 @@ const penutup = (utama, nama) => [
 const wali = (anak) => [
   { titik: 1, di: 'progres', sel: '.kepala h1', t: `Total hafalan ${anak} sampai hari ini.` },
   { sel: '.kartu.akhir', t: 'Setoran terakhir, nilai, dan catatan musyrif. A paling baik, D paling perlu dilatih. <b>Lanjut</b>: boleh tambah ayat baru. <b>Ulangi</b>: setor ulang dulu.' },
-  { sel: '.rinci>div', t: 'Bar biru itu target sekolah semester ini, kalau penuh berarti sudah selesai. Tambahan setelah itu nyambung hijau di bar yang sama.' },
+  { sel: '.rinci>div', t: 'Bar biru itu target sekolah semester ini. Kalau hafalannya sudah lewat target, lebihnya nyambung hijau di bar yang sama.' },
   { sel: '.rinci', t: 'Target semester ini dan porsi setoran sehari. Semuanya dihitung otomatis dari setoran.' },
   { sel: '.peta button', t: 'Juz yang berwarna sudah dihafal. Yang hijau sudah lewat target semester ini. Coba pencet <b>juz 30</b>.', tekan: 1 },
   { sel: '#ket-juz', t: 'Jumlah halaman yang sudah dihafal muncul di sini.' },

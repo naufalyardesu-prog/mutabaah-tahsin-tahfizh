@@ -92,18 +92,17 @@ function kartuHadir(id) {
 }
 const chipTarget = (t) => { const [warna, i, teks] = statusTarget(t, S.saya.peran === 'ortu'); return `<span class="len ${warna}">${ikon(i)}${teks}</span>`; };
 const tagLanjut = (s) => (progres(s, setoranSantri(s.id)).targets.some((t) => t.jenis === 'sekolah' && t.status === 'lebih') ? ' <em class="tag-lanjut">Lanjutan</em>' : '');
-const persen = (n) => `${(Math.min(1, Math.max(0, n || 0)) * 100).toFixed(1)}%`, garisBar = (n) => (n === null || n === undefined ? '' : `<u style="left:${persen(n)}"></u>`);
-/** Bar satu semester, biru. Kuning: sisa semester lalu. Targetnya selesai: biru penuh, dan begitu ada tambahan baru disambung hijau sebanding jumlah halamannya. */
-const barTarget = (b) => (!b ? '' : b.baru > .03 ? `<dd class="rel sambung" aria-hidden="true"><i style="flex:${b.hal.toFixed(1)}"></i><i class="hijau" style="flex:${b.baru.toFixed(2)}"></i></dd>`
-  : `<dd class="rel ${b.warna || ''}${garisBar(b.garis) && ' jalan'}" aria-hidden="true"><i style="width:${persen(b.isi)}"></i>${garisBar(b.garis)}</dd>`);
+const persen = (n) => `${(Math.min(1, Math.max(0, n || 0)) * 100).toFixed(1)}%`;
+/** Bar satu semester, biru. Kuning: sisa semester lalu. Hafalannya sudah lewat target semester itu: disambung hijau, sebanding jumlah halamannya. */
+const barTarget = (b) => (!b ? '' : b.luar ? `<dd class="rel sambung" aria-hidden="true"><i style="flex:${b.hal.toFixed(1)}"></i><i class="hijau" style="flex:${b.luar.toFixed(2)}"></i></dd>`
+  : `<dd class="rel ${b.warna || ''}" aria-hidden="true"><i style="width:${persen(b.isi)}"></i></dd>`);
 /** Nama surat yang pakai tanda hubung tidak boleh patah di tengah baris. */
 const utuh = (t) => esc(t).replace(/[A-Z][a-z]*-[A-Z](?:[a-z]|&#39;)*(?: \d+(?:–\d+)?)?/g, (m) => `<span class="nb">${m}</span>`);
-const barisRinci = (d) => `<dl class="rinci">${d.map(([a, b, c, bar, kelas]) => `<div${kelas ? ` class="${kelas}"` : ''}><dt>${esc(a)}${kelas === 'kini' ? '<span class="sr">, sekarang</span>' : ''}</dt><dd>${esc(b)}</dd>${barTarget(bar)}${c ? `<dd class="kecil">${utuh(c)}</dd>` : ''}</div>`).join('')}</dl>`;
+const barisRinci = (d) => `<dl class="rinci">${d.map(([a, b, c, bar, kelas]) => `<div${kelas ? ` class="${kelas}"` : ''}><dt>${esc(a)}${kelas === 'kini' ? '<span class="sr">, sekarang</span>' : ''}</dt><dd>${esc(b)}</dd>${barTarget(bar)}${c ? `<dd class="kecil">${utuh(c)}${bar && bar.ket ? ` <em class="lewat">${esc(bar.ket)}</em>` : ''}</dd>` : ''}</div>`).join('')}</dl>`;
 const kalimatSelesai = (t, wali) => { const k = ketSelesai(t, wali); return k ? `<p class="kecil">${esc(k)}</p>` : ''; };
-/** Target khusus dengan batang, garis tegaknya posisi seharusnya hari ini. */
+/** Target khusus dengan barnya, atau grafiknya kalau ada. */
 function blokKhusus(t, h, grafik = '') {
-  const persen = (n) => (t.hal ? Math.min(100, Math.max(0, n / t.hal * 100)) : 100).toFixed(1);
-  return `<div class="sebaris"><${h}>${esc(judulTarget(t))}</${h}>${chipTarget(t)}</div><p class="kecil">${esc(kalimatTarget(t, S.saya.peran === 'ortu'))}</p>${grafik || `<div class="rel jalan" role="img" aria-label="${angka(t.dapat)} dari ${angka(t.hal)} halaman, seharusnya sudah ${angka(t.mestinya)}"><i style="width:${persen(t.dapat)}%"></i>${t.status === 'nanti' ? '' : `<u style="left:${persen(t.mestinya)}%"></u>`}</div>`}`;
+  return `<div class="sebaris"><${h}>${esc(judulTarget(t))}</${h}>${chipTarget(t)}</div><p class="kecil">${esc(kalimatTarget(t, S.saya.peran === 'ortu'))}</p>${grafik || `<div class="rel" role="img" aria-label="${angka(t.dapat)} dari ${angka(t.hal)} halaman, seharusnya sudah ${angka(t.mestinya)}"><i style="width:${persen(t.hal ? t.dapat / t.hal : 1)}"></i></div>`}`;
 }
 /** Target sekolah: semesternya, sisa semester lalu, porsi sehari, dan grafiknya. Target khusus di bawahnya, atau jadi yang utama kalau target sekolahnya sudah lewat semua. */
 function kartuTarget(p, s, d) {
