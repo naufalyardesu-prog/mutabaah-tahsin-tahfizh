@@ -70,6 +70,8 @@ Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yan
 
 Ada di halaman pertama: menu **Halaqoh** buat musyrif, menu **Ringkasan** buat admin. Isinya berapa santri yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir, lalu daftar santrinya. Selama halamannya dibuka, datanya diperbarui sendiri tiap 1 menit.
 
+Admin bisa menyaring per musyrif lewat deretan nama di atas. Kalau musyrifnya lebih dari 8, deretannya otomatis jadi satu tombol **Semua musyrif**: pencet, lalu cari atau pilih namanya.
+
 - **Lihat hari lain:** pakai panah, atau pencet tanggalnya. Garis kuning muncul supaya tidak salah input tanggal. Kalau aplikasinya ditinggal lebih dari 5 menit, tanggalnya balik sendiri ke hari ini.
 - **Halaqoh:** admin bisa memilih halaqoh, yaitu kelompok santri per musyrif. Musyrif cuma melihat halaqohnya sendiri.
 - **Admin** juga melihat santri yang perlu perhatian, dan tombol **PDF** di kanan atas.
