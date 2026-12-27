@@ -7,7 +7,7 @@ import { KEG, PILIH_KEG, labelHasil } from './wa.js';
 import { pasangMushaf } from './mushaf.js';
 
 export let F = null;                                                       // setoran yang lagi diisi
-const T = { hal: 1, panel: false, catatan: false, pilih: 0, buka: 0 };       // keadaan layar: halaman mushaf, panel nilai kebuka, kolom catatan kebuka, ayat yang lagi diketuk
+const T = { hal: 1, panel: false, catatan: false, pilih: 0, buka: 0, awal: '' };       // keadaan layar: halaman mushaf, panel nilai kebuka, kolom catatan kebuka, ayat yang lagi diketuk, dan isi setoran sebelum diubah
 let M = null;                                                              // mushaf yang lagi tampil
 export const jumlahJuz = (keg) => (keg === 'Ujian' ? 1 : +(/^Tasmi' (\d) juz$/.exec(keg) || [])[1] || 0);   // kegiatan yang dicatat per juz, bukan per ayat
 const CEPAT = ['Mad kurang panjang', 'Ghunnah kurang jelas', 'Makhraj perlu dilatih', 'Perlu murojaah dulu', 'Alhamdulillah lancar'];
@@ -15,13 +15,17 @@ const HURUF = ['A', 'B', 'C', 'D'];
 const BISA_IQRO = ['Tahsin'];
 const kunciDraf = () => 'draf:' + S.saya.id;
 const simpanDraf = () => { if (F && !F.edit) kv.set(kunciDraf(), F).catch(() => {}); };
+/** Semua yang bisa diganti di satu setoran, kecuali hasilnya. */
+const isiF = () => JSON.stringify([F.tgl, F.keg, F.materi, F.dari, F.sampai, F.materi === 'iqro' ? F.jilid : 0, F.juz || 0, F.nilai, (F.catatan || '').trim()]);
+/** Mengubah setoran tapi belum ada yang diganti: hasil yang sama tidak bisa disimpan lagi. Yang tadinya ditolak server boleh dikirim ulang apa adanya. */
+const tetap = (hasil) => !!F.edit && !F.gagal && hasil === F.hasil && isiF() === T.awal;
 export const hapusDraf = () => { F = null; kv.del(kunciDraf()).catch(() => {}); };
 
 /** keg: jenis setoran yang dipilih di Input data. Kosong = lanjutkan draf atau pakai bawaan. */
 export async function bukaForm(nis, idEdit, keg, tglInput) {
   Object.assign(T, { catatan: false, pilih: 0 });
   if (idEdit) {
-    if (!(F && F.id === idEdit)) { const x = satuSetoran(idEdit); F = x ? { ...x, nilai: [...x.nilai], edit: true, asal: null } : null; if (F && F.juz && !F.dari) Object.assign(F, { dari: Q.juz[F.juz[0] - 1], sampai: akhirJuz(F.juz[0]) }); if (F && F.keg === 'Ujian' && F.materi === 'quran' && !F.juz) F.juz = juzUjian(F) || [juzKe(F.dari)]; }
+    if (!(F && F.id === idEdit)) { const x = satuSetoran(idEdit); F = x ? { ...x, nilai: [...x.nilai], edit: true, asal: null } : null; if (F && F.juz && !F.dari) Object.assign(F, { dari: Q.juz[F.juz[0] - 1], sampai: akhirJuz(F.juz[0]) }); if (F && F.keg === 'Ujian' && F.materi === 'quran' && !F.juz) F.juz = juzUjian(F) || [juzKe(F.dari)]; if (F) T.awal = isiF(); }
     T.panel = true;
   } else if (!(F && !F.edit && F.santri === nis && (!keg || F.keg === keg))) {
     const d = await kv.get(kunciDraf()).catch(() => null), s = santriId(nis);
@@ -101,15 +105,18 @@ function panelNilai(q) {
     <div class="kisi-nilai">${sel('Semua aspek', 'x', rata)}${ASPEK.map((a, i) => sel(a, i, F.nilai[i])).join('')}</div>
     <div class="cip kecil-cip"><button type="button" data-a="f-buka-catatan" aria-pressed="${!!(T.catatan || F.catatan)}">${F.catatan ? 'Catatan' : '+ Catatan'}</button><button type="button" data-a="f-tanggal">${F.tgl === hariIni() ? 'Hari ini' : tgl(F.tgl, 'sedang')}</button></div>
     ${T.catatan || F.catatan ? `<div class="catatan"><textarea id="f-catatan" data-i="f-catatan" maxlength="500" rows="2" aria-label="Catatan untuk santri dan orang tua" placeholder="Dibaca santri dan orang tua">${esc(F.catatan)}</textarea><div class="cip kecil-cip geser">${CEPAT.map((c) => `<button type="button" data-a="f-cepat" data-v="${esc(c)}">${c}</button>`).join('')}</div></div>` : ''}
-    <div class="hasil">${(F.keg === 'Ujian' ? [['Lanjut', 'cek', 'Simpan, naik juz', 'Lulus'], ['Ulangi', 'ulang', 'Simpan, ujian lagi', 'Belum lulus']] : [['Lanjut', 'cek', 'Simpan, maju'], ['Ulangi', 'ulang', 'Simpan, setor lagi']]).map(([v, i, k, t = v]) => `<button type="button" class="h${v} ${F.nilai[0] ? '' : 'belum'}" data-a="f-simpan" data-v="${v}">${ikon(i)}<span><b>${t}</b><small>${k}</small></span></button>`).join('')}</div>`;
+    <div class="hasil">${tombolHasil()}</div>`;
 }
+const tombolHasil = () => (F.keg === 'Ujian' ? [['Lanjut', 'cek', 'Simpan, naik juz', 'Lulus'], ['Ulangi', 'ulang', 'Simpan, ujian lagi', 'Belum lulus']] : [['Lanjut', 'cek', 'Simpan, maju'], ['Ulangi', 'ulang', 'Simpan, setor lagi']]).map(([v, i, k, t = v]) => `<button type="button" class="h${v} ${F.nilai[0] ? '' : 'belum'}" data-a="f-simpan" data-v="${v}" ${tetap(v) ? 'disabled' : ''}>${ikon(i)}<span><b>${t}</b><small>${tetap(v) ? 'Belum diubah' : k}</small></span></button>`).join('');
+/** Mengetik catatan dan mengganti halaman Iqro' tidak menggambar ulang panelnya, jadi cuma dua tombol ini yang diperbarui. */
+const segarkanHasil = () => { const el = $('#panel .hasil'); if (el && F.edit) el.innerHTML = tombolHasil(); };
 
 /* ---------- Iqro' ---------- */
 function gambarIqro() {
   const el = $('#f-iqro'); if (!el) return;
   el.innerHTML = `<p class="iqro-besar">Iqro' ${F.jilid}, halaman ${F.dari}${F.sampai > F.dari ? '–' + F.sampai : ''}</p>
     <div class="seg" role="group" aria-label="Jilid">${[1, 2, 3, 4, 5, 6].map((j) => `<button type="button" data-a="f-jilid" data-v="${j}" aria-pressed="${+F.jilid === j}" aria-label="Jilid ${j}">${j}</button>`).join('')}</div>
-    <div class="dua">${[['dari', 'Dari halaman'], ['sampai', 'Sampai halaman']].map(([k, t]) => `<div><label for="f-${k}">${t}</label><div class="langkah"><button type="button" data-a="f-hal" data-k="${k}" data-v="-1" aria-label="${t} dikurangi">−</button><input id="f-${k}" data-i="f-iqro" data-k="${k}" type="number" inputmode="numeric" min="1" max="60" value="${F[k] || 1}"><button type="button" data-a="f-hal" data-k="${k}" data-v="1" aria-label="${t} ditambah">+</button></div></div>`).join('')}</div>${ringkasAkhir()}`;
+    <div class="dua">${[['dari', 'Dari halaman'], ['sampai', 'Sampai halaman']].map(([k, t]) => `<div><label for="f-${k}">${t}</label><div class="langkah"><button type="button" data-a="f-hal" data-k="${k}" data-v="-1" aria-label="${t} dikurangi">−</button><input id="f-${k}" data-i="f-iqro" data-k="${k}" type="number" inputmode="numeric" min="1" max="60" value="${F[k] || 1}"><button type="button" data-a="f-hal" data-k="${k}" data-v="1" aria-label="${t} ditambah">+</button></div></div>`).join('')}</div>${ringkasAkhir()}`; segarkanHasil();
 }
 const setHalIqro = (k, n) => { F[k] = Math.min(60, Math.max(1, Math.round(n) || 1)); if (F.sampai < F.dari) { if (k === 'dari') F.sampai = F.dari; else F.dari = F.sampai; } simpanDraf(); gambarIqro(); };
 
@@ -172,7 +179,7 @@ export const aksiForm = {
   },
   'f-panel'(d) { T.panel = !!d.v; tutupPop(); gambarPanel(); if (M && !F.juz) M.kelihatan(F.sampai); },
   'f-buka-catatan'() { if (F.catatan) { $('#f-catatan').focus(); return; } T.catatan = !T.catatan; gambarPanel(); if (T.catatan) $('#f-catatan').focus(); },
-  'f-cepat'(d) { const t = $('#f-catatan'); F.catatan = ((F.catatan.trim() ? F.catatan.trim().replace(/[.,;]?$/, '. ') : '') + d.v).slice(0, 500); t.value = F.catatan; simpanDraf(); },
+  'f-cepat'(d) { const t = $('#f-catatan'); F.catatan = ((F.catatan.trim() ? F.catatan.trim().replace(/[.,;]?$/, '. ') : '') + d.v).slice(0, 500); t.value = F.catatan; simpanDraf(); segarkanHasil(); },
   'm-ayat'(d) { const i = +d.v; if (jumlahJuz(F.keg)) return; if (T.pilih === i) tutupPop(); else bukaPop(i); },
   'm-awal'(d) {                                                             // ayat akhir yang lama dipakai terus kalau ayat awalnya cuma digeser di juz yang sama. Pindah juz berarti bacaan baru
     const pindah = F.dari && bagian(F.dari) !== bagian(+d.v); F.dari = +d.v; if (F.sampai && (pindah || !sahRentang(F.dari, F.sampai))) F.sampai = 0; if (!F.sampai) T.panel = false; simpanDraf(); tutupPop(); tandai(); gambarPanel(); },
@@ -183,7 +190,7 @@ export const aksiForm = {
   'm-cepat'(d) { const h = sahRentang(F.dari, akhirHal(T.hal)) ? T.hal : halKe(F.dari); pilihAkhir(d.v === 'hal' ? akhirHal(h) : d.v === 'juz' ? akhirJuz(juzKe(F.dari)) : akhirSurat(suratKe(F.dari))); simpanDraf(); tutupPop(); tandai(); gambarPanel(); M.kelihatan(F.sampai); }
 };
 export const isianForm = {
-  'f-catatan'(el) { F.catatan = el.value; simpanDraf(); },
+  'f-catatan'(el) { F.catatan = el.value; simpanDraf(); segarkanHasil(); },
   'f-iqro'(el, e) { if (e.type === 'change') setHalIqro(el.dataset.k, +el.value); },
   'f-surat'(el) { const i = $(`#x-${el.dataset.k}-a`); i.max = Q.surat[+el.value][2]; i.value = el.dataset.k === 'dari' ? 1 : i.max; ketManual(); },
   'f-ayat'() { ketManual(); }

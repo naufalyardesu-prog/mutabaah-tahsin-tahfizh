@@ -163,6 +163,7 @@ Libur juga bisa ditempel langsung ke tab **Libur** di Sheet: isi MULAI, SELESAI,
 |---|---|
 | "Server lagi sibuk" | Google lagi penuh, dicoba lagi sendiri. Kalau terus-terusan: URL di `config.js` salah, atau akses deployment bukan "Siapa saja" |
 | "Tanggal atau jam HP ini salah" | Nyalakan tanggal dan jam otomatis di pengaturan HP. Yang telanjur dicatat, betulkan tanggalnya di riwayat santri |
+| Tombol Simpan abu-abu, tidak bisa dipencet | Belum ada isian yang berubah. Begitu ada yang diubah, tombolnya jadi biru. Kalau isinya dikembalikan ke semula, abu-abu lagi |
 | "Jangan tutup aplikasi dulu" | Memori HP penuh atau browsernya mode privat, jadi datanya belum tersimpan di HP. Tunggu sampai terkirim |
 | "Kode server perlu diganti" | Code.gs di Apps Script masih versi lama. Ikuti langkah "Kode server berubah" di atas |
 | Santri tidak muncul di halaqoh | KODE_MUSYRIF kosong atau salah tulis. Cek Ringkasan admin |

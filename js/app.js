@@ -40,7 +40,7 @@ function gambar() {
   const [n, id] = urai(), y = scrollY;
   if (!LAYAR[n] || !boleh[n].includes(S.saya.peran)) return;                // rute belum siap (misalnya baru masuk), nanti digambar pindah()
   let isi; try { isi = LAYAR[n](id); } catch (e) { console.error(e); isi = L.layarGagal(); }
-  jagaGeser(layar, () => { layar.innerHTML = isi; }); layar.className = 'l-' + n; pasangAnimasi();
+  jagaGeser(layar, () => { layar.innerHTML = isi; }); layar.className = 'l-' + n; aturSimpan(layar); pasangAnimasi();
   gambarNav(n);
   if (n === 'setor' || n === 'ubah') siapkanForm();
   if (n === 'akun') isiMushafHP();
@@ -88,7 +88,7 @@ function maju(h) { if ('#' + h === location.hash) return; if (S.latihan) { pergi
 /* ---------- status, pesan singkat, dialog ---------- */
 function status() { const el = $('#status'), s = S.token && !S.habis && !lagiSapa() ? L.statusSinkron() : null; el.hidden = !s; if (s) { el.className = s[0]; el.textContent = s[1]; document.documentElement.style.setProperty('--status', el.offsetHeight + 'px'); } }   // tingginya bisa dua baris atau kena poni HP
 let jamPesan; const pesan = (t) => { const el = $('#pesan'); el.textContent = t; el.classList.add('tampil'); clearTimeout(jamPesan); jamPesan = setTimeout(() => el.classList.remove('tampil'), 3200); };
-const dialog = (h) => { const isi = () => { dlg.innerHTML = `<div tabindex="-1" autofocus>${h}</div>`; if (!dlg.open) { if (S.latihan) dlg.show(); else dlg.showModal(); } }; if (!dlg.open) dlg.innerHTML = ''; jagaGeser(dlg, isi); };   // waktu demo tidak modal, supaya sorotannya bisa di atasnya
+const dialog = (h) => { const isi = () => { dlg.innerHTML = `<div tabindex="-1" autofocus>${h}</div>`; aturSimpan(dlg); if (!dlg.open) { if (S.latihan) dlg.show(); else dlg.showModal(); } }; if (!dlg.open) dlg.innerHTML = ''; jagaGeser(dlg, isi); };   // waktu demo tidak modal, supaya sorotannya bisa di atasnya
 dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 if (matchMedia('(pointer:fine)').matches) layar.addEventListener('click', (e) => { if (e.target.dataset.i === 'pantau-tgl') try { e.target.showPicker(); } catch (x) { /* browser lama: pakai papan ketik */ } });   // di laptop, pencet di mana saja membuka kalender
 let jawab = null;
@@ -286,8 +286,8 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-a]'); if (!el || el.disabled) return;
   const n = el.dataset.a; if (aksiForm[n]) { aksiForm[n](el.dataset, gambar); if (n === 'f-keg') dlg.close(); return; }
   const kunci = `${n}|${el.dataset.v || ''}`; if (!A[n] || lagiJalan.has(kunci)) return;
-  lagiJalan.add(kunci);
-  try { await A[n](el.dataset, el); } catch (err) { pesan(err.kode ? err.message : 'Ada yang error. Coba lagi.'); if (!err.kode) console.error(err); } finally { lagiJalan.delete(kunci); }
+  lagiJalan.add(kunci); const f = el.closest('form');
+  try { await A[n](el.dataset, el); } catch (err) { pesan(err.kode ? err.message : 'Ada yang error. Coba lagi.'); if (!err.kode) console.error(err); } finally { lagiJalan.delete(kunci); if (f && f.isConnected) nyala(f); }
 });
 document.addEventListener('keydown', (e) => { if (!$('.rak') || dlg.open || e.target.matches('input,textarea,select')) return; if (e.key === 'ArrowLeft') geserHal(1); if (e.key === 'ArrowRight') geserHal(-1); });
 
@@ -315,6 +315,23 @@ const tandaiTarget = (f, t) => {
   f.querySelectorAll('[data-a=t-juz]').forEach((b) => b.setAttribute('aria-pressed', t.sampai === akhirHafal(+b.dataset.v))); f.querySelectorAll('[data-a=t-masa]').forEach((b) => b.setAttribute('aria-pressed', m[b.dataset.v].join() === [t.mulai, t.selesai].join()));
 };
 const hitungTarget = (f) => { f.dataset.isi = 1; const t = bacaTarget(f); tandaiTarget(f, t); $('.kena', f).textContent = t.galat || L.kenaTarget(t, santriForm(f)); f.querySelectorAll('.salah').forEach((x) => { x.hidden = true; }); };
+/* Tombol Simpan baru menyala kalau ada isian yang beda dari yang tersimpan. Dikembalikan ke isi semula: mati lagi. */
+const MENYIMPAN = ['santri', 'musyrif', 'libur', 'hitung', 'target', 'hafalan', 'tabel', 'porsi', 'absen', 'catatan-absen'];   // Masuk dan Pakai tidak menyimpan data, jadi selalu bisa dipencet
+/** Isian ini beda dari waktu formnya digambar? Isian tersembunyi menitipkan isi awalnya di data-lama. */
+const beda = (x) => {
+  if (x.type === 'checkbox') return x.checked !== x.defaultChecked;
+  if (x.type === 'hidden') return x.dataset.lama !== undefined && x.value !== x.dataset.lama;
+  if (x.tagName === 'SELECT') { const o = x.options[x.selectedIndex]; return !!o && !o.defaultSelected && (x.selectedIndex > 0 || !!x.querySelector('[selected]')); }
+  return x.defaultValue !== undefined && x.value.trim() !== x.defaultValue.trim();
+};
+/** Target khusus dibandingkan artinya: mengganti tanggal atau pindah cara mengisi saja belum jadi target. */
+const bedaTarget = (f) => {
+  const t = bacaTarget(f), s = santriForm(f)?.target || {}; if (t.galat || [...f.querySelectorAll('[name=juz]')].some(beda)) return true;
+  if (!t.hal && !t.sampai) return !!(s.hal || s.sampai) && !beda(f.elements.cara);
+  return ['hal', 'sampai', 'mulai', 'selesai'].some((k) => t[k] !== s[k]);
+};
+const nyala = (f) => { if (MENYIMPAN.includes(f.dataset.f) && !f.dataset.sibuk) f.querySelector('button.utama').disabled = !([...f.elements].some(beda) && (f.dataset.f !== 'target' || bedaTarget(f))); };
+const aturSimpan = (akar) => akar.querySelectorAll('form[data-f]').forEach(nyala);
 const kosongkan = (i) => { const el = $(`[data-i=${i}]`, dlg); if (el) el.value = ''; };
 const I = {
   't-isi'(el) { hitungTarget(el.form); }, 't-surat'(el) { el.form.elements.ayat.value = el.value === '' ? '' : Q.surat[+el.value][2]; hitungTarget(el.form); },
@@ -334,7 +351,7 @@ const I = {
   'l-hal'(el, e) { if (e.type === 'change' && el.value) { dlg.close(); pindahHal(+el.value); } }
 };
 const halAwal = (id) => { let h = Q.hal.findIndex((x) => x > id); return h < 0 ? 604 : h; };
-['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { const f = e.target.dataset && I[e.target.dataset.i]; if (f && !(t === 'input' && e.target.tagName === 'SELECT') && !(t === 'change' && e.target.type === 'search')) f(e.target, e); }));   // kolom cari cukup 'input': 'change' datang pas hasilnya dipencet, daftarnya ditukar, dan ketukannya hilang
+['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { const f = e.target.dataset && I[e.target.dataset.i]; if (f && !(t === 'input' && e.target.tagName === 'SELECT') && !(t === 'change' && e.target.type === 'search')) f(e.target, e); if (e.target.form && e.target.form.isConnected) nyala(e.target.form); }));   // kolom cari cukup 'input': 'change' datang pas hasilnya dipencet, daftarnya ditukar, dan ketukannya hilang
 
 async function cobaMasuk(id, pin) {
   const tb = $('.lembar-masuk .utama'), salah = $('.lembar-masuk .salah'); tb.disabled = true; tb.textContent = 'Sebentar…'; salah.hidden = true;
@@ -351,7 +368,7 @@ document.addEventListener('submit', async (e) => {
   if (jenis === 'absen') { await simpanAbsen(f.dataset.h, 'Lainnya', d.catatan.trim()); return; }
   if (jenis === 'catatan-absen') { const x = { ...satuAbsen(d.id), absen: true, catatan: d.catatan.trim() }; await catat(x); selesaiAbsen(x); return; }
   if (jenis === 'tanggal') { pakaiTanggal(d.tgl); dlg.close(); return; }
-  const teks = tb.textContent; tb.disabled = true; tb.textContent = 'Menyimpan…';
+  const teks = tb.textContent; f.dataset.sibuk = 1; tb.disabled = true; tb.textContent = 'Menyimpan…';
   const juzAwal = [...f.querySelectorAll('[name=juz]:checked')].map((x) => +x.value), aktif = f.elements.aktif ? f.elements.aktif.checked : true;
   try {
     const gagal = (g) => { salah.textContent = g; salah.hidden = false; salah.scrollIntoView({ block: 'nearest' }); };
@@ -379,7 +396,7 @@ document.addEventListener('submit', async (e) => {
     }
     pesan('Tersimpan.'); if (f.dataset.baru) pergi(`${jenis}-${r.id}`, true); else mundur();
   } catch (err) { if (salah) { salah.hidden = false; salah.textContent = err.kode ? err.message : 'Gagal menyimpan.'; } if (!err.kode) console.error(err); }
-  finally { tb.disabled = false; tb.textContent = teks; }
+  finally { delete f.dataset.sibuk; tb.textContent = teks; nyala(f); }
 });
 
 /* ---------- mulai ---------- */
