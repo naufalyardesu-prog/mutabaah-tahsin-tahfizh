@@ -121,7 +121,8 @@ Di akun orang tua, "sisa semester lalu" dan "tertinggal" ditulis "perlu kejar".
 
 - Di halaman santri ada satu bar tiap semester, cuma dua semester di kelasnya. Semester yang belum dijalani selalu kosong.
 - Bar biru: target sekolah semester itu. Kuning: sisa semester lalu.
-- Begitu hafalannya lewat target, barnya langsung nyambung hijau. Hijaunya target baru buat dia, dan yang dihitung cuma hafalan baru sejak aplikasi dipakai. Garis tegaknya posisi seharusnya hari ini.
+- Biru penuh: target semesternya selesai. Selama belum ada tambahan, barnya tetap biru, termasuk buat yang membawa hafalan dari sebelum aplikasi dipakai. Begitu setor tambahan, tambahannya nyambung hijau di bar yang sama.
+- Garis tegak di bar yang belum selesai: posisi seharusnya hari ini.
 - Target barunya diambil dari potongan kurikulum berikutnya, satu potong per semester. Yang tampil cuma yang lagi dikerjakan. Begitu selesai, berikutnya muncul sendiri.
 - Kalau 5 juz kurikulum sudah selesai, lanjut juz 1, 2, 3, satu juz per semester. Semester 6 tetap murojaah.
 - Sisa potongan yang kurang dari 8 halaman digabung dengan potongan sesudahnya.

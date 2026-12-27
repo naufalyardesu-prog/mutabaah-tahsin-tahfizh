@@ -119,9 +119,9 @@ function nilaiSekolah(s, d, kini) {
   const ini = per[n - 1], lunas = per.slice(0, n).every((x) => x.selesai), hutangPer = per.slice(0, n - 1).filter((x) => !x.selesai), hutang = jumlah(hutangPer, 'sisa'), hutangBaris = jumlah(hutangPer, 'sisaBaris');
   if (lunas) luar.forEach(([h, b]) => isi(Math.max(h, tuntas), b));               // hafalan di luar target semester ini baru dihitung setelah kewajibannya selesai
   awal -= jumlah(per.slice(0, n - 1), 'hal');
-  const luarJuz = {}; if (lunas) luar.forEach(([, b, j]) => { luarJuz[j] = (luarJuz[j] || 0) + b; });   // buat peta juz: yang ini digambar hijau
+  const luarJuz = {}; let tambahan = 0; if (lunas) luar.forEach(([h, b, j]) => { luarJuz[j] = (luarJuz[j] || 0) + b; if (h > 1) tambahan += b; });   // luarJuz: hijau di peta juz. tambahan: yang disetor di aplikasi di luar target semester ini, jadi sambungan hijau di barnya
   const lewat = kini > selesai, nanti = kini < mulai, r = {
-    jenis: 'sekolah', luarJuz, n, kelas: T[n - 1].kelas, mulai, selesai, sampai: T[n - 1].sampai, hal: ini.hal, dapat: ini.dapat, per, hutang, hutangBaris, hutangPer, awal, tambah, lewat, luar: luar.reduce((a, x) => a + x[1], 0),
+    jenis: 'sekolah', luarJuz, tambahan, n, kelas: T[n - 1].kelas, mulai, selesai, sampai: T[n - 1].sampai, hal: ini.hal, dapat: ini.dapat, per, hutang, hutangBaris, hutangPer, awal, tambah, lewat, luar: luar.reduce((a, x) => a + x[1], 0),
     murojaah: !ini.hal, tamat: per.every((x) => x.selesai), tercapai: ini.selesai, tol: batasLonggar(ini.hal), sisaBaris: hutangBaris + (ini.selesai ? 0 : ini.sisaBaris)
   };
   r.mestinya = nanti || r.murojaah ? 0 : mestinyaPada(r, kini < hariIni() ? kini : geser(kini, -1));   // hari ini belum ditagih, setorannya bisa jadi belum masuk
@@ -244,7 +244,7 @@ export function waktuLanjutan(x, { a = aturPorsi().min, wali = false, kini = har
 /**
  * Rincian target sekolah: [judul, isi, keterangan, bar, kelas CSS]. berikut: ayat awal setoran berikutnya. rata: hasil rataBaris().
  * layar: dipakai di aplikasi, jadi ada bar tiap semester. Yang tampil cuma dua semester di kelasnya, dan yang belum dijalani selalu kosong walau hafalannya sudah sampai situ. Tanpa itu cuma kalimatnya, buat pesan WA.
- * bar: { isi, garis, warna, hal, baru }. isi dan garis (posisi seharusnya): 0–1. baru: sambungan hijaunya, cuma ada kalau hafalannya sudah lewat target semester ini.
+ * bar: { isi, garis, warna, hal, baru }. isi dan garis (posisi seharusnya): 0–1. hal dan baru: halaman target semesternya dan tambahannya. Belum ada tambahan: tetap biru penuh.
  */
 export function rinciSekolah(t, { wali = false, berikut = 0, rata = null, semua = [t], kini = hariIni(), layar = false } = {}) {
   const d = [], tulis = (judul, isi, ket = '', bar = null, kelas = '') => d.push([judul, isi, ket.trim(), bar, kelas]), p = porsi(semua), { min, maks } = aturPorsi(), x = t.lanjutan, hijau = t.status === 'lebih';
@@ -258,7 +258,7 @@ export function rinciSekolah(t, { wali = false, berikut = 0, rata = null, semua 
   if (t.tamat && !t.murojaah && !layar) tulis('Semua target sekolah', 'Selesai', wali ? 'Masyaallah.' : '');
   else if (t.murojaah) tulis(`Semester ${t.n}`, 'Murojaah 5 juz', `Persiapan tasmi' akbar, 5 juz satu kali duduk.${t.tamat ? '' : ' Yang belum selesai dikejar dulu.'}`, null, 'kini');
   else if (t.status === 'belum') tulis(judul, `${totalHal(t.hal)} halaman`, `${sampai}, ${batas}.`, null, 'kini');
-  else if (t.tercapai) tulis(judul, layar ? `${totalHal(t.hal)} dari ${totalHal(t.hal)} halaman` : 'Selesai', `${sampai}.`, { isi: 1, hal: t.hal, baru: hijau && x ? { hal: x.hal, isi: x.dapat / x.hal, garis: x.mestinya / x.hal } : null }, 'kini');
+  else if (t.tercapai) tulis(judul, layar ? `${totalHal(t.hal)} dari ${totalHal(t.hal)} halaman` : 'Selesai', `${sampai}.`, { isi: 1, hal: t.hal, baru: t.tambahan }, 'kini');
   else if (t.status === 'nanti') tulis(layar ? judul : `Target semester ${t.n}`, `Mulai ${tgl(t.mulai)}`, `${sampai}, ${totalHal(t.hal)} halaman.${t.n === 1 ? ' Sebelum itu fokus takhosus tahsin.' : ''}`, { isi: t.dapat / t.hal }, 'kini');
   else tulis(judul, `${angka(t.dapat)} dari ${totalHal(t.hal)} halaman`, `${sampai}, ${batas}.${t.status === 'sesuai' ? (t.beda > t.tol ? ` ${wali ? 'Masyaallah, lebih' : 'Lebih'} cepat ${angka(t.beda)} halaman dari jadwal.` : '') : t.status !== 'kurang' ? '' : t.lewat ? ` Sisanya dilanjutkan di ${t.n % 2 ? `semester ${t.n + 1}` : `kelas ${NAMA_KELAS[t.kelas + 1] || 'berikutnya'}`}.` : ` ${wali ? 'Idealnya' : 'Harusnya'} sekarang sudah ${angka(t.mestinya)} halaman.`}`, { isi: t.dapat / t.hal, garis: t.status === 'hutang' ? null : t.mestinya / t.hal }, 'kini');
   if (t.status === 'belum') { tulis('Hafalan awal', wali ? 'Sedang dilengkapi' : 'Belum diisi', wali ? 'Hafalan ananda sebelum pakai aplikasi lagi dilengkapi sekolah. Nanti hitungannya muncul di sini.' : 'Isi dulu sudah hafal sampai mana, supaya statusnya kebaca.'); return d; }

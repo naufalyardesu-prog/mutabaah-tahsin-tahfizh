@@ -93,8 +93,8 @@ function kartuHadir(id) {
 const chipTarget = (t) => { const [warna, i, teks] = statusTarget(t, S.saya.peran === 'ortu'); return `<span class="len ${warna}">${ikon(i)}${teks}</span>`; };
 const tagLanjut = (s) => (progres(s, setoranSantri(s.id)).targets.some((t) => t.jenis === 'sekolah' && t.status === 'lebih') ? ' <em class="tag-lanjut">Lanjutan</em>' : '');
 const persen = (n) => `${(Math.min(1, Math.max(0, n || 0)) * 100).toFixed(1)}%`, garisBar = (n) => (n === null || n === undefined ? '' : `<u style="left:${persen(n)}"></u>`);
-/** Bar satu semester, biru. Kuning: sisa semester lalu. Kalau hafalannya sudah lewat target, langsung disambung bar hijau buat target barunya, lebarnya sebanding jumlah halamannya. */
-const barTarget = (b) => (!b ? '' : b.baru ? `<dd class="rel sambung" aria-hidden="true"><i style="flex:${b.hal.toFixed(1)}"></i><span class="hijau" style="flex:${b.baru.hal.toFixed(1)}"><i style="width:${persen(b.baru.isi)}"></i>${garisBar(b.baru.garis)}</span></dd>`
+/** Bar satu semester, biru. Kuning: sisa semester lalu. Targetnya selesai: biru penuh, dan begitu ada tambahan baru disambung hijau sebanding jumlah halamannya. */
+const barTarget = (b) => (!b ? '' : b.baru > .03 ? `<dd class="rel sambung" aria-hidden="true"><i style="flex:${b.hal.toFixed(1)}"></i><i class="hijau" style="flex:${b.baru.toFixed(2)}"></i></dd>`
   : `<dd class="rel ${b.warna || ''}${garisBar(b.garis) && ' jalan'}" aria-hidden="true"><i style="width:${persen(b.isi)}"></i>${garisBar(b.garis)}</dd>`);
 /** Nama surat yang pakai tanda hubung tidak boleh patah di tengah baris. */
 const utuh = (t) => esc(t).replace(/[A-Z][a-z]*-[A-Z](?:[a-z]|&#39;)*(?: \d+(?:–\d+)?)?/g, (m) => `<span class="nb">${m}</span>`);
