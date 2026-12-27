@@ -243,7 +243,7 @@ const ketStatus = (t) => {
   if (t.jenis === 'sekolah' && t.tamat && t.murojaah) return "Murojaah persiapan tasmi' 5 juz";
   if (t.jenis === 'sekolah' && t.status === 'lebih') return `Sudah lewat ${banyak(t.luar, t.luarBaris)} dari target`;
   if (t.jenis === 'sekolah' && t.tercapai) return t.tamat ? `Semua target sekolah sudah selesai${t.perluKhusus ? ', belum ada target khusus' : ''}` : 'Target semester ini sudah selesai';
-  return `${khusus}${maju(t)}${t.tercapai ? ', sudah tercapai' : t.beda > t.tol ? `, lebih cepat ${angka(t.beda)}` : ''}${t.geser ? `, ${esc(rentangAyat(t.mula, t.sampai))}` : ''}`;
+  return `${khusus}${maju(t)}${t.tercapai ? ', sudah tercapai' : t.beda > t.tol ? `, lebih cepat ${angka(t.beda)}` : ''}${t.geser ? `, ${ruas(rentangAyat(t.mula, t.sampai))}` : ''}`;
 };
 /** Isi pop up: siapa yang masih punya sisa semester lalu, tertinggal, sesuai, dan melebihi target. */
 export function daftarStatus(k) {
