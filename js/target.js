@@ -229,11 +229,12 @@ export function statusTarget(t, wali) {
   if (t.tamat) return t.murojaah ? ['baik', 'buku', 'Murojaah 5 juz'] : ['baik', 'cek', 'Semua target selesai'];
   return t.status === 'lebih' ? ['baik', 'naik', 'Melebihi target'] : ['baik', 'cek', t.tercapai ? 'Target tercapai' : 'Sesuai target'];
 }
+const kapital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Kalimat di bawah judul kalau target semester ininya sudah selesai. */
 export function ketSelesai(t, wali) {
   if (!t.tercapai || t.murojaah || t.hutangPer.length) return '';
   const isi = `${t.tamat ? 'semua target sekolah' : 'target sekolah semester ini'} sudah selesai`, lanjut = t.status === 'lebih' && t.lanjutan;
-  return wali ? `Masyaallah, ${isi}.${lanjut ? ' Sekarang ananda lanjut ke target baru.' : ''}` : `${isi.charAt(0).toUpperCase() + isi.slice(1)}${lanjut ? ', jadi lanjut ke target baru' : ''}.`;
+  return wali ? `Masyaallah, ${isi}.${lanjut ? ' Sekarang ananda lanjut ke target baru.' : ''}` : `${kapital(isi)}${lanjut ? ', jadi lanjut ke target baru' : ''}.`;
 }
 /** Batas waktunya, posisi seharusnya kalau tertinggal, dan kira-kira kapan selesainya. a: porsi paling sedikit sehari. */
 export function waktuLanjutan(x, { a = aturPorsi().min, wali = false, kini = hariIni() } = {}) {
@@ -242,41 +243,51 @@ export function waktuLanjutan(x, { a = aturPorsi().min, wali = false, kini = har
   return `Paling lambat ${tgl(x.selesai, 'sedang')}. ${x.mestinya - x.dapat > batasLonggar(x.hal) ? `${wali ? 'Idealnya' : 'Harusnya'} sekarang sudah ${angka(x.mestinya)} halaman. ` : ''}${perlu > a ? `Supaya selesai tepat waktu, perlu sekitar ${perlu} baris sehari.` : `Kalau rutin ${a} baris sehari, selesai sekitar ${tgl(hariKe(kini, Math.ceil(x.sisaBaris / a - .01)), 'sedang')}.`}`;
 }
 /**
- * Rincian target sekolah: [judul, isi, keterangan, bar, kelas CSS]. berikut: ayat awal setoran berikutnya. rata: hasil rataBaris().
+ * Rincian target sekolah: [judul, isi, keterangan, bar, kelas CSS, surat]. berikut: ayat awal setoran berikutnya. rata: hasil rataBaris().
  * layar: dipakai di aplikasi, jadi ada bar tiap semester. Yang tampil cuma dua semester di kelasnya, dan yang belum dijalani selalu kosong walau hafalannya sudah sampai situ. Tanpa itu cuma kalimatnya, buat pesan WA.
+ * surat: nama surat dan ayatnya. Di layar dipisah supaya bisa ditulis sebesar judulnya, di pesan WA jadi awal keterangannya.
  * bar: { isi, warna, hal, luar, ket }. isi: 0–1. Tiga yang terakhir cuma ada kalau hafalannya sudah lewat target semester ini: halaman targetnya, halaman yang lewat (termasuk yang dibawa dari sebelum pakai aplikasi), dan kalimatnya.
  */
 export function rinciSekolah(t, { wali = false, berikut = 0, rata = null, semua = [t], kini = hariIni(), layar = false } = {}) {
-  const d = [], tulis = (judul, isi, ket = '', bar = null, kelas = '') => d.push([judul, isi, ket.trim(), bar, kelas]), p = porsi(semua), { min, maks } = aturPorsi(), x = t.lanjutan, hijau = t.status === 'lebih';
+  const d = [], p = porsi(semua), { min, maks } = aturPorsi(), x = t.lanjutan, hijau = t.status === 'lebih';
+  const tulis = (judul, isi, { surat = '', batas = '', ket = '', bar = null, kelas = '' } = {}) => {
+    const awal = layar ? batas && kapital(batas) : `${surat}${surat && batas ? ', ' : ''}${batas}`;
+    d.push([judul, isi, [awal && `${awal}.`, ket].filter(Boolean).join(' '), bar, kelas, layar ? surat : '']);
+  };
   const sampai = t.sampai ? `Sampai ${teksAyat(t.sampai)}` : '', batas = `paling lambat ${tgl(t.selesai, 'sedang')}`, judul = layar ? `Semester ${t.n}` : 'Target semester ini', satunya = layar && t.status !== 'belum' && t.per.find((y) => y.kelas === t.kelas && y.n !== t.n);
   if (t.status === 'hutang') {
-    const kelar = ` Kalau rutin ${p.a} baris sehari, selesai sekitar ${tgl(hariKe(kini, Math.ceil(t.hutangBaris / p.a - .01)))}.`, h = t.hutangPer, nama = (y) => `Sisa semester ${y}`, bar = (y) => ({ isi: jumlah(y, 'dapat') / jumlah(y, 'hal'), warna: 'sisa' });
-    if (h.length > 2) tulis(nama(`${h[0].n}–${h.at(-1).n}`), banyak(t.hutang, t.hutangBaris), `Mulai dari ${teksAyat(h[0].dari)}.${kelar}`, bar(h));
-    else h.forEach((y, i) => tulis(nama(y.n), banyak(y.sisa, y.sisaBaris), `${rentangAyat(y.dari, y.sampai)}.${i < h.length - 1 ? '' : kelar}`, bar([y])));
+    const kelar = `Kalau rutin ${p.a} baris sehari, selesai sekitar ${tgl(hariKe(kini, Math.ceil(t.hutangBaris / p.a - .01)))}.`, h = t.hutangPer, nama = (y) => `Sisa semester ${y}`, bar = (y) => ({ isi: jumlah(y, 'dapat') / jumlah(y, 'hal'), warna: 'sisa' });
+    if (h.length > 2) tulis(nama(`${h[0].n}–${h.at(-1).n}`), banyak(t.hutang, t.hutangBaris), { surat: `Mulai dari ${teksAyat(h[0].dari)}`, ket: kelar, bar: bar(h) });
+    else h.forEach((y, i) => tulis(nama(y.n), banyak(y.sisa, y.sisaBaris), { surat: rentangAyat(y.dari, y.sampai), ket: i < h.length - 1 ? '' : kelar, bar: bar([y]) }));
   }
-  if (satunya && satunya.n < t.n && satunya.selesai) tulis(`Semester ${satunya.n}`, 'Selesai', '', { isi: 1 });
-  if (t.tamat && !t.murojaah && !layar) tulis('Semua target sekolah', 'Selesai', wali ? 'Masyaallah.' : '');
-  else if (t.murojaah) tulis(`Semester ${t.n}`, 'Murojaah 5 juz', `Persiapan tasmi' akbar, 5 juz satu kali duduk.${t.tamat ? '' : ' Yang belum selesai dikejar dulu.'}`, null, 'kini');
-  else if (t.status === 'belum') tulis(judul, `${totalHal(t.hal)} halaman`, `${sampai}, ${batas}.`, null, 'kini');
-  else if (t.tercapai) tulis(judul, layar ? `${totalHal(t.hal)} dari ${totalHal(t.hal)} halaman` : 'Selesai', `${sampai}.`, { isi: 1, ...(hijau && { hal: t.hal, luar: t.luar, ket: `Sudah lewat ${banyak(t.luar, t.luarBaris)} dari target.` }) }, 'kini');
-  else if (t.status === 'nanti') tulis(layar ? judul : `Target semester ${t.n}`, `Mulai ${tgl(t.mulai)}`, `${sampai}, ${totalHal(t.hal)} halaman.${t.n === 1 ? ' Sebelum itu fokus takhosus tahsin.' : ''}`, { isi: t.dapat / t.hal }, 'kini');
-  else tulis(judul, `${angka(t.dapat)} dari ${totalHal(t.hal)} halaman`, `${sampai}, ${batas}.${t.status === 'sesuai' ? (t.beda > t.tol ? ` ${wali ? 'Masyaallah, lebih' : 'Lebih'} cepat ${angka(t.beda)} halaman dari jadwal.` : '') : t.status !== 'kurang' ? '' : t.lewat ? ` Sisanya dilanjutkan di ${t.n % 2 ? `semester ${t.n + 1}` : `kelas ${NAMA_KELAS[t.kelas + 1] || 'berikutnya'}`}.` : ` ${wali ? 'Idealnya' : 'Harusnya'} sekarang sudah ${angka(t.mestinya)} halaman.`}`, { isi: t.dapat / t.hal }, 'kini');
-  if (t.status === 'belum') { tulis('Hafalan awal', wali ? 'Sedang dilengkapi' : 'Belum diisi', wali ? 'Hafalan ananda sebelum pakai aplikasi lagi dilengkapi sekolah. Nanti hitungannya muncul di sini.' : 'Isi dulu sudah hafal sampai mana, supaya statusnya kebaca.'); return d; }
-  if (x) tulis('Target baru', `${angka(x.dapat)} dari ${totalHal(x.hal)} halaman`, `${rentangAyat(x.dari, x.sampai)}. ${waktuLanjutan(x, { a: p.a, wali, kini })}`, null, hijau ? 'baru hijau' : 'baru');
-  if (satunya && satunya.n > t.n) tulis(`Semester ${satunya.n}`, `Mulai ${tgl(masaNanti(satunya.n, t.n, kini)[0])}`, satunya.hal ? '' : "Murojaah 5 juz, persiapan tasmi' akbar.", satunya.hal ? { isi: 0 } : null, 'nanti');
-  if (adaPorsi(semua)) tulis('Porsi sehari', p.teks, `${berikut ? `Mulai dari ${teksAyat(berikut)}.` : ''}${p.telat ? ` ${wali ? 'Biasanya' : 'Normalnya'} ${min === maks ? min : `${min}–${maks}`} baris, ditambah ${wali ? 'supaya cepat terkejar' : t.status === 'hutang' ? 'sampai sisanya selesai' : p.telat.jenis === 'khusus' ? 'sampai target khususnya kekejar' : 'sampai kekejar'}.` : ''}`);
-  if (rata) tulis('Rata-rata setoran', `${angka(rata.baris)} baris sehari`, `${rata.n} hari sekolah terakhir.`);
+  if (satunya && satunya.n < t.n && satunya.selesai) tulis(`Semester ${satunya.n}`, 'Selesai', { bar: { isi: 1 } });
+  if (t.tamat && !t.murojaah && !layar) tulis('Semua target sekolah', 'Selesai', { ket: wali ? 'Masyaallah.' : '' });
+  else if (t.murojaah) tulis(`Semester ${t.n}`, 'Murojaah 5 juz', { ket: `Persiapan tasmi' akbar, 5 juz satu kali duduk.${t.tamat ? '' : ' Yang belum selesai dikejar dulu.'}`, kelas: 'kini' });
+  else if (t.status === 'belum') tulis(judul, `${totalHal(t.hal)} halaman`, { surat: sampai, batas, kelas: 'kini' });
+  else if (t.tercapai) tulis(judul, layar ? `${totalHal(t.hal)} dari ${totalHal(t.hal)} halaman` : 'Selesai', { surat: sampai, bar: { isi: 1, ...(hijau && { hal: t.hal, luar: t.luar, ket: `Sudah lewat ${banyak(t.luar, t.luarBaris)} dari target.` }) }, kelas: 'kini' });
+  else if (t.status === 'nanti') tulis(layar ? judul : `Target semester ${t.n}`, `Mulai ${tgl(t.mulai)}`, { surat: sampai, batas: `${totalHal(t.hal)} halaman`, ket: t.n === 1 ? 'Sebelum itu fokus takhosus tahsin.' : '', bar: { isi: t.dapat / t.hal }, kelas: 'kini' });
+  else {
+    const ket = t.status === 'sesuai' ? (t.beda > t.tol ? `${wali ? 'Masyaallah, lebih' : 'Lebih'} cepat ${angka(t.beda)} halaman dari jadwal.` : '') : t.status !== 'kurang' ? '' : t.lewat ? `Sisanya dilanjutkan di ${t.n % 2 ? `semester ${t.n + 1}` : `kelas ${NAMA_KELAS[t.kelas + 1] || 'berikutnya'}`}.` : `${wali ? 'Idealnya' : 'Harusnya'} sekarang sudah ${angka(t.mestinya)} halaman.`;
+    tulis(judul, `${angka(t.dapat)} dari ${totalHal(t.hal)} halaman`, { surat: sampai, batas, ket, bar: { isi: t.dapat / t.hal }, kelas: 'kini' });
+  }
+  if (t.status === 'belum') { tulis('Hafalan awal', wali ? 'Sedang dilengkapi' : 'Belum diisi', { ket: wali ? 'Hafalan ananda sebelum pakai aplikasi lagi dilengkapi sekolah. Nanti hitungannya muncul di sini.' : 'Isi dulu sudah hafal sampai mana, supaya statusnya kebaca.' }); return d; }
+  if (x) tulis('Target baru', `${angka(x.dapat)} dari ${totalHal(x.hal)} halaman`, { surat: rentangAyat(x.dari, x.sampai), ket: waktuLanjutan(x, { a: p.a, wali, kini }), kelas: hijau ? 'baru hijau' : 'baru' });
+  if (satunya && satunya.n > t.n) tulis(`Semester ${satunya.n}`, `Mulai ${tgl(masaNanti(satunya.n, t.n, kini)[0])}`, { ket: satunya.hal ? '' : "Murojaah 5 juz, persiapan tasmi' akbar.", bar: satunya.hal ? { isi: 0 } : null, kelas: 'nanti' });
+  if (adaPorsi(semua)) tulis('Porsi sehari', p.teks, { surat: berikut ? `Mulai dari ${teksAyat(berikut)}` : '', ket: p.telat ? `${wali ? 'Biasanya' : 'Normalnya'} ${min === maks ? min : `${min}–${maks}`} baris, ditambah ${wali ? 'supaya cepat terkejar' : t.status === 'hutang' ? 'sampai sisanya selesai' : p.telat.jenis === 'khusus' ? 'sampai target khususnya kekejar' : 'sampai kekejar'}.` : '' });
+  if (rata) tulis('Rata-rata setoran', `${angka(rata.baris)} baris sehari`, { ket: `${rata.n} hari sekolah terakhir.` });
   return d;
 }
 /** Isi target khusus saja: "20 halaman sampai Al-Mursalat 50" atau "20 halaman". */
 export const isiTarget = (t) => `${angka(t.hal)} halaman${t.sampai ? ` sampai ${teksAyat(t.sampai)}` : ''}`;
-/** Kalimat target khusus. */
+/** Ujung target khusus, ditulis sebesar judulnya. Targetnya cuma jumlah halaman: perkiraannya. */
+export const ujungTarget = (t) => `${t.sampai ? 'Sampai' : 'Kira-kira sampai'} ${teksAyat(t.sampai || t.ujung)}`;
+/** Kalimat target khusus, di bawah ujungnya. */
 export function kalimatTarget(t, wali) {
-  const kira = t.sampai ? '' : ` Kira-kira sampai ${teksAyat(t.ujung)}.`, sisa = t.hal - t.dapat, masa = t.status === 'nanti' ? rentang(t.mulai, t.selesai) : `paling lambat ${tgl(t.selesai, 'sedang')}`, ada = t.dapat >= .05, d = angka(t.dapat);
+  const sisa = t.hal - t.dapat, masa = t.status === 'nanti' ? rentang(t.mulai, t.selesai) : `paling lambat ${tgl(t.selesai, 'sedang')}`, ada = t.dapat >= .05, d = angka(t.dapat);
   const lebih = t.tercapai && t.lebihnya > t.tol ? angka(t.lebihnya) : '';
   const lanjut = t.tercapai || t.status === 'nanti' ? (lebih && !wali ? ` Lebih ${lebih} halaman dari target.` : '') : t.lewat ? ` Masa targetnya sudah lewat, masih kurang ${angka(sisa)} halaman.` : t.beda > t.tol ? ` ${wali ? 'Masyaallah, lebih' : 'Lebih'} cepat ${angka(t.beda)} halaman dari jadwal.`
     : t.sisaHari > 5 ? (wali ? ` Supaya tercapai, perlu tambah sekitar ${angka(t.perPekan)} halaman tiap pekan sekolah.` : ` Butuh sekitar ${angka(t.perPekan)} halaman per pekan sekolah, sisa ${t.sisaHari} hari sekolah.`) : t.sisaHari ? ` Kurang ${angka(sisa)} halaman lagi, sisa ${t.sisaHari} hari sekolah.` : '';
-  if (!wali) return `${d} dari ${angka(t.hal)} halaman, ${masa}.${t.sampai ? ` Targetnya sampai ${teksAyat(t.sampai)}.` : kira}${lanjut}`;
+  if (!wali) return `${d} dari ${angka(t.hal)} halaman, ${masa}.${lanjut}`;
   if (t.tercapai) return t.sampai ? `Alhamdulillah, ananda sudah hafal ${isiSampai(t.sampai)}, ${lebih ? `bahkan lebih ${lebih} halaman dari targetnya` : 'sesuai targetnya'}.` : `Alhamdulillah, ananda sudah menghafal ${d} halaman dari target ${angka(t.hal)} halaman.`;
-  return `Targetnya ${isiTarget(t)}, ${masa}.${kira}${ada ? ` Ananda sudah dapat ${d} halaman.` : ''}${lanjut}`;
+  return `Targetnya ${angka(t.hal)} halaman, ${masa}.${ada ? ` Ananda sudah dapat ${d} halaman.` : ''}${lanjut}`;
 }

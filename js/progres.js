@@ -1,8 +1,8 @@
 // Hitung hafalan dari riwayat setoran. Yang dihitung: hafalan sebelum pakai aplikasi + Ziyadah yang hasilnya Lanjut.
-import { Q, KURIKULUM, juzKe, akhirJuz, awalHafal, beratAyat, barisAyat, ayatUrut, ayatLanjut, bagian, potongan, urutan } from './quran.js';
+import { Q, KURIKULUM, juzKe, akhirJuz, awalHafal, akhirHafal, beratAyat, barisAyat, ayatUrut, ayatLanjut, bagian, potongan, urutan } from './quran.js';
 import { hariIni, geser } from './util.js';
 import { S } from './store.js';
-import { targetSantri, nomorHari, porsi, adaPorsi } from './target.js';
+import { targetSantri, nomorHari, porsi, adaPorsi, posisiAwal } from './target.js';
 
 const urutLama = (a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : (a.ubah || 0) - (b.ubah || 0));
 export const urutBaru = (a, b) => urutLama(b, a);
@@ -15,17 +15,22 @@ export function progres(santri, daftar, kini = hariIni()) {
 }
 function hitung(santri, daftar, kini) {
   const [bobot, bobotJuz] = beratAyat(), br = barisAyat(), hafal = new Int32Array(6237), juz = new Float64Array(31);   // hafal: 0 belum, 1 sudah sebelum pakai aplikasi, selain itu nomor hari waktu disetor
-  let total = 0, target;
+  let total = 0, target, akhir = null;
   const isi = (a, b, hari) => { let n = 0, baris = 0; for (const [x, z] of potongan(a, b)) for (let i = x; i <= z; i++) if (!hafal[i]) { hafal[i] = hari; n += bobot[i]; baris += br[i]; juz[juzKe(i)] += bobot[i]; } total += n; return [n, baris]; };
   santri.juzAwal.forEach((j) => { isi(Q.juz[j - 1], akhirJuz(j), 1); if (j === 27) isi(awalHafal(27), Q.juz[26], 1); });          // di sekolah ini juz 27 dihafal mulai Az-Zariyat 1
   if (santri.hafal.sampai) isi(ayatUrut(0), santri.hafal.sampai, 1);
   const awal = total, tambah = {}, tambahBaris = {}, ziyadah = daftar.filter((s) => s.keg === 'Ziyadah' && s.materi === 'quran' && s.hasil === 'Lanjut').sort(urutLama);   // tambah, tambahBaris: halaman dan baris baru per tanggal
-  ziyadah.forEach((s) => { const [n, baris] = isi(s.dari, s.sampai, nomorHari(s.tgl)); if (n) { tambah[s.tgl] = (tambah[s.tgl] || 0) + n; tambahBaris[s.tgl] = (tambahBaris[s.tgl] || 0) + baris; } });
+  ziyadah.forEach((s) => { const [n, baris] = isi(s.dari, s.sampai, nomorHari(s.tgl)); if (!n) return; tambah[s.tgl] = (tambah[s.tgl] || 0) + n; tambahBaris[s.tgl] = (tambahBaris[s.tgl] || 0) + baris; if (!akhir || s.tgl > akhir.tgl || urutan(s.sampai) > urutan(akhir.sampai)) akhir = s; });
   const antara = (a, b) => Object.keys(tambah).reduce((x, k) => x + (k >= a && k <= b ? tambah[k] : 0), 0);
   return { hafal, hal: total, awal, tambah, tambahBaris, ziyadah, antara, juz: KURIKULUM.map((no) => ({ no, ada: juz[no], dari: bobotJuz[no] })), jumlahJuz: juz.reduce((x, v, i) => x + (i ? v / bobotJuz[i] : 0), 0),
+    /** Ayat terakhir yang dicapai: ujung ziyadah terakhir yang menambah hafalan. Belum ada ziyadah: ujung hafalan yang dibawa. Belum ada hafalan: 0. */
+    capaian: akhir ? akhir.sampai : ujungAwal(santri),
     /** Semua target yang berlaku, yang utama di depan. Dihitung waktu diminta saja. */
     get targets() { return (target = target || targetSantri(santri, this, kini)); }, get target() { return this.targets[0] || null; } };
 }
+
+/** Ujung hafalan yang dibawa dari sebelum pakai aplikasi, dalam urutan sekolah. Yang dibawa di luar urutan itu, misalnya cuma juz 1: akhir juznya. */
+function ujungAwal(s) { const p = posisiAwal(s); if (p > 0) return p; const j = KURIKULUM.filter((x) => s.juzAwal.includes(x)).at(-1); return j ? akhirHafal(j) : 0; }
 
 /** Rentang yang disarankan untuk setoran berikutnya: lanjut dari ayat terakhir menurut urutan sekolah (habis juz 30 ke juz 29, bukan ke juz 1), atau ulangi rentang yang sama. */
 export function saran(santri, daftar, keg, materi) {

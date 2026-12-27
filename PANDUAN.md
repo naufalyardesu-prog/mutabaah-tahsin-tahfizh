@@ -131,6 +131,8 @@ Di akun orang tua, "sisa semester lalu" dan "tertinggal" ditulis "perlu kejar".
 
 **Peta 30 juz** juga dua warna. Biru: hafalan sampai target semester ini. Hijau: yang sudah lewat target. Satu juz bisa dua warna, misalnya juz 30 di semester 1 yang targetnya cuma sampai Al-Ghasyiyah.
 
+Di bawah petanya ada **Capaian terakhir**: juz, surat, dan ayat terakhir yang dicapai. Yang dipakai ujung ziyadah terakhirnya. Kalau belum pernah ziyadah di aplikasi, yang dipakai ujung hafalan yang dibawa dari awal. Juznya ikut batas juz di mushaf, sama seperti petanya.
+
 **Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau masih punya sisa semester lalu, termasuk di target khususnya, ditambah 5 baris jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
 
 **Target khusus** buat anak yang perlu target tambahan, atau yang mau beda dari target lanjutannya. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
