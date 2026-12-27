@@ -30,7 +30,7 @@ tools/                    tes backend, pembuat mode demo, penghitung baris musha
 
 **Rentang ayat:** disimpan sebagai dua nomor ayat (1–6236). Kalau nomor akhirnya lebih kecil, rentangnya lewat batas juz menurut urutan sekolah (30, 29, 28, 27, 26, 1–25). Jangan dihitung dengan `sampai - dari`, pakai `potongan()` di `js/quran.js` atau `jumlahAyat_()` di `Code.gs`. Server sebelum versi 7 menolaknya, jadi aplikasi memecahnya satu baris per juz.
 
-**Aturan target:** tabel target sekolah ada di tab Target, satu baris per semester. Isi bawaannya di `js/target.js` dan `backend/Code.gs`, dua-duanya harus sama. Semester santri dihitung dari kelas dan tanggal. Status "belum tercapai" (di kode namanya `hutang`) = masih ada bagian semester sebelumnya yang belum hafal. Urutan hafalannya per surat (`RUAS` di `js/quran.js`), jadi Az-Zariyat 1–30 dihafal bareng juz 27. Target khusus anak ada di kolom TARGET_* tab Santri. Status dan porsi tidak disimpan, selalu dihitung ulang.
+**Aturan target:** tabel target sekolah ada di tab Target, satu baris per semester. Isi bawaannya di `js/target.js` dan `backend/Code.gs`, dua-duanya harus sama. Semester santri dihitung dari kelas dan tanggal. Status "sisa semester lalu" (di kode namanya `hutang`) = masih ada bagian semester sebelumnya yang belum hafal. Urutan hafalannya per surat (`RUAS` di `js/quran.js`), jadi Az-Zariyat 1–30 dihafal bareng juz 27. Target khusus anak ada di kolom TARGET_* tab Santri. Status dan porsi tidak disimpan, selalu dihitung ulang.
 
 **Hari sekolah** dihitung di satu tempat, `js/util.js`. Libur dari server dipasang `js/store.js`, jadi target, grafik, angka merah, WA, dan PDF selalu sama.
 

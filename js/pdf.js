@@ -2,7 +2,7 @@
 import { S, santriAktif, setoranSantri, namaMusyrif } from './store.js';
 import { progres, urutBaru } from './progres.js';
 import { isiTarget, statusTarget, tabelSekolah, NAMA_KELAS, banyak as seberapa, totalHal, cocokKelas, teksKelas } from './target.js';
-import { bacaan, teksAyat, ayatUrut } from './quran.js';
+import { bacaan, teksAyat, ayatUrut, rentang as rentangAyat } from './quran.js';
 import { hariIni, geser, hariSekolah, liburAntara, tgl, angka, rentang } from './util.js';
 import { absenBerlaku, kehadiran, labelAbsen } from './absen.js';
 
@@ -27,7 +27,7 @@ export function dataLaporan({ a, z, guru, kelas: pilih = '' }) {
   baris.forEach((r) => { const t = sekolah(r); if (!t) return; if (!perKelas.has(t.n)) perKelas.set(t.n, { t, belum: 0, lebih: 0, sesuai: 0, kurang: 0, hutang: 0 }); perKelas.get(t.n)[t.status]++; });
   const kurang = (v) => baris.filter((r) => { const t = sekolah(r); return t && t.status === v && (v === 'hutang' || t.kurangnya > 2); }).map((r) => ({ s: r.s, t: sekolah(r) })).sort((x, y) => y.t.kurangnya - x.t.kurangnya);
   return { a, z, guru, diKelas: pilih ? teksKelas(pilih, santriAktif()) : '', grup, kelas: [...perKelas.values()].sort((x, y) => x.t.n - y.t.n), libur: liburAntara(a, z), total: jumlah(baris), belum: baris.filter((r) => !r.n),
-    alpha: baris.filter((r) => r.k.Alpha > 1).sort((x, y) => y.k.Alpha - x.k.Alpha), diam: baris.filter((r) => r.n && diam(r, z) >= 5).sort((x, y) => (x.akhir.tgl < y.akhir.tgl ? -1 : 1)), hutang: kurang('hutang'), kurang: kurang('kurang'), khusus: baris.filter((r) => r.target.some((x) => x.perluKhusus)) };
+    alpha: baris.filter((r) => r.k.Alpha > 1).sort((x, y) => y.k.Alpha - x.k.Alpha), diam: baris.filter((r) => r.n && diam(r, z) >= 5).sort((x, y) => (x.akhir.tgl < y.akhir.tgl ? -1 : 1)), hutang: kurang('hutang'), kurang: kurang('kurang'), lanjut: baris.map((r) => ({ s: r.s, t: sekolah(r) })).filter(({ t }) => t && t.status === 'lebih' && t.lanjutan).map(({ s, t }) => ({ s, x: t.lanjutan })).sort((x, y) => String(x.s.kelas).localeCompare(String(y.s.kelas), 'id', { numeric: true }) || x.s.nama.localeCompare(y.s.nama)), khusus: baris.filter((r) => r.target.some((x) => x.perluKhusus)) };
 }
 
 /* ---------- alat gambar, dimuat waktu pertama dipakai ---------- */
@@ -46,7 +46,7 @@ const aman = (t) => String(t ?? '').normalize('NFC').replace(/[^\x20-\x7e\xa0-\x
 const namaS = (s) => (aman(s.nama).trim() ? s.nama : 'NIS ' + s.id);                  // nama yang seluruhnya huruf Arab belum ada di font ini
 
 const W = 210, H = 297, M = 14, L = W - 2 * M, BAWAH = H - 20;
-const C = { kepala: '#0049b2', tinta: '#0d2240', tinta2: '#50627d', garis: '#dfe8f5', isi: '#e9f1fc', data: '#1b74e4', rel: '#d2e3fb', baik: '#0049b0', ulang: '#8f4300' };
+const C = { kepala: '#0049b2', tinta: '#0d2240', tinta2: '#50627d', garis: '#dfe8f5', isi: '#e9f1fc', data: '#1b74e4', rel: '#d2e3fb', baik: '#0049b0', ulang: '#8f4300', hijau: '#16874f', hijauTeks: '#0a6338', hijauRel: '#c5e9d5' };
 const hal = (n) => angka(n), persen = (r) => (r.setoran ? Math.round(r.lanjut / r.setoran * 100) + '%' : '–');
 
 export async function buatPDF(opsi) {
@@ -104,17 +104,29 @@ export async function buatPDF(opsi) {
     y += 7;
   }
 
-  /* target sekolah per kelas: berapa yang melebihi, sesuai, tertinggal, dan target semester lalunya belum tercapai */
+  /* target sekolah per kelas: berapa yang sudah lanjut ke target baru, sesuai, tertinggal, dan masih punya sisa semester lalu */
   if (D.kelas.length) {
-    const kol = [M + 3, M + 16, M + 122, M + 135, M + 153.5, M + 179], kosong = D.kelas.reduce((n, k) => n + k.belum, 0);
-    const kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Kelas', kol[0], 'left'], ['Target semester', kol[1], 'left'], ['Melebihi', kol[2], 'right'], ['Sesuai', kol[3], 'right'], ['Tertinggal', kol[4], 'right'], ['Belum tercapai', kol[5], 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
+    const kol = [M + 3, M + 16, M + 114, M + 128, M + 148.5, M + 179], kosong = D.kelas.reduce((n, k) => n + k.belum, 0);
+    const kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Kelas', kol[0], 'left'], ['Target semester', kol[1], 'left'], ['Lanjutan', kol[2], 'right'], ['Sesuai', kol[3], 'right'], ['Tertinggal', kol[4], 'right'], ['Sisa semester lalu', kol[5], 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
     bab('Target sekolah'); kepala();
     D.kelas.forEach((k, i) => {
       if (muat(11)) kepala(); else if (i) garis(y); const r = tabelSekolah()[k.t.n - 1];
-      tulis(NAMA_KELAS[k.t.kelas], kol[0], y + 4.8, { b: true }); tulis(`Semester ${k.t.n}: ${r.hal ? `${teksAyat(ayatUrut(r.a))} – ${teksAyat(r.sampai)}` : "murojaah persiapan tasmi' 5 juz"}`, kol[1], y + 4.8, { maks: 91 }); tulis(`Paling lambat ${tgl(k.t.selesai, 'sedang')}`, kol[1], y + 8.7, { u: 7.5, w: C.tinta2 });
-      ['lebih', 'sesuai', 'kurang', 'hutang'].forEach((v, n) => tulis(k[v], kol[2 + n], y + 4.8, { r: 'right', b: n > 1 && k[v] > 0, w: n > 1 && k[v] ? C.ulang : C.tinta })); y += 11;
+      tulis(NAMA_KELAS[k.t.kelas], kol[0], y + 4.8, { b: true }); tulis(`Semester ${k.t.n}: ${r.hal ? `${teksAyat(ayatUrut(r.a))} – ${teksAyat(r.sampai)}` : "murojaah persiapan tasmi' 5 juz"}`, kol[1], y + 4.8, { maks: 82 }); tulis(`Paling lambat ${tgl(k.t.selesai, 'sedang')}`, kol[1], y + 8.7, { u: 7.5, w: C.tinta2 });
+      ['lebih', 'sesuai', 'kurang', 'hutang'].forEach((v, n) => tulis(k[v], kol[2 + n], y + 4.8, { r: 'right', b: n !== 1 && k[v] > 0, w: n === 1 || !k[v] ? C.tinta : n ? C.ulang : C.hijauTeks })); y += 11;
     });
     if (kosong) { muat(6); tulis(`${kosong} santri belum diisi hafalan awalnya, jadi targetnya belum bisa dihitung.`, M, y + 3.5, { u: 8, w: C.tinta2 }); y += 5; }
+    y += 7;
+  }
+
+  /* target lanjutan: satu baris satu santri, dengan bar hijaunya */
+  if (D.lanjut.length) {
+    const kol = [M + 3, M + 50, M + 64, M + 118, M + 142, M + 179], kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Santri', kol[0], 'left'], ['Kelas', kol[1], 'left'], ['Target baru', kol[2], 'left'], ['Paling lambat', kol[3], 'left'], ['Hafalan baru', kol[4], 'left']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
+    bab('Target lanjutan', 30); tulis(`${D.lanjut.length} santri sudah menyelesaikan target sekolah semester ini, sekarang mengerjakan target baru.`, M, y + 1, { u: 8, w: C.tinta2 }); y += 4; kepala();
+    D.lanjut.forEach(({ s, x }, i) => {
+      if (muat(9)) kepala(); else if (i) garis(y);
+      tulis(namaS(s), kol[0], y + 5.7, { b: true, maks: 45 }); tulis(s.kelas || '–', kol[1], y + 5.7, { maks: 12 }); tulis(rentangAyat(x.dari, x.sampai), kol[2], y + 5.7, { u: 8.5, maks: 52 }); tulis(tgl(x.selesai, 'sedang'), kol[3], y + 5.7, { u: 8.5 });
+      kotak(kol[4], y + 3.6, 15, 2.2, C.hijauRel, 1.1); if (x.dapat >= .05) kotak(kol[4], y + 3.6, Math.max(2.2, 15 * Math.min(1, x.dapat / x.hal)), 2.2, C.hijau, 1.1); tulis(`${hal(x.dapat)} / ${totalHal(x.hal)} hal`, kol[5], y + 5.7, { u: 8.5, r: 'right' }); y += 9;
+    });
     y += 7;
   }
 
@@ -129,7 +141,7 @@ export async function buatPDF(opsi) {
     if (D.belum.length) daftar(D.belum.length === T.santri ? `Belum ada santri yang setor di periode ini (${T.santri} santri)` : `Belum setor di periode ini (${D.belum.length} santri)`, D.belum.map((r) => { const k = [r.s.kelas, r.sebab ? labelAbsen(r.sebab).toLowerCase() : ''].filter(Boolean).join(', '); return `${namaS(r.s)}${k ? ` (${k})` : ''}`; }));
     if (D.alpha.length) daftar(`Alpha 2 hari atau lebih (${D.alpha.length} santri)`, D.alpha.map((r) => `${namaS(r.s)} (${r.k.Alpha} hari)`));
     if (D.diam.length) daftar(`Tidak setor 5 hari sekolah atau lebih sampai ${tgl(D.z)} (${D.diam.length} santri)`, D.diam.map((r) => `${namaS(r.s)} (${diam(r, D.z)} hari${r.sebab ? ', ' + labelAbsen(r.sebab).toLowerCase() : ''})`));
-    if (D.hutang.length) daftar(`Target semester sebelumnya belum tercapai (${D.hutang.length} santri)`, D.hutang.map((r) => `${namaS(r.s)} (${seberapa(r.t.kurangnya, r.t.kurangBaris)})`));
+    if (D.hutang.length) daftar(`Masih punya sisa semester lalu (${D.hutang.length} santri)`, D.hutang.map((r) => `${namaS(r.s)} (${seberapa(r.t.kurangnya, r.t.kurangBaris)})`));
     if (D.kurang.length) daftar(`Tertinggal lebih dari 2 halaman dari target semester ini (${D.kurang.length} santri)`, D.kurang.map((r) => `${namaS(r.s)} (${seberapa(r.t.kurangnya, r.t.kurangBaris)})`));
     if (D.khusus.length) daftar(`Semua target sekolah sudah lewat, belum punya target khusus (${D.khusus.length} santri)`, D.khusus.map((r) => namaS(r.s)));
     y += 3;
@@ -139,9 +151,9 @@ export async function buatPDF(opsi) {
   const X = { no: M + 7, nama: M + 10, kelas: M + 66, hadir: M + 90, S: M + 97, I: M + 103, A: M + 109, L: M + 115, n: M + 128.5, baru: M + 142, total: M + 155, target: W - M - 3 };
   const ABS = [['S', 'Sakit'], ['I', 'Izin'], ['A', 'Alpha'], ['L', 'Lainnya']];
   const kepalaS = () => { kotak(M, y, L, 7, C.isi, 1.5); [['No', X.no, 'right'], ['Santri', X.nama, 'left'], ['Kelas', X.kelas, 'left'], ['Hadir', X.hadir, 'right'], ...ABS.map(([t]) => [t, X[t], 'right']), ['Setoran', X.n, 'right'], ['Hal baru', X.baru, 'right'], ['Hafalan', X.total, 'right'], ['Target', X.target, 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
-  if (D.grup.length) { bab('Rincian santri', 60); tulis(`Hadir dan S (sakit), I (izin), A (alpha), L (lainnya) dalam hari. Hal baru: halaman ziyadah di periode ini.`, M, y + 1, { u: 8, w: C.tinta2 }); tulis(`Hafalan dan target dihitung sampai ${tgl(D.z, 'sedang')}. Belum tercapai: target semester sebelumnya yang belum selesai.`, M, y + 5, { u: 8, w: C.tinta2 }); y += 9; }
+  if (D.grup.length) { bab('Rincian santri', 60); tulis(`Hadir dan S (sakit), I (izin), A (alpha), L (lainnya) dalam hari. Hal baru: halaman ziyadah di periode ini.`, M, y + 1, { u: 8, w: C.tinta2 }); tulis(`Hafalan dan target dihitung sampai ${tgl(D.z, 'sedang')}. Sisa semester lalu: target semester sebelumnya yang belum selesai.`, M, y + 5, { u: 8, w: C.tinta2 }); y += 9; }
   D.grup.forEach((g) => {
-    muat(14 + 11 * Math.min(3, g.baris.length)); const namaGrup = (l) => { tulis(g.nama + (l ? ' (lanjutan)' : ''), M, y + 4.5, { u: 10, b: true, w: C.baik }); tulis(`${g.setor} dari ${g.santri} santri setor`, W - M, y + 4.5, { u: 8.5, w: C.tinta2, r: 'right' }); y += 7; kepalaS(); };
+    muat(14 + 11 * Math.min(3, g.baris.length)); const namaGrup = (l) => { tulis(g.nama + (l ? ' (sambungan)' : ''), M, y + 4.5, { u: 10, b: true, w: C.baik }); tulis(`${g.setor} dari ${g.santri} santri setor`, W - M, y + 4.5, { u: 8.5, w: C.tinta2, r: 'right' }); y += 7; kepalaS(); };
     namaGrup(false);
     g.baris.forEach((r, i) => {
       const [t, ...lain] = r.target, x = r.akhir, tinggi = 11 + 3.8 * lain.length; if (muat(tinggi)) namaGrup(true); else if (i) garis(y);
@@ -149,7 +161,7 @@ export async function buatPDF(opsi) {
       tulis(x ? `Terakhir ${tgl(x.tgl)}: ${x.keg === 'Ujian' ? 'ujian ' : ''}${bacaan(x)}${x.hasil === 'Ulangi' ? (x.keg === 'Ujian' ? ', belum lulus' : ', ulangi') : ''}` : 'Belum pernah setor', X.nama, y + 8.7, { u: 7.5, w: C.tinta2, maks: 96 });
       tulis(r.s.kelas || '–', X.kelas, y + 4.8); tulis(r.k.hadir || '–', X.hadir, y + 4.8, { r: 'right' }); ABS.forEach(([t, v]) => tulis(r.k[v] || '–', X[t], y + 4.8, { r: 'right', b: t === 'A' && r.k[v] > 0, w: !r.k[v] ? C.tinta2 : t === 'A' ? C.ulang : C.tinta })); tulis(r.n, X.n, y + 4.8, { r: 'right', b: !r.n, w: r.n ? C.tinta : C.ulang }); tulis(r.baru >= .05 ? hal(r.baru) : '–', X.baru, y + 4.8, { r: 'right' });
       tulis(r.p.hal ? `${angka(r.p.jumlahJuz)} juz` : r.s.halaqoh === 'Tahsin' ? 'Tahsin' : '–', X.total, y + 4.8, { r: 'right' });
-      if (t) { const [warna, , teks] = statusTarget(t); const penuh = t.jenis === 'sekolah' ? totalHal(t.hal) : hal(t.hal); tulis(t.hal ? `${t.tercapai && t.jenis === 'sekolah' ? penuh : hal(t.dapat)} / ${penuh} hal` : 'Murojaah', X.target, y + 4.8, { r: 'right' }); tulis(teks, X.target, y + 8.7, { u: 7.5, b: true, w: warna === 'ulang' ? C.ulang : warna === 'biasa' ? C.tinta2 : C.baik, r: 'right' }); } else tulis('–', X.target, y + 4.8, { r: 'right' });
+      if (t) { const [warna, , teks] = statusTarget(t); const penuh = t.jenis === 'sekolah' ? totalHal(t.hal) : hal(t.hal), x = t.status === 'lebih' && t.lanjutan; tulis(x ? `${hal(x.dapat)} / ${totalHal(x.hal)} hal` : t.hal ? `${t.tercapai && t.jenis === 'sekolah' ? penuh : hal(t.dapat)} / ${penuh} hal` : 'Murojaah', X.target, y + 4.8, { r: 'right' }); tulis(teks, X.target, y + 8.7, { u: 7.5, b: true, w: warna === 'ulang' ? C.ulang : warna === 'biasa' ? C.tinta2 : warna === 'lanjut' ? C.hijauTeks : C.baik, r: 'right' }); } else tulis('–', X.target, y + 4.8, { r: 'right' });
       lain.forEach((o, n) => { const [warna, , teks] = statusTarget(o), yy = y + 12.5 + 3.8 * n; tulis(o.jenis === 'khusus' ? `Target khusus: ${isiTarget(o)}, paling lambat ${tgl(o.selesai, 'sedang')}, baru ${hal(o.dapat)}` : 'Target sekolah', X.nama, yy, { u: 7.5, w: C.tinta2, maks: 125 }); tulis(teks, X.target, yy, { u: 7.5, b: true, w: warna === 'ulang' ? C.ulang : C.baik, r: 'right' }); });
       y += tinggi;
     });

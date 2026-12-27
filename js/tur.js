@@ -49,9 +49,9 @@ const setoranBaru = (di) => [
 ];
 const halamanSantri = [
   { titik: 1, di: 'detail-1001', sudah: ['sakit', 'setor'], sel: '.tombol3', t: 'Ini halaman tiap santri: input data, kirim laporan, dan target khusus kalau anaknya perlu target sendiri.' },
-  { sel: '.tangga', t: 'Target sekolah dari kelas VII sampai IX, otomatis ikut kelas dan semesternya. Yang kuning berarti target semester lalu belum tercapai.' },
-  { sel: '.rinci', t: 'Yang belum tercapai dan porsi sehari dihitung sendiri dari setoran. Normalnya 5–10 baris, yang telat ditambah sampai kekejar.' },
-  { sel: kartu('.peta'), t: 'Juz yang biru sudah dihafal. Urutannya ikut kurikulum, mulai juz 30.' },
+  { sel: '.rinci>div', t: 'Bar biru: target sekolah, otomatis ikut kelas dan semester santrinya. Kuning: masih ada sisa semester lalu. Kalau hafalannya sudah lewat target, barnya nyambung hijau, isinya target barunya.' },
+  { sel: '.rinci', t: 'Sisa semester lalu dan porsi sehari dihitung sendiri dari setoran. Normalnya 5–10 baris, yang telat ditambah sampai kekejar.' },
+  { sel: kartu('.peta'), t: 'Juz yang berwarna sudah dihafal, urutannya ikut kurikulum mulai juz 30. Yang hijau sudah lewat target semester ini.' },
   { sel: '.riwayat .setoran', t: 'Semua catatan ada di riwayat. Salah input? Pencet catatannya.', tekan: 1 },
   { d: 1, sel: () => { const x = $('#dialog [data-a=ubah]'); return x && x.parentElement; }, t: 'Di sini catatannya bisa diubah atau dihapus.' }
 ];
@@ -72,9 +72,9 @@ const penutup = (utama, nama) => [
 const wali = (anak) => [
   { titik: 1, di: 'progres', sel: '.kepala h1', t: `Total hafalan ${anak} sampai hari ini.` },
   { sel: '.kartu.akhir', t: 'Setoran terakhir, nilai, dan catatan musyrif. A paling baik, D paling perlu dilatih. <b>Lanjut</b>: boleh tambah ayat baru. <b>Ulangi</b>: setor ulang dulu.' },
-  { sel: '.tangga', t: 'Target sekolah dari kelas VII sampai IX. Angkanya nomor semester, yang birunya penuh berarti sudah selesai.' },
+  { sel: '.rinci>div', t: 'Bar biru itu target sekolah semester ini, kalau penuh berarti sudah selesai. Kalau hafalannya sudah lewat target, barnya nyambung hijau, isinya target barunya.' },
   { sel: '.rinci', t: 'Target semester ini dan porsi setoran sehari. Semuanya dihitung otomatis dari setoran.' },
-  { sel: '.peta button', t: 'Juz yang biru sudah dihafal, urutannya ikut kurikulum. Coba pencet <b>juz 30</b>.', tekan: 1 },
+  { sel: '.peta button', t: 'Juz yang berwarna sudah dihafal. Yang hijau sudah lewat target semester ini. Coba pencet <b>juz 30</b>.', tekan: 1 },
   { sel: '#ket-juz', t: 'Jumlah halaman yang sudah dihafal muncul di sini.' },
   { sel: kartu('.tumpuk'), t: 'Kehadiran 30 hari terakhir: hadir, izin, sakit, atau alpha.' },
   { sel: '#nav a[href="#riwayat"]', t: 'Sekarang buka menu <b>Riwayat</b>.', tekan: 1 },
@@ -102,7 +102,7 @@ const LANGKAH = {
     { sel: '#layar .chat', t: 'Tombol ini mengirim rekap halaqoh ke musyrifnya, termasuk tanggal yang belum diisi.' },
     { sel: '[data-a=tab-data][data-v=target]', t: 'Tabel target sekolah ada di sini. Pencet <b>Target</b>.', tekan: 1 },
     { sel: '.tabel-kelas', t: 'Tiap kelas punya dua semester, dan yang lagi jalan ditandai. Pencet barisnya kalau targetnya mau diubah. Santrinya otomatis ikut sesuai kelasnya.' },
-    { sel: kartu('form[data-f=porsi]'), t: 'Porsi normalnya 5–10 baris sehari. Yang telat atau targetnya belum tercapai otomatis ditambah.' },
+    { sel: kartu('form[data-f=porsi]'), t: 'Porsi normalnya 5–10 baris sehari. Yang telat atau masih punya sisa semester lalu otomatis ditambah.' },
     { sel: '[data-a=tab-data][data-v=libur]', t: 'Sekolah libur selain Sabtu–Minggu? Pencet <b>Libur</b>.', tekan: 1 },
     { sel: kartu('form[data-f=libur]'), t: 'Tulis libur apa dan tanggalnya. Target, grafik, laporan, dan angka merah langsung menyesuaikan di semua akun.' },
     { titik: 1, di: 'santri-1001', sel: () => { const x = $('#s-wa'); return x && x.parentElement; }, t: 'Di data santri, isi nomor WA orang tua. Tanpa ini, laporan tidak langsung masuk ke chat-nya.' },

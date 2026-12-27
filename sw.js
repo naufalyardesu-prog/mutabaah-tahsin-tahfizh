@@ -1,24 +1,24 @@
 // Simpan seluruh aplikasi + mushaf di HP, jadi bisa dibuka dan dipakai mencatat tanpa internet.
 // VERSI dan SEGEL diisi oleh tools/segel.mjs, jangan diubah manual.
-const VERSI = 'setoran-v36';
+const VERSI = 'setoran-v37';
 const SEGEL = {
-  'style.css': 'a99bb678ad768fc7',
+  'style.css': 'deb6d8827b84c629',
   'manifest.json': '4b0da3b9bc4ff85b',
   'js/absen.js': '23b9c30d051d779f',
   'js/api.js': 'e56d9c1f76ac3048',
-  'js/app.js': '1fa03882417c0251',
+  'js/app.js': 'd9d161ecaf4d34c4',
   'js/form.js': '8b9a3a1a1addbedc',
-  'js/grafik.js': 'ec95f9101827ed6a',
-  'js/layar.js': '7382dbad47c851bc',
+  'js/grafik.js': '60ac5733032b7ce9',
+  'js/layar.js': '278125208115e543',
   'js/mushaf.js': '05cfd2c75a2d43ac',
-  'js/pdf.js': 'f8027173364ca8ff',
+  'js/pdf.js': '83a48f396b1bf191',
   'js/progres.js': 'dde28c9d9c940e3e',
   'js/quran.js': '6b52f5d824a5165f',
   'js/rapi.js': '27898e6b6e1ac83c',
   'js/store.js': 'c51c38658f4f0b82',
-  'js/target.js': 'a6641c5522311b63',
-  'js/tur.js': '83cfb0a18e0621e6',
-  'js/util.js': '93c9e24ef404a80b',
+  'js/target.js': 'a2df465bfdc7f748',
+  'js/tur.js': 'a7852cdce9cdde18',
+  'js/util.js': '008277cc8f49b154',
   'js/wa.js': '24d3213253268265',
   'data/meta.json': '4fc44d4f74cbd556',
   'fonts/poppins-400.woff2': '7d93459d86585bfc',

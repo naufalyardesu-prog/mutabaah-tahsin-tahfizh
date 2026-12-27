@@ -168,7 +168,7 @@ const A = {
   async 'demo-masuk'(d) { await cobaMasuk(d.i1, d.p); },
   intip() { const p = $('#masuk-pin'), b = p.nextElementSibling, buka = p.type === 'password'; p.type = buka ? 'text' : 'password'; b.innerHTML = ikon(buka ? 'mata' : 'matatutup'); b.setAttribute('aria-label', buka ? 'Sembunyikan PIN' : 'Lihat PIN'); },
   periode(d) { U.periode = d.v; animasi(true); gambar(); }, 'tab-data'(d) { U.data = d.v; U.cari = ''; animasi(true); gambar(); }, anak(d) { U.anak = d.v; animasi(); gambar(); }, lebih() { U.banyak += 20; gambar(); },
-  juz(d) { $('#ket-juz').textContent = d.v; }, tangga(d) { $('#ket-tangga').textContent = d.v; },
+  juz(d) { $('#ket-juz').textContent = d.v; },
   mode(d) { U.mode = d.v; tema(); kv.set('mode', d.v).catch(() => {}); gambar(); }, 'muat-ulang'() { location.reload(); },
   async sinkron() { await cobaLagi(); pesan(S.luring ? 'Masih offline. Setoran tetap aman di HP.' : S.galat || 'Sudah sinkron.'); },
   async 'buang-antre'(d) { if (await tanya('Buang setoran ini?', 'Setoran ini belum masuk server dan akan hilang dari HP.', 'Buang')) { await buang(d.v); pesan('Setoran dibuang.'); } },

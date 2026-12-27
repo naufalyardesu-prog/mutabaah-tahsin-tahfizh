@@ -92,7 +92,7 @@ Admin tidak diberi angka merah, tapi daftar tanggal yang belum lengkap ada di Ri
 
 ## Target hafalan
 
-Tabel target sekolah sudah terpasang: 5 juz dalam 5 semester, semester 6 murojaah persiapan tasmi'. Tiap santri otomatis ikut sesuai kelas dan tanggalnya, tidak perlu diisi satu per satu. Naik kelas tinggal ganti kelas santrinya, target yang belum tercapai ikut pindah sendiri.
+Tabel target sekolah sudah terpasang: 5 juz dalam 5 semester, semester 6 murojaah persiapan tasmi'. Tiap santri otomatis ikut sesuai kelas dan tanggalnya, tidak perlu diisi satu per satu. Naik kelas tinggal ganti kelas santrinya, sisa targetnya ikut pindah sendiri.
 
 | Semester | Kelas | Bulan | Target |
 |---|---|---|---|
@@ -109,16 +109,29 @@ Admin bisa mengubahnya di **Data → Target**: pencet barisnya, ganti ayat atau 
 
 Statusnya dihitung sendiri dari setoran:
 
-- **Melebihi target:** target semesternya sudah selesai dan sudah menambah lagi. Targetnya otomatis lanjut ke semester berikutnya, dan setorannya tetap jalan.
+- **Target lanjutan** (hijau): target semester ini sudah selesai dan hafalannya sudah lewat, entah karena rajin nambah atau membawa hafalan sebelum masuk SMPIT.
+- **Target tercapai** (biru): target semester ini pas selesai, belum ada tambahan.
 - **Sesuai target:** selisihnya dengan jadwal paling jauh 1 halaman. Jadwalnya dibagi rata ke hari sekolah, Senin–Jumat di luar libur.
 - **Tertinggal:** kurang dari jadwal semester ini.
-- **Belum tercapai:** target semester sebelumnya belum selesai. Harus diselesaikan, dan ayat awal setoran berikutnya otomatis diarahkan ke situ.
+- **Sisa semester lalu:** target semester sebelumnya belum selesai. Harus diselesaikan, dan ayat awal setoran berikutnya otomatis diarahkan ke situ.
 
-Di akun orang tua, "belum tercapai" dan "tertinggal" ditulis "perlu kejar".
+Di akun orang tua, "sisa semester lalu" dan "tertinggal" ditulis "perlu kejar".
 
-**Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau targetnya belum tercapai, termasuk di target khususnya, ditambah 5 baris jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
+**Patokannya kelas santri yang sebenarnya.** Sejauh apa pun hafalannya, kelas dan semesternya tidak ikut maju. Yang menyesuaikan targetnya:
 
-**Target khusus** buat anak yang semua target sekolahnya sudah lewat, atau yang perlu target tambahan. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
+- Di halaman santri ada satu bar tiap semester, cuma dua semester di kelasnya. Semester yang belum dijalani selalu kosong.
+- Bar biru: target sekolah semester itu. Kuning: sisa semester lalu.
+- Begitu hafalannya lewat target, barnya langsung nyambung hijau. Hijaunya target baru buat dia, dan yang dihitung cuma hafalan baru sejak aplikasi dipakai. Garis tegaknya posisi seharusnya hari ini.
+- Target barunya diambil dari potongan kurikulum berikutnya, satu potong per semester. Yang tampil cuma yang lagi dikerjakan. Begitu selesai, berikutnya muncul sendiri.
+- Kalau 5 juz kurikulum sudah selesai, lanjut juz 1, 2, 3, satu juz per semester. Semester 6 tetap murojaah.
+- Sisa potongan yang kurang dari 8 halaman digabung dengan potongan sesudahnya.
+- Yang 5 juznya sudah selesai boleh dibuatkan target khusus sendiri. Kalau ada, itu yang dipakai.
+
+**Peta 30 juz** juga dua warna. Biru: hafalan sampai target semester ini. Hijau: yang sudah lewat target. Satu juz bisa dua warna, misalnya juz 30 di semester 1 yang targetnya cuma sampai Al-Ghasyiyah.
+
+**Porsi sehari** normalnya 5–10 baris mushaf Madinah. Yang tertinggal atau masih punya sisa semester lalu, termasuk di target khususnya, ditambah 5 baris jadi 10–15 baris, sampai kekejar. Angkanya bisa diganti di **Data → Target**.
+
+**Target khusus** buat anak yang perlu target tambahan, atau yang mau beda dari target lanjutannya. Diisi musyrif atau admin dari halaman santrinya, tombol **Target**: sampai surat dan ayat mana, atau berapa halaman, dan kapan selesainya. Yang dihitung halaman yang bertambah sejak targetnya mulai.
 
 Santri halaqoh Tahsin yang belum punya hafalan tidak dihitung.
 

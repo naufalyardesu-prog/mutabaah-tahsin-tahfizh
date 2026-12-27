@@ -4,7 +4,7 @@ import { mestinyaPada, totalHal } from './target.js';
 
 const simpan = new Map(); let nomor = 0;
 const pengamat = new ResizeObserver((d) => d.forEach((e) => gambarSatu(e.target)));
-const pasang = (jenis, data, label) => { const id = 'g' + ++nomor; simpan.set(id, { jenis, data }); return `<div class="grafik" data-g="${id}" style="min-height:${jenis === 'garis' ? 190 : 130}px" role="img" aria-label="${esc(label)}"></div>`; };
+const pasang = (jenis, data, label, kelas = '') => { const id = 'g' + ++nomor; simpan.set(id, { jenis, data }); return `<div class="grafik ${kelas}" data-g="${id}" style="min-height:${jenis !== 'garis' ? 130 : data.bawah ? 210 : 190}px" role="img" aria-label="${esc(label)}"></div>`; };
 export function gambarGrafik(akar) { pengamat.disconnect(); const ada = new Set(); akar.querySelectorAll('[data-g]').forEach((el) => { ada.add(el.dataset.g); pengamat.observe(el); }); simpan.forEach((_, k) => { if (!ada.has(k)) simpan.delete(k); }); }
 function gambarSatu(el) { const g = simpan.get(el.dataset.g); if (!g || el.clientWidth < 40 || el.dataset.w === String(el.clientWidth)) return; el.dataset.w = el.clientWidth; ({ garis, batang })[g.jenis](el, g.data); }
 const langkah = (m) => { const k = 10 ** Math.floor(Math.log10(m / 3 || 1)); return [1, 2, 5, 10].map((x) => x * k).find((x) => m / x <= 4) || 1; };
@@ -22,26 +22,28 @@ export function grafikHafalan(p) {
   if (titik.at(-1).tgl < akhir) titik.push({ tgl: akhir, n });
   if (akhir < a) return '<p class="kosong">Masa target belum mulai.</p>';
   const d = { titik, a, z, target: t ? t.hal : 0, t, bawah: sekolah ? Math.min(0, awal) : 0 };
-  return pasang('garis', d, n < 0 ? `Masih kurang ${angka(-n)} halaman dari target semester lalu` : `${t && t.sampai ? 'Hafalan' : 'Ziyadah'} ${angka(n)} halaman${t ? ` dari target ${angka(t.hal)}` : ' dalam 90 hari'}`)
+  return pasang('garis', d, n < 0 ? `Masih kurang ${angka(-n)} halaman dari target semester lalu` : `${t && t.sampai ? 'Hafalan' : 'Ziyadah'} ${angka(n)} halaman${t ? ` dari target ${t.jenis === 'khusus' ? angka(t.hal) : totalHal(t.hal)}` : ' dalam 90 hari'}`, t && t.jenis === 'lanjutan' ? 'hijau' : '')
     + tabel(['Tanggal', sekolah ? 'Semester ini (hal)' : 'Total (hal)'].concat(t ? ['Target (hal)'] : []), titik.slice().reverse().map((x) => [tgl(x.tgl, 'sedang'), tanda(x.n)].concat(t ? [angka(mestinyaPada(t, x.tgl))] : [])));
 }
 function garis(el, { titik, a, z, target, t, bawah }) {
-  const W = el.clientWidth, H = bawah ? 210 : 190, L = 30, R = 14, T = 20, B = 24, lama = selisih(a, z) || 1, id = el.dataset.g;
+  const W = el.clientWidth, H = bawah ? 210 : 190, R = 14, T = 20, B = 24, lama = selisih(a, z) || 1, id = el.dataset.g;
   const puncak = Math.max(target, ...titik.map((p) => p.n), 1), st = langkah(puncak - bawah), maks = Math.ceil(puncak / st) * st, min = Math.floor(bawah / st) * st;
-  const x = (d) => L + selisih(a, d) / lama * (W - L - R), y = (v) => H - B - (v - min) / (maks - min) * (H - B - T);
   const kisi = []; for (let v = min; v <= maks + 1e-9; v += st) kisi.push(v);
+  const L = Math.max(30, ...kisi.map((v) => tanda(v).length * 7.5 + 8));       // ruang angka di kiri, "−100" lebih lebar dari "20"
+  const x = (d) => L + selisih(a, d) / lama * (W - L - R), y = (v) => H - B - (v - min) / (maks - min) * (H - B - T);
   // Hafalan bertambah hanya di hari setoran, jadi garisnya berundak.
   const jalur = titik.map((p, i) => (i ? `H${x(p.tgl).toFixed(1)}V${y(p.n).toFixed(1)}` : `M${x(p.tgl).toFixed(1)} ${y(p.n).toFixed(1)}`)).join('');
   // Garis target datar di hari libur: titiknya cukup di tiap pergantian hari sekolah dan libur.
   let acuan = '', tadi = null; if (t) for (let i = 0; i <= lama; i++) { const h = geser(a, i), libur = bukanSekolah(h); if (i && i < lama && libur === tadi && libur === bukanSekolah(geser(h, 1))) continue; tadi = libur; acuan += `${acuan ? 'L' : 'M'}${x(h).toFixed(1)} ${y(mestinyaPada(t, h)).toFixed(1)}`; }
-  const u = titik.at(-1), kiriU = x(u.tgl) > W - 110, isi = (k) => `<path class="luas ${k}" d="${jalur}V${y(0)}H${x(a)}Z"/><path class="data ${k}" d="${jalur}"/>`;
+  const u = titik.at(-1), kiriU = x(u.tgl) > W - 110, tulisan = [target ? y(target) - 7 : -99, bawah ? y(0) + 16 : -99], letak = [kiriU ? -9 : 4, kiriU ? 17 : -9, 17].map((k) => y(u.n) + k), yU = letak.find((v) => v > 11 && v < H - B + 5 && tulisan.every((k) => Math.abs(k - v) > 13)) || letak[0];   // angka hafalannya digeser kalau menimpa tulisan target
+  const isi = (k) => `<path class="luas ${k}" d="${jalur}V${y(0)}H${x(a)}Z"/><path class="data ${k}" d="${jalur}"/>`;
   // Yang di bawah nol (sisa semester lalu) digambar kuning, yang di atasnya biru.
-  const kurva = bawah ? `<clipPath id="${id}-a"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath><clipPath id="${id}-b"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath><g clip-path="url(#${id}-a)">${isi('')}</g><g clip-path="url(#${id}-b)">${isi('minus')}</g><line class="nol" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/><text class="label" x="${W - R}" y="${y(0) + 16}" text-anchor="end">Sisa semester lalu</text>` : isi('');
+  const kurva = bawah ? `<clipPath id="${id}-a"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath><clipPath id="${id}-b"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath><g clip-path="url(#${id}-a)">${isi('')}</g><g clip-path="url(#${id}-b)">${isi('minus')}</g><line class="nol" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"/>${Math.abs(y(0) + 16 - yU) > 13 ? `<text class="label" x="${W - R}" y="${y(0) + 16}" text-anchor="end">Sisa semester lalu</text>` : ''}` : isi('');
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${kisi.map((v) => `<line class="kisi" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="sumbu" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${tanda(v)}</text>`).join('')}
     <text class="sumbu" x="${L}" y="${H - 6}">${tgl(a)}</text><text class="sumbu" x="${W - R}" y="${H - 6}" text-anchor="end">${tgl(z)}</text>
-    ${target ? `<path class="acuan" d="${acuan}"/><text class="label" x="${W - R}" y="${y(target) - 7}" text-anchor="end">Target ${t.jenis === 'sekolah' ? totalHal(target) : angka(target)}</text>` : ''}
+    ${target ? `<path class="acuan" d="${acuan}"/><text class="label" x="${W - R}" y="${y(target) - 7}" text-anchor="end">Target ${t.jenis === 'khusus' ? angka(target) : totalHal(target)}</text>` : ''}
     ${kurva}
-    <circle class="ujung ${u.n < -.05 ? 'minus' : ''}" cx="${x(u.tgl)}" cy="${y(u.n)}" r="5"/><text class="label tebal" x="${x(u.tgl) + (kiriU ? -9 : 9)}" y="${y(u.n) + (kiriU ? -9 : 4)}" text-anchor="${kiriU ? 'end' : 'start'}">${u.n < -.05 ? `kurang ${angka(-u.n)}` : angka(Math.max(0, u.n))} hal</text>
+    <circle class="ujung ${u.n < -.05 ? 'minus' : ''}" cx="${x(u.tgl)}" cy="${y(u.n)}" r="5"/><text class="label tebal" x="${x(u.tgl) + (kiriU ? -9 : 9)}" y="${yU}" text-anchor="${kiriU ? 'end' : 'start'}">${u.n < -.05 ? `kurang ${angka(-u.n)}` : angka(Math.max(0, u.n))} hal</text>
     <line class="jarum" y1="${T}" y2="${H - B}" hidden/></svg><div class="tip" hidden></div>`;
   const jarum = el.querySelector('.jarum'), tip = el.querySelector('.tip');
   const gerak = (e) => {
