@@ -22,6 +22,8 @@ tools/                    tes backend, pembuat mode demo, penghitung baris musha
 
 - Tes backend: `node tools/test-backend.mjs`
 - Setelah mengubah `Code.gs`: `node tools/build-demo.mjs` supaya mode demo ikut baru.
+- Sebelum rilis: naikkan `VERSI` di `js/util.js`, lalu `node tools/segel.mjs`. Skrip ini juga menulis sidik jari skrip kecil di `index.html` ke `Content-Security-Policy` di `vercel.json`. Kalau terlewat, skrip itu diblokir browser.
+- Aplikasinya cuma boleh menghubungi alamatnya sendiri dan Google Apps Script (`connect-src` di `vercel.json`). Kalau servernya pindah ke alamat lain, tambahkan di situ.
 - Coba di laptop: `python3 -m http.server 8000`, buka `http://localhost:8000`.
 
 **Aturan hitungan hafalan:** hafalan awal (HAFAL_SAMPAI dan JUZ_AWAL) + setoran Ziyadah yang hasilnya Lanjut. Ujian kenaikan juz tidak menambah hafalan. Ayat yang disetor dua kali dihitung sekali.

@@ -174,7 +174,13 @@ function ikuti() {
   kotak.style.cssText = `left:${x}px;top:${y}px;width:${Math.max(0, x2 - x)}px;height:${Math.max(0, y2 - y)}px;border-radius:${sudut}px`;
   kotak.classList.toggle('denyut', !!k.tekan); if (lama > 320) kotak.classList.remove('pindah');
   g.hidden = false; g.classList.remove('tengah-layar'); const j = k.hindar && $(k.hindar), jr = j && j.getBoundingClientRect(), ya = jr ? Math.min(y, jr.top) : y, yz = jr ? Math.max(y2, jr.bottom) : y2, gt = g.offsetHeight, gw = g.offsetWidth, bawah = h - yz - 14, naik = ya - atas - 14;
-  const di = bawah >= gt ? 'b' : naik >= gt ? 'a' : 'dalam', gy = Math.min(h - gt - 12, Math.max(atas + 8, di === 'b' ? yz + 14 : di === 'a' ? ya - gt - 14 : h)), gx = Math.min(w - gw - 12, Math.max(12, (x + x2) / 2 - gw / 2));
+  const di = bawah >= gt ? 'b' : naik >= gt ? 'a' : 'dalam', sisi = Math.max(12, parseFloat(getComputedStyle(kotak.parentElement).getPropertyValue('--sisi')) || 0), kn = w - gw - sisi, tb = h - gt - 12, ta = atas + 8;
+  let gy = Math.min(tb, Math.max(ta, di === 'b' ? yz + 14 : di === 'a' ? ya - gt - 14 : h)), gx = Math.min(kn, Math.max(sisi, (x + x2) / 2 - gw / 2));
+  if (di === 'dalam') {                                                   // atas dan bawahnya tidak muat, misalnya HP mendatar: cari tempat yang paling sedikit menutupi sorotan
+    const kx = jr ? Math.min(x, jr.left) : x, kz = jr ? Math.max(x2, jr.right) : x2, tg = Math.min(tb, Math.max(ta, (ya + yz - gt) / 2));
+    const tutup = ([a, b]) => Math.max(0, Math.min(a + gw, kz) - Math.max(a, kx)) * Math.max(0, Math.min(b + gt, yz) - Math.max(b, ya)), pilih = [[gx, gy], [kn, tg], [sisi, tg], [kn, tb], [kn, ta], [sisi, tb], [sisi, ta]], paling = Math.min(...pilih.map(tutup));
+    [gx, gy] = pilih.find((q) => tutup(q) <= paling * 1.1 + 1);
+  }
   g.style.cssText = `left:${gx}px;top:${gy}px;--p:${Math.min(gw - 26, Math.max(26, (x + x2) / 2 - gx))}px`; g.classList.toggle('di-bawah', di === 'b'); g.classList.toggle('di-atas', di === 'a');
 }
 

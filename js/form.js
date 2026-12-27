@@ -60,7 +60,7 @@ function isiSaran() {
 export function layarForm() {
   if (!F) return `<div class="kepala mini"><button class="bulat" data-a="mundur" aria-label="Kembali">${ikon('kiri')}</button><h1>Setoran</h1></div><main><p class="kosong">Data tidak ditemukan.</p></main>`;
   const s = santriId(F.santri) || { nama: F.santri }, q = F.materi === 'quran';
-  return `<div class="simak"><header><button class="bulat" data-a="mundur" aria-label="Kembali">${ikon('kiri')}</button><button class="lompat" data-a="f-keg-ganti"><b>${esc(s.nama)}</b><small>${KEG[F.keg]} ▾</small></button>${q ? `<button class="bulat" data-a="m-lompat" aria-label="Lompat ke surat, juz, atau halaman">${ikon('cari')}</button>` : '<span class="bulat kosongan"></span>'}</header>
+  return `<div class="simak${q ? '' : ' iq'}"><header><button class="bulat" data-a="mundur" aria-label="Kembali">${ikon('kiri')}</button><button class="lompat" data-a="f-keg-ganti"><b>${esc(s.nama)}</b><small>${KEG[F.keg]} ▾</small></button>${q ? `<button class="bulat" data-a="m-lompat" aria-label="Lompat ke surat, juz, atau halaman">${ikon('cari')}</button>` : '<span class="bulat kosongan"></span>'}</header>
     <div class="simak-bar">${BISA_IQRO.includes(F.keg) ? `<div class="seg">${[['iqro', "Iqro'"], ['quran', "Al-Qur'an"]].map(([v, t]) => `<button type="button" data-a="f-materi" data-v="${v}" aria-pressed="${F.materi === v}">${t}</button>`).join('')}</div>` : ''}${q ? '<p class="m-sub"><button type="button" class="bulat panah" data-a="m-hal" data-v="1" aria-label="Halaman berikutnya">' + ikon('kiri') + '</button><span id="m-sub"></span><button type="button" class="bulat panah" data-a="m-hal" data-v="-1" aria-label="Halaman sebelumnya">' + ikon('kanan') + '</button></p>' : ''}</div>
     ${q ? '<div class="lembar" id="m-isi"></div>' : '<div class="iqro" id="f-iqro"></div>'}
     <section class="panel" id="panel" aria-label="Penilaian"></section></div>`;
@@ -145,9 +145,10 @@ function bukaPop(id) {
   if (id === F.dari && id === F.sampai) p.innerHTML += '<span class="tengah">Sudah jadi ayat awal dan akhir</span>';
   if (F.dari) p.innerHTML += '<button type="button" class="m-h" data-a="m-hapus">Hapus penanda</button>';
   el.append(p);
-  const w = el.getBoundingClientRect(), kotak = kena.flatMap((x) => [...x.getClientRects()]).filter((r) => r.bottom > w.top && r.top < w.bottom), a = kotak[0] || kena[0].getBoundingClientRect(), z = kotak.at(-1) || a, t = p.offsetHeight;
-  const atas = a.top - w.top - t - 10, bawah = z.bottom - w.top + 10, turun = atas < 4, r = turun ? z : a, tengah = r.left + r.width / 2 - w.left, x = Math.min(w.width - 216 - 8, Math.max(8, tengah - 108));
-  p.classList.toggle('turun', turun); p.style.left = x + 'px'; p.style.top = Math.max(4, turun ? Math.min(bawah, w.height - t - 6) : atas) + 'px'; p.style.setProperty('--x', Math.min(196, Math.max(20, tengah - x)));
+  const w = el.getBoundingClientRect(); if (p.offsetHeight > w.height - 8) { p.style.setProperty('--n', p.children.length - 1); p.classList.add('rapat'); }   // HP mendatar atau layarnya pendek: tombolnya berjejer ke samping
+  const l = p.offsetWidth, kotak = kena.flatMap((x) => [...x.getClientRects()]).filter((r) => r.bottom > w.top && r.top < w.bottom), a = kotak[0] || kena[0].getBoundingClientRect(), z = kotak.at(-1) || a, t = p.offsetHeight;
+  const atas = a.top - w.top - t - 10, bawah = z.bottom - w.top + 10, turun = atas < 4, r = turun ? z : a, tengah = r.left + r.width / 2 - w.left, x = Math.min(w.width - l - 8, Math.max(8, tengah - l / 2));
+  p.classList.toggle('turun', turun); p.style.left = x + 'px'; p.style.top = Math.max(4, turun ? Math.min(bawah, w.height - t - 6) : atas) + 'px'; p.style.setProperty('--x', Math.min(l - 20, Math.max(20, tengah - x)));
 }
 export function tutupPop() { const p = $('#m-isi .m-pop'); if (p) p.remove(); if (T.pilih) { T.pilih = 0; tandai(); } }
 export const pindahHal = (h) => { T.hal = Math.min(604, Math.max(1, h)); if (M) M.lompat(T.hal); };
@@ -178,7 +179,7 @@ export const aksiForm = {
     simpanDraf(); gambarPanel();
   },
   'f-panel'(d) { T.panel = !!d.v; tutupPop(); gambarPanel(); if (M && !F.juz) M.kelihatan(F.sampai); },
-  'f-buka-catatan'() { if (F.catatan) { $('#f-catatan').focus(); return; } T.catatan = !T.catatan; gambarPanel(); if (T.catatan) $('#f-catatan').focus(); },
+  'f-buka-catatan'() { const ke = () => { const x = $('#f-catatan'); x.focus(); x.parentElement.scrollIntoView({ block: 'nearest' }); }; if (F.catatan) { ke(); return; } T.catatan = !T.catatan; gambarPanel(); if (T.catatan) ke(); },
   'f-cepat'(d) { const t = $('#f-catatan'); F.catatan = ((F.catatan.trim() ? F.catatan.trim().replace(/[.,;]?$/, '. ') : '') + d.v).slice(0, 500); t.value = F.catatan; simpanDraf(); segarkanHasil(); },
   'm-ayat'(d) { const i = +d.v; if (jumlahJuz(F.keg)) return; if (T.pilih === i) tutupPop(); else bukaPop(i); },
   'm-awal'(d) {                                                             // ayat akhir yang lama dipakai terus kalau ayat awalnya cuma digeser di juz yang sama. Pindah juz berarti bacaan baru

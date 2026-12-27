@@ -14,11 +14,12 @@
  *   santri  : hanya dirinya sendiri
  */
 
-const VERSI = 7;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
+const VERSI = 8;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
 const TZ = 'Asia/Jakarta';
 const TOKEN_HARI = 60;          // lama login bertahan
 const MAKS_GAGAL = 5;           // salah PIN berturut-turut sebelum dikunci
 const KUNCI_DETIK = 600;        // lama dikunci: 10 menit
+const MAKS_ENAM_JAM = 30;       // salah PIN per akun dalam 6 jam, supaya tidak bisa ditebak terus-terusan tiap 10 menit
 
 const HEAD = {
   Musyrif: ['KODE', 'NAMA', 'NO_WA', 'PERAN', 'PIN', 'AKTIF'],
@@ -73,13 +74,12 @@ function onOpen() {
 /** Aman dijalankan berkali-kali: tab dan data yang sudah ada tidak dihapus. */
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const props = PropertiesService.getScriptProperties();
-  props.setProperty('SHEET_ID', ss.getId());
-  if (!props.getProperty('RAHASIA')) props.setProperty('RAHASIA', Utilities.getUuid() + Utilities.getUuid());
+  aturProp_('SHEET_ID', ss.getId());
+  if (!prop_('RAHASIA')) aturProp_('RAHASIA', Utilities.getUuid() + Utilities.getUuid());
   siapkanTab_(ss);
   // Format teks: NIS, PIN, dan nomor WA tidak berubah jadi angka, tanggal tidak berubah format.
   Object.keys(HEAD).forEach(function (nama) { const sh = ss.getSheetByName(nama); sh.getRange(1, 1, sh.getMaxRows(), sh.getLastColumn()).setNumberFormat('@'); });
-  props.setProperty('SKEMA', String(VERSI));
+  aturProp_('SKEMA', String(VERSI));
   ss.getSheets().forEach(function (sh) { if (/^(Sheet|Lembar)\s?1$/i.test(sh.getName()) && sh.getLastRow() === 0) ss.deleteSheet(sh); });   // lembar kosong bawaan
   siapkanAtur_(); siapkanTabel_();
   if (!baca_('Musyrif').some(function (m) { return m.PERAN === 'admin'; })) {
@@ -103,7 +103,7 @@ function siapkanTab_(ss) {
 }
 /** Tambah baris Pengaturan yang belum ada. Nilai yang sudah diisi tidak disentuh. */
 function siapkanAtur_() {
-  const ada = {}; baca_('Pengaturan', true).forEach(function (r) { ada[r.KUNCI] = 1; });
+  const ada = peta_(); baca_('Pengaturan', true).forEach(function (r) { ada[r.KUNCI] = 1; });
   const baru = PENGATURAN_AWAL.filter(function (r) { return !ada[r[0]]; }).map(function (r) { return { KUNCI: r[0], NILAI: r[0] === 'HITUNG_MULAI' ? hariIni_() : r[1], KETERANGAN: r[2] }; });
   if (baru.length) tambah_('Pengaturan', baru);
 }
@@ -114,9 +114,8 @@ function siapkanTabel_() {
 }
 /** Setelah Code.gs diganti versi baru, Sheet menyesuaikan diri di panggilan pertama. Tidak perlu menjalankan setup lagi. */
 function cekSkema_() {
-  const p = PropertiesService.getScriptProperties();
-  if (!p.getProperty('RAHASIA') || p.getProperty('SKEMA') === String(VERSI)) return;
-  kunci_(function () { siapkanTab_(ss_()); siapkanAtur_(); siapkanTabel_(); p.setProperty('SKEMA', String(VERSI)); });
+  if (!prop_('RAHASIA') || prop_('SKEMA') === String(VERSI)) return;
+  kunci_(function () { siapkanTab_(ss_()); siapkanAtur_(); siapkanTabel_(); aturProp_('SKEMA', String(VERSI)); });
 }
 
 /** Isi PIN yang kosong, misalnya setelah menempel daftar santri langsung ke Sheet. */
@@ -140,7 +139,7 @@ const API = { login: login, sync: sync, simpanSetoran: simpanSetoran, simpanAbse
   simpanTabel: simpanTabel, simpanPorsi: simpanPorsi, simpanHafalan: simpanHafalan };
 
 /** Buka alamat /exec di browser buat cek: versi yang aktif dan apakah setup sudah dijalankan. */
-function doGet() { return json_({ ok: true, app: 'mutabaah-tahsin-tahfizh', versi: VERSI, siap: !!PropertiesService.getScriptProperties().getProperty('RAHASIA'), waktu: stempel_() }); }
+function doGet() { return json_({ ok: true, app: 'mutabaah-tahsin-tahfizh', versi: VERSI, siap: !!prop_('RAHASIA'), waktu: stempel_() }); }
 
 function doPost(e) {
   let out;
@@ -166,27 +165,51 @@ function galat_(pesan, kode) { const e = new Error(pesan); e.kode = kode || 'INP
 function login(id, pin) {
   id = teks_(id, 30).toUpperCase(); pin = teks_(pin, 12);
   if (!id || !pin) throw galat_('Isi kode/NIS dan PIN dulu.');
-  const cache = CacheService.getScriptCache(), k = 'gagal_' + id, gagal = Number(cache.get(k) || 0);
-  if (gagal >= MAKS_GAGAL) throw galat_('Terlalu banyak salah PIN. Coba lagi 10 menit lagi.', 'KUNCI');
-  let peran = '', cocok = '';
   const m = baca_('Musyrif').filter(function (x) { return x.KODE.toUpperCase() === id && aktif_(x); })[0];
+  const s = baca_('Santri').filter(function (x) { return x.NIS.toUpperCase() === id && aktif_(x); })[0], jatah = m || s ? id : laci_(id);
+  ambilJatah_(jatah);
+  let peran = '', cocok = '';
   if (m && m.PIN && m.PIN === pin) { peran = m.PERAN === 'admin' ? 'admin' : 'musyrif'; cocok = m.KODE; }
-  if (!peran) {
-    const s = baca_('Santri').filter(function (x) { return x.NIS.toUpperCase() === id && aktif_(x); })[0];
-    if (s && s.PIN_SANTRI && s.PIN_SANTRI === pin) { peran = 'santri'; cocok = s.NIS; }
-    else if (s && s.PIN_ORTU && s.PIN_ORTU === pin) { peran = 'ortu'; cocok = s.NIS; }
-  }
-  if (!peran) {
-    cache.put(k, String(gagal + 1), KUNCI_DETIK);
-    throw galat_('Kode/NIS atau PIN salah.', 'LOGIN');
-  }
-  cache.remove(k);
+  else if (s && s.PIN_SANTRI && s.PIN_SANTRI === pin) { peran = 'santri'; cocok = s.NIS; }
+  else if (s && s.PIN_ORTU && s.PIN_ORTU === pin) { peran = 'ortu'; cocok = s.NIS; }
+  if (!peran) throw galat_('Kode/NIS atau PIN salah.', 'LOGIN');
+  balikkanJatah_(jatah);
   const token = tandaTangan_({ i: cocok, p: peran, x: Date.now() + TOKEN_HARI * 864e5, v: sidik_(pin) });
   return { token: token, saya: publikSaya_(pengguna_(token)) };
 }
 
+/**
+ * Jatah salah PIN. Dipotong duluan di dalam kunci, baru PIN-nya dicocokkan, jadi tebakan yang dikirim barengan tetap dihitung satu-satu.
+ * Salah 5 kali berturut-turut: tunggu 10 menit. Salah 30 kali dalam 6 jam: tunggu 6 jam, atau minta admin ganti PIN-nya.
+ */
+function ambilJatah_(id) {
+  const c = CacheService.getScriptCache(), a = 'gagal_' + id, b = 'gagal6_' + id;
+  const pesan = jatah_(function () {
+    const n = Number(c.get(a) || 0), m = Number(c.get(b) || 0);
+    if (m >= MAKS_ENAM_JAM) return 'Terlalu banyak salah PIN. Minta admin ganti PIN-nya, atau coba lagi 6 jam lagi.';
+    if (n >= MAKS_GAGAL) return 'Terlalu banyak salah PIN. Coba lagi 10 menit lagi.';
+    c.put(a, String(n + 1), KUNCI_DETIK); c.put(b, String(m + 1), 21600);
+    return '';
+  });
+  if (pesan) throw galat_(pesan, 'KUNCI');
+}
+/** PIN-nya benar: jatah yang tadi dipotong dikembalikan. Hitungan 6 jam tidak dikosongkan, karena satu NIS punya dua PIN. */
+function balikkanJatah_(id) {
+  const c = CacheService.getScriptCache();
+  jatah_(function () { const m = Number(c.get('gagal6_' + id) || 0) - 1; if (m > 0) c.put('gagal6_' + id, String(m), 21600); else c.remove('gagal6_' + id); c.remove('gagal_' + id); });
+}
+/** Kode atau NIS yang tidak terdaftar berbagi 100 laci. Cache Google cuma muat 1.000 catatan: kalau tiap kode asal dicatat sendiri, hitungan akun yang asli bisa terdorong keluar. */
+function laci_(id) { let n = 0; for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 100; return '?' + n; }
+function jatah_(kerja) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw galat_('Server lagi ramai. Coba lagi sebentar.', 'SIBUK');
+  try { return kerja(); } finally { lock.releaseLock(); }
+}
+/** PIN baru dari admin langsung bisa dipakai, walau akunnya lagi terkunci gara-gara salah PIN. */
+function bukaKunciPin_(id) { id = String(id).toUpperCase(); CacheService.getScriptCache().removeAll(['gagal_' + id, 'gagal6_' + id]); }
+
 function rahasia_() {
-  const r = PropertiesService.getScriptProperties().getProperty('RAHASIA');
+  const r = prop_('RAHASIA');
   if (!r) throw galat_('Server belum disiapkan. Jalankan fungsi setup dulu.', 'SETUP');
   return r;
 }
@@ -197,7 +220,7 @@ function tandaTangan_(o) { const p = Utilities.base64EncodeWebSafe(JSON.stringif
 /** Cek token, lalu ambil data pengguna terbaru dari Sheet. Ganti PIN atau nonaktif = otomatis keluar. */
 function pengguna_(token) {
   const habis = function () { return galat_('Sesi habis. Silakan masuk lagi.', 'AUTH'); };
-  const b = String(token || '').split('.');
+  const b = (typeof token === 'string' ? token : '').split('.');
   if (b.length !== 2 || hmac_(b[0]) !== b[1]) throw habis();
   const t = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(b[0])).getDataAsString());
   if (!t.x || t.x < Date.now()) throw habis();
@@ -235,13 +258,13 @@ function sync(token, sejak, dikenal) {
   const u = pengguna_(token), pengurus = u.peran === 'admin' || u.peran === 'musyrif';
   const sekarang = Date.now();
   sejak = Number(sejak) || 0;
-  const kenal = {}; (Array.isArray(dikenal) ? dikenal : []).forEach(function (x) { kenal[x] = 1; });
-  const santri = santriBoleh_(u), boleh = {};
-  santri.forEach(function (s) { boleh[s.NIS] = 1; });
+  const kenal = peta_(); (Array.isArray(dikenal) ? dikenal : []).forEach(function (x) { kenal[x] = 1; });
+  const santri = santriBoleh_(u), boleh = peta_(), guru = peta_();
+  santri.forEach(function (s) { boleh[s.NIS] = 1; guru[s.KODE_MUSYRIF] = 1; });
   const berubah = function (tab) {
     return baca_(tab).filter(function (r) { return r.ID && boleh[r.NIS] && (!kenal[r.NIS] || Number(r.DIUBAH_MS || 0) >= sejak) && !(r.STATUS === 'dihapus' && !sejak); });
   };
-  const atur = {}; baca_('Pengaturan').forEach(function (r) { atur[r.KUNCI] = r.NILAI; });
+  const atur = peta_(); baca_('Pengaturan').forEach(function (r) { atur[r.KUNCI] = r.NILAI; });
   return {
     versi: VERSI,
     waktu: sekarang - 60000,          // mundur 1 menit biar simpanan yang barengan tidak kelewat
@@ -253,7 +276,7 @@ function sync(token, sejak, dikenal) {
     tabel: baca_('Target').filter(function (r) { return r.SEMESTER; }).map(function (r) { return { n: Number(r.SEMESTER), dari: r.MULAI, ke: r.SELESAI, sampai: nomorAyat_(r.SAMPAI), teks: r.SAMPAI }; }),
     porsi: { min: angka_(atur.PORSI_MIN), maks: angka_(atur.PORSI_MAKS), tambah: angka_(atur.PORSI_TAMBAHAN) },
     santri: santri.map(function (s) { return keluarSantri_(s, pengurus); }),
-    musyrif: baca_('Musyrif').filter(function (m) { return m.KODE && (u.peran === 'admin' || aktif_(m)); }).map(function (m) {
+    musyrif: baca_('Musyrif').filter(function (m) { return m.KODE && (u.peran === 'admin' || (aktif_(m) && (pengurus || guru[m.KODE]))); }).map(function (m) {   // ortu dan santri cuma dapat nama musyrifnya sendiri
       const o = { id: m.KODE, nama: m.NAMA };
       if (u.peran === 'admin') { o.wa = m.NO_WA; o.peran = m.PERAN === 'admin' ? 'admin' : 'musyrif'; o.aktif = aktif_(m); }
       return o;
@@ -300,10 +323,10 @@ function simpanBaris_(token, daftar, tab, susun) {
   const u = pengguna_(token); wajib_(u, ['admin', 'musyrif']);
   if (!Array.isArray(daftar) || !daftar.length) throw galat_('Tidak ada data yang dikirim.');
   if (daftar.length > 50) throw galat_('Maksimal 50 data sekali kirim.');
-  const boleh = {}; santriBoleh_(u).forEach(function (s) { boleh[s.NIS] = s; });
-  const guru = {}; baca_('Musyrif').forEach(function (m) { guru[m.KODE] = m; });
+  const boleh = peta_(); santriBoleh_(u).forEach(function (s) { boleh[s.NIS] = s; });
+  const guru = peta_(); baca_('Musyrif').forEach(function (m) { guru[m.KODE] = m; });
   return kunci_(function () {
-    const lama = {}; baca_(tab, true).forEach(function (r) { lama[r.ID] = r; });
+    const lama = peta_(); baca_(tab, true).forEach(function (r) { lama[r.ID] = r; });
     const baru = [], hasil = [];
     daftar.forEach(function (d) {
       const id = teks_(d && d.id, 60);
@@ -466,7 +489,7 @@ function simpanHafalan(token, daftar) {
   if (!Array.isArray(daftar) || !daftar.length) throw galat_('Tidak ada data yang dikirim.');
   if (daftar.length > 100) throw galat_('Maksimal 100 santri sekali kirim.');
   return kunci_(function () {
-    const boleh = {}; santriBoleh_(u).forEach(function (s) { boleh[s.NIS] = s; });
+    const boleh = peta_(); santriBoleh_(u).forEach(function (s) { boleh[s.NIS] = s; });
     ubahBanyak_('Santri', daftar.map(function (d) {
       const s = boleh[teks_(d && d.id, 30)]; if (!s) throw galat_('Ada santri yang bukan di halaqoh akun ini.', 'AKSES');
       return [s._baris, kolomHafal_(d.sampai, d.juzAwal)];
@@ -493,7 +516,8 @@ function simpanSantri(token, d, baru) {
     const wa = nomor_(d.wa);
     if (d.wa && (wa.length < 10 || wa.length > 15)) throw galat_('Nomor WA orang tua belum benar.');
     const isi = { NAMA: nama, KELAS: teks_(d.kelas, 10), JK: d.jk === 'P' ? 'P' : 'L', HALAQOH: d.halaqoh === 'Tahsin' ? 'Tahsin' : 'Tahfizh',
-      KODE_MUSYRIF: guru, WA_ORTU: wa, JUZ_AWAL: daftarJuz_(d.juzAwal).join(','), AKTIF: d.aktif === false ? 'TIDAK' : 'YA' };
+      KODE_MUSYRIF: guru, WA_ORTU: wa, AKTIF: d.aktif === false ? 'TIDAK' : 'YA' };
+    if (d.juzAwal !== undefined) isi.JUZ_AWAL = daftarJuz_(d.juzAwal).join(',');                                    // tidak dikirim: tidak diubah, jadi yang baru diisi musyrifnya tidak ketimpa
     if (d.hafal !== undefined) { const h = kolomHafal_(d.hafal); isi.HAFAL_SAMPAI = h.HAFAL_SAMPAI; }              // aplikasi versi lama belum mengirim ini
     const ada = baca_('Santri').filter(function (s) { return s.NIS.toUpperCase() === nis; })[0];
     if (baru && ada) throw galat_('NIS ' + nis + ' sudah dipakai ' + ada.NAMA + '.');
@@ -519,7 +543,7 @@ function simpanMusyrif(token, d, baru) {
     const isi = { NAMA: nama, NO_WA: wa, PERAN: d.peran === 'admin' ? 'admin' : 'musyrif', AKTIF: d.aktif === false ? 'TIDAK' : 'YA' };
     if (baru) {
       let n = 1, kode;
-      const pakai = {}; semua.forEach(function (m) { pakai[m.KODE.toUpperCase()] = 1; });
+      const pakai = peta_(); semua.forEach(function (m) { pakai[m.KODE.toUpperCase()] = 1; });
       const awal = isi.PERAN === 'admin' ? 'A' : 'M';
       do { kode = awal + ('0' + n++).slice(-2); } while (pakai[kode]);
       isi.KODE = kode; isi.PIN = pinBaru_();
@@ -592,12 +616,12 @@ function resetPin(token, jenis, id) {
     if (jenis === 'musyrif') {
       const m = baca_('Musyrif').filter(function (x) { return x.KODE === String(id); })[0];
       if (!m) throw galat_('Musyrif tidak ditemukan.');
-      ubah_('Musyrif', m._baris, { PIN: pinBaru_() });
+      ubah_('Musyrif', m._baris, { PIN: pinBaru_() }); bukaKunciPin_(m.KODE);
     } else {
       const s = baca_('Santri').filter(function (x) { return x.NIS === String(id); })[0];
       if (!s) throw galat_('Santri tidak ditemukan.');
       const a = pinBaru_(); let b; do { b = pinBaru_(); } while (a === b);
-      ubah_('Santri', s._baris, { PIN_SANTRI: a, PIN_ORTU: b });
+      ubah_('Santri', s._baris, { PIN_SANTRI: a, PIN_ORTU: b }); bukaKunciPin_(s.NIS);
     }
     CACHE_TAB = {};
     return akses_(jenis, id);
@@ -618,9 +642,20 @@ function akses_(jenis, id) {
 
 let CACHE_TAB = {};
 let SS_ = null;
+let PROP_ = null;
+/** Isi Script Properties, dititipkan di cache 6 jam. Google cuma memberi akun gmail jatah 50.000 baca sehari, dan kalau habis semua akun berhenti sampai besoknya. */
+function prop_(k) {
+  if (!PROP_) {
+    const c = CacheService.getScriptCache(), t = c.get('prop');
+    if (t) PROP_ = JSON.parse(t);
+    else { PROP_ = PropertiesService.getScriptProperties().getProperties(); if (PROP_.RAHASIA) c.put('prop', JSON.stringify(PROP_), 21600); }
+  }
+  return PROP_[k] || '';
+}
+function aturProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, v); PROP_ = null; CacheService.getScriptCache().remove('prop'); }
 function ss_() {
   if (SS_) return SS_;
-  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  const id = prop_('SHEET_ID');
   SS_ = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
   return SS_;
 }
@@ -681,8 +716,10 @@ function kunci_(kerja) {
 
 /* ===================== PEMBANTU KECIL ===================== */
 
+/** Objek kosong tanpa kunci bawaan, jadi NIS atau ID bertuliskan "constructor" tidak dianggap ada. */
+function peta_() { return Object.create(null); }
 function aktif_(o) { return !/^(TIDAK|NO|FALSE|0)$/i.test(o.AKTIF || ''); }
-function teks_(x, maks) { return String(x === null || x === undefined ? '' : x).replace(/[\u0000-\u0009\u000B-\u001F]/g, ' ').trim().slice(0, maks); }
+function teks_(x, maks) { return String(x === null || x === undefined || typeof x === 'object' ? '' : x).replace(/[\u0000-\u0009\u000B-\u001F]/g, ' ').trim().slice(0, maks); }
 function angka_(x) { return Number(String(x === null || x === undefined ? '' : x).replace(',', '.')) || 0; }      // di Sheet orang biasa menulis 1,5
 function nomor_(x) { let n = String(x || '').replace(/\D/g, ''); if (n.indexOf('0') === 0) n = '62' + n.slice(1); else if (n.indexOf('8') === 0) n = '62' + n; return n; }
 function pinBaru_() {

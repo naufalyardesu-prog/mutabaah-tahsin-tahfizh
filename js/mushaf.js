@@ -33,8 +33,10 @@ function isiCadangan(h) {
 export function pasangMushaf(el, awal, kabar) {
   el.innerHTML = `<div class="rak">${Array.from({ length: 604 }, (_, i) => `<section data-h="${i + 1}"></section>`).join('')}</div>`;
   const rak = el.firstChild, hal = [...rak.children], isi = new Map(); let kini = awal, lebar = 0, tinggi = 0, mati = false, jam = 0;
-  const posisi = () => Math.min(604, Math.max(1, Math.round(Math.abs(rak.scrollLeft) / (rak.clientWidth || 1)) + 1));
-  const ke = (h, halus) => rak.scrollTo({ left: -(h - 1) * rak.clientWidth, behavior: halus && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
+  /** Lebar satu halaman apa adanya. Banyak HP lebarnya pecahan (411,43 px): kalau dibulatkan, di halaman 590-an melesetnya sudah lebih dari setengah halaman. */
+  const satu = () => rak.getBoundingClientRect().width || 1;
+  const posisi = () => Math.min(604, Math.max(1, Math.round(Math.abs(rak.scrollLeft) / satu()) + 1));
+  const ke = (h, halus) => rak.scrollTo({ left: -(h - 1) * satu(), behavior: halus && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
   async function gambar(h) {
     if (h < 1 || h > 604 || isi.get(h)) return; isi.set(h, 'tunggu');
     const s = hal[h - 1], a = Q.hal[h - 1]; if (!s.firstChild) s.innerHTML = '<p class="kosong">Memuat halaman…</p>';
@@ -59,7 +61,7 @@ export function pasangMushaf(el, awal, kabar) {
   const pengamat = new ResizeObserver(ukur); pengamat.observe(rak); ukur(); ke(kini); sekitar(); kabar.hal(kini);
   rak.addEventListener('scroll', () => {
     if (rak.clientWidth !== lebar) return; const h = posisi(); gambar(h); clearTimeout(jam);
-    if (Math.abs(Math.abs(rak.scrollLeft) / lebar - (kini - 1)) > .02) kabar.gerak();
+    if (Math.abs(Math.abs(rak.scrollLeft) / satu() - (kini - 1)) > .02) kabar.gerak();
     jam = setTimeout(() => { if (mati) return; const x = posisi(); if (x !== kini) { kini = x; sekitar(); kabar.hal(kini); } }, 90);
   }, { passive: true });
   hal.forEach((s) => s.addEventListener('scroll', () => kabar.gerak(), { passive: true }));

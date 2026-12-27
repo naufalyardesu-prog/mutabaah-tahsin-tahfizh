@@ -1,7 +1,7 @@
 // Data di HP: hasil sinkron terakhir + antrean setoran yang belum terkirim. Semua input ditulis ke HP dulu, baru ke server.
 import { panggil } from './api.js';
 import { rapiSantri, rapiSetoran, rapiAbsen, rapiLibur, rapiTabel, rapiPorsi, tglRapi } from './rapi.js';
-import { pasangLibur } from './util.js';
+import { pasangLibur, nomorWA } from './util.js';
 
 /* ---------- simpanan di browser (IndexedDB, atau memori kalau diblokir) ---------- */
 const mem = new Map(); let dbp;
@@ -66,9 +66,9 @@ export async function masuk(id, pin) {
   Object.assign(S, { token: r.token, saya: r.saya, habis: false, galat: '' });
   await muatAntre(); await simpanSesi(); await sinkron();
 }
-/** Antrean sengaja tidak dihapus: kembali muncul waktu akun yang sama masuk lagi. */
+/** Antrean sengaja tidak dihapus: kembali muncul waktu akun yang sama masuk lagi. Isian setoran yang belum selesai ikut dihapus, karena HP-nya bisa dipakai orang lain. */
 export async function keluar() {
-  await kv.del('sesi');
+  await kv.del('sesi'); if (S.saya) await kv.del('draf:' + S.saya.id).catch(() => {});
   Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', token: '', saya: null, santri: [], musyrif: [], setoran: new Map(), absen: new Map(), antre: new Map(), waktu: 0, terakhir: 0, habis: false, galat: '', salah: [], rusak: {} });
 }
 
@@ -88,6 +88,8 @@ export const absenSantri = (id) => gabung().perAbsen.get(id) || [];
 export const satuAbsen = (id) => gabung().absen.get(id);
 export const santriId = (id) => S.santri.find((s) => s.id === id);
 export const santriAktif = () => S.santri.filter((s) => s.aktif);
+/** Santri lain dengan nomor WA ortu yang sama. Akun ortunya bisa melihat semuanya, jadi cuma cocok buat kakak-adik. */
+export const senomor = (wa, id) => { const n = nomorWA(wa); return n.length > 8 ? santriAktif().filter((s) => s.id !== id && nomorWA(s.wa) === n) : []; };
 export const namaMusyrif = (id) => (S.musyrif.find((m) => m.id === id) || {}).nama || '-';
 
 /* ---------- tulis setoran dan absen (absen: true) ---------- */
@@ -157,6 +159,10 @@ async function tarik(token) {
   if (S.token !== token) return;
   const salah = [], santri = r.santri.map((s) => rapiSantri(s, salah)), kode = new Set(r.musyrif.map((m) => m.id)), kembar = santri.filter((s, i) => santri.findIndex((x) => x.id === s.id) !== i);
   santri.forEach((s) => { if (s.musyrif && !kode.has(s.musyrif)) salah.push(`${s.nama}: KODE_MUSYRIF "${s.musyrif}" tidak ada di tab Musyrif`); }); kembar.forEach((s) => salah.push(`${s.nama}: NIS ${s.id} dipakai lebih dari satu santri`));
+  if (r.saya.peran === 'admin') {                                          // tiga santri atau lebih senomor: hampir pasti nomor titipan, bukan kakak-adik
+    const wa = new Map(); santri.forEach((s) => { const n = nomorWA(s.wa); if (s.aktif && n.length > 8) wa.set(n, [...(wa.get(n) || []), s.nama]); });
+    wa.forEach((d) => { if (d.length > 2) salah.push(`${d.slice(0, 3).join(', ')}${d.length > 3 ? `, dan ${d.length - 3} lagi` : ''}: nomor WA ortunya sama, jadi ortunya bisa saling melihat. Kalau bukan kakak-adik, ganti nomornya`); });
+  }
   const libur = (r.libur || []).map((l) => rapiLibur(l, salah)).filter(Boolean);                     // server sebelum versi 4 belum mengirim libur dan hitung, sebelum versi 6 belum mengirim tabel target dan porsi
   Object.assign(S, { libur, tabel: rapiTabel(r.tabel, salah), porsi: rapiPorsi(r.porsi, salah), hitung: tglRapi(r.hitung), saya: r.saya, sekolah: r.sekolah, url: r.url, santri, musyrif: r.musyrif, server: r.versi || 1, waktu: r.waktu, terakhir: Date.now(), salah, jamSalah: Math.abs(Date.now() - 6e4 - r.waktu) > 18e5 });
   const boleh = new Set(r.santri.map((s) => s.id));

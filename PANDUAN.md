@@ -150,6 +150,7 @@ Libur juga bisa ditempel langsung ke tab **Libur** di Sheet: isi MULAI, SELESAI,
 ## Yang wajib diingat
 
 - **Jangan bagikan Sheet-nya sembarangan.** Isinya PIN dan nomor WA orang tua. Cukup admin yang punya akses.
+- **Nomor WA ortu yang sama dianggap satu keluarga.** Akun ortunya bisa melihat semua anak dengan nomor itu. Jangan pakai nomor titipan, misalnya nomor musyrif atau sekolah, buat beberapa santri. Kalau ada tiga santri atau lebih yang nomornya sama, Ringkasan admin mengingatkan.
 - **Code.gs diubah?** Deploy ulang lewat **Kelola deployment → Edit → Versi baru**. Jangan bikin deployment baru, nanti URL-nya ganti.
 - **Kode server (Code.gs) berubah?** Buka Sheet, **Ekstensi → Apps Script**, ganti seluruh isinya dengan `backend/Code.gs` yang baru, simpan. Lalu **Deploy → Kelola deployment → ikon pensil → Versi: Versi baru → Deploy**. Jangan bikin deployment baru, nanti alamatnya beda. Tab dan kolom yang kurang ditambah sendiri di pemakaian pertama. Cek alamat `/exec`: angka `versi` harus ikut naik.
 - **File tampilan diubah?** Naikkan `VERSI` di `js/util.js`, lalu jalankan `node tools/segel.mjs`. HP yang sudah pasang akan ganti versi sendiri. Versi yang lagi dipakai kelihatan di menu **Akun**, paling bawah.
@@ -169,5 +170,5 @@ Libur juga bisa ditempel langsung ke tab **Libur** di Sheet: isi MULAI, SELESAI,
 | Santri tidak muncul di halaqoh | KODE_MUSYRIF kosong atau salah tulis. Cek Ringkasan admin |
 | "Server belum disiapkan" | Fungsi `setup` belum dijalankan |
 | "Sesi habis" | PIN baru diganti, akun dinonaktifkan, atau sudah 60 hari |
-| "Terlalu banyak salah PIN" | 5 kali salah, tunggu 10 menit |
+| "Terlalu banyak salah PIN" | 5 kali salah, tunggu 10 menit. Salah 30 kali dalam 6 jam, tunggunya jadi 6 jam. Lupa PIN? Admin pencet **Ganti PIN** di halaman santri atau musyrifnya, dan PIN barunya langsung bisa dipakai |
 | Setoran "ditolak server" | Biasanya santrinya sudah pindah halaqoh. Cek di menu Akun |

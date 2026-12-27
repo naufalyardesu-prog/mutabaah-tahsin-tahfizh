@@ -1,6 +1,6 @@
 // Semua layar selain form setoran.
 import { VERSI, esc, ikon, isian, tgl, lalu, angka, inisial, hariIni, geser, selisih, hariSekolah, akhirPekan, bukanSekolah, liburPada, namaLibur, rentang } from './util.js';
-import { S, tertahan, setoranSantri, santriId, santriAktif, namaMusyrif } from './store.js';
+import { S, tertahan, setoranSantri, santriId, santriAktif, namaMusyrif, senomor } from './store.js';
 import { progres, saran, porsiKini, urutBaru, aspek, pekanan, ASPEK } from './progres.js';
 import { Q, KURIKULUM, barisAyat, bacaanH, juzKe, suratKe, ayatNo, akhirHafal, ayatUrut, urutan, suratUrut, teksAyat, teksJuz, rentang as rentangAyat } from './quran.js';
 import { judulTarget, statusTarget, kalimatTarget, ujungTarget, halamanSampai, targetSantri, tabelSekolah, semesterKe, masaSemester, tingkat, NAMA_KELAS, pilihanKelas, cocokKelas, teksKelas, rinciSekolah, ketSelesai, porsi, aturPorsi, rataBaris, perluUjian, banyak, totalHal, posisiAwal, juzLain, awalKosong, belumHafalan } from './target.js';
@@ -78,7 +78,7 @@ export function isiInput() {
     <button class="kedua" data-a="tutup-dialog">Tutup</button>`;
 }
 
-const infoServer = () => (S.server && S.server < 7 ? `<section class="kartu demo"><h2>Kode server perlu diganti</h2><p class="kecil">${S.server < 4 ? 'Libur sekolah, angka tanggal yang belum diisi, hafalan awal, dan tabel target' : S.server < 6 ? 'Isi hafalan awal, ubah tabel target, dan atur porsi sehari' : 'Setoran lewat batas juz yang dicatat satu baris, bukan per juz,'} baru jalan setelah kode Apps Script diganti ke versi 7.${S.server < 3 ? ' Absen dan tasmi\' per juz juga baru masuk Sheet setelah itu, sementara datanya aman di HP yang menginput.' : ' Yang lain tetap jalan seperti biasa.'}</p></section>` : '');
+const infoServer = () => (S.server && S.server < 8 ? `<section class="kartu demo"><h2>Kode server perlu diganti</h2><p class="kecil">${S.server < 4 ? 'Libur sekolah, angka tanggal yang belum diisi, hafalan awal, dan tabel target' : S.server < 6 ? 'Isi hafalan awal, ubah tabel target, dan atur porsi sehari' : S.server < 7 ? 'Setoran lewat batas juz yang dicatat satu baris, bukan per juz,' : 'PIN yang baru diganti langsung bisa dipakai walau akunnya terkunci, dan penjagaan tebakan PIN yang lebih ketat,'} baru jalan setelah kode Apps Script diganti ke versi 8.${S.server < 3 ? ' Absen dan tasmi\' per juz juga baru masuk Sheet setelah itu, sementara datanya aman di HP yang menginput.' : ' Yang lain tetap jalan seperti biasa.'}</p></section>` : '');
 /** Isian di Sheet yang dilewati aplikasi karena salah bentuk, supaya admin tahu apa yang harus dibetulkan. */
 function kartuSalah() {
   const d = [...S.salah, ...Object.values(S.rusak)]; if (!d.length) return '';
@@ -437,6 +437,8 @@ function kartuTargetSantri(s) {
   const d = progres(s, setoranSantri(s.id)).targets, khusus = d.some((t) => t.jenis === 'khusus'), isi = (t) => (t.jenis === 'khusus' ? `${kepalaKhusus(t, 'h3')}<p class="kecil">${esc(kalimatTarget(t))}</p>` : `<div class="sebaris"><h3>${esc(judulTarget(t))}</h3>${chipTarget(t)}</div>${kalimatSelesai(t)}${barisRinci(rinciSekolah(t, { semua: d, layar: true }))}`);
   return `<section class="kartu target"><h2>Target hafalan</h2>${d.map((t) => `<div class="lain">${isi(t)}</div>`).join('') || `<p class="kecil">${s.halaqoh === 'Tahsin' ? 'Masih tahsin, jadi target hafalannya belum dihitung.' : 'Isi dulu kelasnya VII, VIII, atau IX, supaya otomatis ikut target sekolah.'}</p>`}<button class="kedua penuh" data-a="target" data-v="${esc(s.id)}">${ikon('target')}${khusus ? 'Ubah target khusus' : 'Tambah target khusus'}</button></section>`;
 }
+/** Peringatan di bawah kolom nomor WA kalau nomornya juga dipakai santri lain. */
+export const teksSenomor = (wa, id) => { const d = senomor(wa, id); return d.length ? `Nomor ini juga dipakai ${esc(d.slice(0, 3).map((x) => x.nama + (x.kelas ? ` (${x.kelas})` : '')).join(', '))}${d.length > 3 ? ` dan ${d.length - 3} lagi` : ''}, jadi akun ortunya bisa melihat semuanya. Cocok buat kakak-adik.` : ''; };
 export function layarFormSantri(id) {
   const baru = id === 'baru', s = baru ? { nama: '', kelas: '', jk: 'L', halaqoh: 'Tahfizh', musyrif: '', wa: '', juzAwal: [], hafal: { sampai: 0, ada: false }, aktif: true } : santriId(id);
   if (!s) return layarDetail(id);
@@ -445,7 +447,7 @@ export function layarFormSantri(id) {
     <label for="s-nama">Nama lengkap</label><div class="isian">${ikon('akun')}<input id="s-nama" name="nama" required maxlength="100" autocomplete="off" value="${esc(s.nama)}"></div>
     <div class="dua"><div><label for="s-kelas">Kelas</label><input id="s-kelas" name="kelas" maxlength="10" placeholder="7A" value="${esc(s.kelas)}"></div><div><label for="s-jk">Kelompok</label><select id="s-jk" name="jk">${pilihan([['L', 'Ikhwan'], ['P', 'Akhwat']], s.jk)}</select></div></div>
     <div class="dua"><div><label for="s-hal">Halaqoh</label><select id="s-hal" name="halaqoh">${pilihan([['Tahfizh', 'Tahfizh'], ['Tahsin', 'Tahsin']], s.halaqoh)}</select></div><div><label for="s-guru">Musyrif</label><select id="s-guru" name="musyrif">${pilihan([['', 'Belum ada']].concat(urutGuru(S.musyrif.filter((m) => m.aktif || m.id === s.musyrif)).map((m) => [m.id, m.nama])), s.musyrif)}</select></div></div>
-    <label for="s-wa">Nomor WA orang tua</label><div class="isian">${ikon('telepon')}<input id="s-wa" name="wa" inputmode="tel" maxlength="20" placeholder="08…" value="${esc(s.wa || '')}"></div>
+    <label for="s-wa">Nomor WA orang tua</label><div class="isian">${ikon('telepon')}<input id="s-wa" name="wa" inputmode="tel" maxlength="20" placeholder="08…" data-i="wa-ortu" value="${esc(s.wa || '')}"></div><p class="kecil" id="senomor" aria-live="polite" ${teksSenomor(s.wa, s.id) ? '' : 'hidden'}>${teksSenomor(s.wa, s.id)}</p>
     ${S.server >= 6 ? `${isianSurat('s-awal', 'Sebelum pakai aplikasi, hafal sampai', AWAL, posisiAwal(s))}<details class="lipat-juz"><summary><span>Juz lain di luar urutan: <b>${juzLain(s).length ? teksJuz(juzLain(s)).replace('Juz ', '') : 'tidak ada'}</b></span></summary>${gridJuz(juzLain(s))}</details>` : gridJuz(s.juzAwal)}${baru ? '' : `<label class="saklar"><input type="checkbox" name="aktif" ${s.aktif ? 'checked' : ''}><span>Santri aktif</span></label>`}<p class="salah" role="alert" hidden></p><button class="utama">Simpan</button></form>
     ${baru ? '' : `${kartuTargetSantri(s)}<section class="kartu" id="akses" data-jenis="santri" data-id="${esc(s.id)}"><h2>Akses masuk</h2><button class="kedua penuh" data-a="lihat-pin">${ikon('kunci')}Tampilkan PIN</button></section><a class="kedua penuh" href="#detail-${esc(s.id)}">Lihat progres santri</a>`}</main>`;
 }

@@ -337,6 +337,7 @@ const I = {
   't-isi'(el) { hitungTarget(el.form); }, 't-surat'(el) { el.form.elements.ayat.value = el.value === '' ? '' : Q.surat[+el.value][2]; hitungTarget(el.form); },
   'h-surat'(el) { const a = el.parentElement.querySelector('[name=ha]'), n = +el.value; a.hidden = n < 1; a.value = n < 1 ? '' : Q.surat[n - 1][2]; hitungTabel(el.form); }, 'h-ayat'(el) { hitungTabel(el.form); },
   ...isianForm,
+  'wa-ortu'(el) { const t = L.teksSenomor(el.value, el.form.elements.id.value), p = $('#senomor'); p.innerHTML = t; p.hidden = !t; },
   cari(el) { U.cari = el.value; const t = document.createElement('div'); t.innerHTML = L.layarData(); $('#hasil-cari').innerHTML = t.querySelector('#hasil-cari').innerHTML; },
   guru(el) { U.guru = el.value; if (!L.adaSantriDi(U.guru, U.kelasL)) U.kelasL = ''; gambar(); }, 'kelas-lap'(el) { U.kelasL = el.value; if (!L.adaSantriDi(U.guru, U.kelasL)) U.guru = ''; gambar(); }, 'kelas-data'(el) { U.kelasD = el.value; gambar(); },
   'kelas-pantau'(el) { U.kelas = el.value; if (!L.adaSantriDi(U.halaqoh, U.kelas)) U.halaqoh = ''; U.penuh = ''; animasi(true); pasangAnimasi(); segarkanPantau(); },
@@ -388,7 +389,8 @@ document.addEventListener('submit', async (e) => {
     if (jenis === 'libur') { f.dataset.id = f.dataset.id || uid(); await aksi('simpanLibur', { id: f.dataset.id, ket: d.ket, mulai: d.mulai, selesai: d.selesai || d.mulai }); if (dlg.open) dlg.close(); else { f.reset(); f.dataset.id = ''; } pesan('Libur disimpan.'); gambar(); return; }   // ID dipakai lagi kalau dikirim ulang, jadi tidak dobel
     if (jenis === 'hitung') { await aksi('simpanHitung', d.tgl); f.reset(); pesan('Tersimpan.'); gambar(); return; }
     const hafal = jenis === 'santri' && f.elements.hs ? bacaSurat(f) : undefined; if (hafal === null) return gagal(salahAyat(f));
-    const r = jenis === 'santri' ? await aksi('simpanSantri', { ...d, juzAwal, hafal, aktif }, !!f.dataset.baru) : await aksi('simpanMusyrif', { ...d, aktif }, !!f.dataset.baru);
+    const hafalan = !!f.dataset.baru || S.server < 8 || ['hs', 'ha', 'juz'].some((n) => [...f.querySelectorAll(`[name=${n}]`)].some(beda)) ? { juzAwal, hafal } : {};   // tidak diubah: tidak dikirim, supaya yang baru saja diisi musyrifnya tidak ketimpa
+    const r = jenis === 'santri' ? await aksi('simpanSantri', { ...d, ...hafalan, aktif }, !!f.dataset.baru) : await aksi('simpanMusyrif', { ...d, aktif }, !!f.dataset.baru);
     if (jenis === 'musyrif' && f.dataset.baru) {                             // langsung siap dibagikan, tidak perlu buka halaman lain
       const m = S.musyrif.find((x) => x.id === r.id), { pin } = await aksi('akses', 'musyrif', r.id); f.reset(); gambar();
       dialog(`<div class="sukses">${ikon('cek')}</div><h2>${esc(m.nama)} sudah bisa masuk</h2><div class="dua"><div class="pin"><span>Kode<b>${esc(m.id)}</b></span></div><div class="pin"><span>PIN<b>${esc(pin)}</b></span></div></div><button class="utama" data-a="wa-pin" data-v="guru" data-id="${esc(m.id)}" data-pin="${esc(pin)}">${ikon('laporan')}Kirim aksesnya lewat WA</button><button class="kedua penuh" data-a="tutup-dialog">Selesai</button>`);

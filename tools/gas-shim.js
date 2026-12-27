@@ -47,8 +47,8 @@ function buatGAS(simpanan) {
   return {
     db,
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ss, flush() {}, getUi: () => ({ createMenu: () => { const m = { addItem: () => m, addToUi() {} }; return m; } }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => db.props[k] || null, setProperty: (k, v) => { db.props[k] = String(v); } }) },
-    CacheService: { getScriptCache: () => ({ get: k => cache[k] && cache[k][1] > Date.now() ? cache[k][0] : null, put: (k, v, d) => { cache[k] = [v, Date.now() + d * 1000]; }, remove: k => { delete cache[k]; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => db.props[k] || null, getProperties: () => ({ ...db.props }), setProperty: (k, v) => { db.props[k] = String(v); } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] && cache[k][1] > Date.now() ? cache[k][0] : null, put: (k, v, d) => { cache[k] = [v, Date.now() + d * 1000]; }, remove: k => { delete cache[k]; }, removeAll: d => { d.forEach(k => { delete cache[k]; }); } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => { const o = { teks: t, setMimeType: () => o, getContent: () => t }; return o; } },
     Utilities: {
