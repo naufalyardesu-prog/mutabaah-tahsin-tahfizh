@@ -46,11 +46,11 @@ function gambar() {
   if (n === 'akun') isiMushafHP();
   gambarGrafik(layar); status(); scrollTo(0, y);
 }
-/** Deretan pilihan yang bisa digeser ke samping tetap di posisinya waktu isinya digambar ulang. Yang baru muncul langsung menampilkan pilihan yang aktif. */
+/** Deretan pilihan yang bisa digeser (di laptop: digulir ke bawah) tetap di posisinya waktu isinya digambar ulang. Yang baru muncul langsung menampilkan pilihan yang aktif. */
 function jagaGeser(akar, ganti) {
-  const deret = () => [...akar.querySelectorAll('.geser')], kunci = (x) => x.parentElement.className + x.className, lama = new Map(deret().map((x) => [kunci(x), x.scrollLeft]));
+  const deret = () => [...akar.querySelectorAll('.geser')], kunci = (x) => x.parentElement.className + x.className, lama = new Map(deret().map((x) => [kunci(x), [x.scrollLeft, x.scrollTop]]));
   ganti();
-  deret().forEach((x) => { const p = x.querySelector('[aria-pressed=true]'); x.scrollLeft = lama.has(kunci(x)) ? lama.get(kunci(x)) : p ? p.offsetLeft - x.offsetLeft - 24 : 0; });
+  deret().forEach((x) => { const p = x.querySelector('[aria-pressed=true]'); [x.scrollLeft, x.scrollTop] = lama.get(kunci(x)) || (p ? [p.offsetLeft - x.offsetLeft - 24, p.offsetTop - x.offsetTop - 12] : [0, 0]); });
 }
 const gambarNav = (n) => {
   nav.hidden = DIAM.includes(n);

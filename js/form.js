@@ -191,7 +191,7 @@ export const isianForm = {
 
 /* ---------- isi dialog ---------- */
 /** Pilihan surat urut hafalan sekolah: juz 30, 29, 28, 27, 26, lalu 1 sampai 25. */
-const opsiSurat = (pilih) => suratUrut().map(([j, d]) => `<optgroup label="${j}">${d.map((i) => `<option value="${i}" ${i === pilih ? 'selected' : ''}>${i + 1}. ${esc(Q.surat[i][0])}</option>`).join('')}</optgroup>`).join('');
+export const opsiSurat = (pilih) => suratUrut().map(([j, d]) => `<optgroup label="${j}">${d.map((i) => `<option value="${i}" ${i === pilih ? 'selected' : ''}>${i + 1}. ${esc(Q.surat[i][0])}</option>`).join('')}</optgroup>`).join('');
 /** Panjang bacaan yang lagi diisi, supaya salah pilih surat langsung kelihatan. */
 function ketManual() { const f = $('#dialog form[data-f=bacaan]').elements, a = f.dariA.value && idAyat(+f.dariS.value, +f.dariA.value), b = f.sampaiA.value && idAyat(+f.sampaiS.value, +f.sampaiA.value); $('#x-ket').textContent = a && b && sahRentang(a, b) ? ketRentang(a, b) : ''; }
 export function manualIsi() {
