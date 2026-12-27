@@ -12,6 +12,18 @@ const dariNomor = (n) => new Date(n * 864e5).toISOString().slice(0, 10), dua = (
 const ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 };
 export const NAMA_KELAS = { 7: 'VII', 8: 'VIII', 9: 'IX' };
 /** "VII", "7A", "Kelas VII B" jadi 7. Tidak terbaca: 0. */
+/** Penulisan yang beda tipis (VII, vii, 7, Kelas 7) dianggap kelas yang sama. Kelas paralel (7A, 7 B, VII-C) dibedakan: '7A', '7B', '7C'. */
+export const kunciKelas = (k) => { const x = String(k || '').trim().replace(/^kelas\s+/i, '').toUpperCase(), t = tingkat(k); return t ? t + x.replace(/^(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I|\d{1,2})(?=$|[\s./_-]|[A-Z]?\d*$)/, '').replace(/[^A-Z0-9]+/g, '') : x.replace(/[^A-Z0-9]+/g, ''); };
+/** Isi saringan kelas: [nilai, tulisan]. '#7' = semua kelas VII, '7A' = satu kelas, '-' = kelasnya belum diisi. */
+export function pilihanKelas(santri) {
+  const per = new Map(), d = []; santri.forEach((s) => { const k = kunciKelas(s.kelas); if (k && !per.has(k)) per.set(k, { k, t: tingkat(s.kelas), nama: s.kelas.trim().replace(/^kelas\s+/i, '') }); });
+  const urut = [...per.values()].sort((a, b) => (a.t || 99) - (b.t || 99) || a.k.localeCompare(b.k, 'id', { numeric: true }));
+  urut.forEach((x, i) => { const polos = x.k === String(x.t), satu = urut.filter((y) => y.t === x.t).length === 1; if (x.t && (polos || !satu) && (!i || urut[i - 1].t !== x.t)) d.push([`#${x.t}`, `Kelas ${NAMA_KELAS[x.t] || x.t}`]); if (!polos) d.push([x.k, `Kelas ${x.nama}`]); });
+  return d.length && santri.some((s) => !kunciKelas(s.kelas)) ? [...d, ['-', 'Tanpa kelas']] : d;
+}
+export const cocokKelas = (s, v) => !v || (v === '-' ? !kunciKelas(s.kelas) : v[0] === '#' ? tingkat(s.kelas) === +v.slice(1) : kunciKelas(s.kelas) === v);
+/** 'kelas VII' atau 'tanpa kelas', buat ditulis di tengah kalimat. */
+export const teksKelas = (v, santri) => { const x = pilihanKelas(santri).find(([k]) => k === v); return x ? x[1].charAt(0).toLowerCase() + x[1].slice(1) : ''; };
 export const tingkat = (k) => { const m = /^(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I|\d{1,2})(?:$|[\s./_-]|[A-Z]?\d*$)/.exec(String(k || '').trim().replace(/^kelas\s+/i, '').toUpperCase()); return m ? +m[1] || ROMAWI[m[1]] : 0; };
 
 /* ---------- tabel target sekolah: 5 juz dalam 5 semester, semester 6 murojaah ---------- */

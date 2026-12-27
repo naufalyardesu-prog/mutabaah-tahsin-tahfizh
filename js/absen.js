@@ -4,11 +4,12 @@ import { hariIni, geser, bukanSekolah } from './util.js';
 
 export const ABSEN = {
   'Tidak hadir': [['Alpha', 'Alpha', 'tanpa kabar'], ['Izin', 'Izin', ''], ['Sakit', 'Sakit', ''], ['Lainnya', 'Lainnya', 'tulis alasannya']],
-  'Hadir tidak setor': [['Persiapan', 'Persiapan', 'lomba dan lainnya'], ['Ujian', 'Ujian', 'sekolah atau persiapannya'], ['Belum siap', 'Belum hafal', 'atau belum siap'], ['Waktu tidak cukup', 'Waktu tidak cukup', ''], ['Lainnya', 'Lainnya', 'tulis alasannya']]
+  'Hadir tidak setor': [['Persiapan', 'Persiapan', 'lomba dan lainnya'], ['Ujian', 'Ujian', 'sekolah atau persiapannya'], ['Belum siap', 'Belum hafal', 'atau belum siap'], ['Waktu tidak cukup', 'Waktu tidak cukup', ''], ['Musyrif berhalangan', 'Musyrif berhalangan', ''], ['Lainnya', 'Lainnya', 'tulis alasannya']]
 };
-/** Kode server belum kenal alasan ini, jadi masuk Sheet sebagai Lainnya dengan catatan yang sama persis. */
-export const WAKTU = 'Waktu tidak cukup';
-export const pilihanAbsen = (x) => (x.alasan === 'Lainnya' && x.catatan === WAKTU ? WAKTU : x.alasan);
+/** Dua alasan ini tidak dikenal kode server, jadi masuk Sheet sebagai Lainnya dengan catatan yang sama persis. Isinya: tulisan pendek buat label. */
+export const HALANGAN = 'Musyrif berhalangan';
+export const TITIPAN = { 'Waktu tidak cukup': 'Waktu kurang', [HALANGAN]: 'Tanpa musyrif' };
+export const pilihanAbsen = (x) => (x.hadir !== 'Tidak hadir' && x.alasan === 'Lainnya' && TITIPAN[x.catatan] ? x.catatan : x.alasan);
 export const idAbsen = (nis, tgl) => `absen-${nis}-${tgl.replace(/-/g, '')}`;
 export const labelAbsen = (x) => (x.alasan === 'Lainnya' ? x.catatan : x.alasan === 'Belum siap' ? 'Belum hafal / belum siap' : x.alasan);
 /** Kalimat lengkap: "Tidak hadir (Sakit)", "Hadir, tidak setor (Persiapan: lomba)". */

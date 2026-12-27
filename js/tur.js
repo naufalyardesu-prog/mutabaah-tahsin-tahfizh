@@ -86,12 +86,14 @@ const wali = (anak) => [
 const LANGKAH = {
   musyrif: [
     { titik: 1, di: 'halaqoh', sel: '.cincin4', t: 'Ringkasan halaqoh hari ini: yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Daftar santrinya di bawah.' },
+    { sel: '.cari-kelas', t: 'Cari nama santri dari sini. Kalau santrinya dari beberapa kelas, bisa juga ditampilkan satu kelas saja.' },
     { sel: '.tambah[data-v="1002"]', t: 'Angka merah di tombol <b>+</b> artinya jumlah tanggal yang belum diisi, seperti chat WA yang belum dibaca. Kalau sudah diisi, angkanya hilang sendiri.' },
     { sel: '.tambah[data-v="1002"]', t: 'Hari ini Contoh Bilal sakit. Pencet <b>+</b> di sebelah namanya.', tekan: 1 },
     ...absenSakit, ...setoranBaru('halaqoh'), ...halamanSantri, ...penutup('halaqoh', 'Halaqoh')],
   admin: [
     { titik: 1, di: 'ringkasan', sel: '.cincin4', t: 'Kondisi hari ini: berapa santri yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir. Daftar santrinya ada di bawah.' },
-    { sel: '#layar [data-a=pdf]', t: 'Unduh rekapnya jadi PDF buat koordinator atau yayasan. Periode dan musyrifnya bisa dipilih.' },
+    { sel: '.cari-kelas', t: 'Cari nama santri dari sini, atau tampilkan satu kelas saja. Bisa dipakai bareng filter musyrif.' },
+    { sel: '#layar [data-a=pdf]', t: 'Unduh rekapnya jadi PDF buat koordinator atau yayasan. Periode, musyrif, dan kelasnya bisa dipilih.' },
     { sel: '.perlu', t: 'Santri yang lama tidak setor atau tertinggal target muncul di sini.' },
     { sel: '#nav a[href="#data"]', t: 'Sekarang buka menu <b>Data</b>.', tekan: 1 },
     { titik: 1, di: 'data', siap: () => { if (U.data !== 'santri') alat.tab('santri'); }, sel: 'a[href="#santri-baru"]', t: 'Tambah santri di sini, lalu pilih musyrifnya.' },

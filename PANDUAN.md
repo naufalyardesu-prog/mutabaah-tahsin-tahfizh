@@ -33,7 +33,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 5. Menu **Data → Target → Isi sekarang**: isi tiap santri sudah hafal sampai mana. Target sekolahnya sudah terpasang.
 6. Menu **Data → Libur**: catat libur sekolah, dan cek **Tanggal mulai dipakai** di bagian bawahnya.
 
-Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **PDF** di kanan atas, pilih periode dan musyrifnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
+Buat laporan ke koordinator atau yayasan: di **Ringkasan**, pencet **PDF** di kanan atas, pilih periode, musyrif, dan kelasnya. PDF-nya berisi nama santri, jadi jangan disebar ke luar sekolah.
 
 Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi buka **Data → Santri → Buat PIN yang belum ada**. Aturan mengisinya:
 
@@ -60,7 +60,8 @@ Tiap habis login, aplikasi bertanya apakah sudah pernah memakainya. Yang belum d
 Pencet **+** di sebelah nama santri, lalu pilih:
 
 - **Tidak hadir**: Alpha, Izin, Sakit, Lainnya. Masuk ke tab **Absen**.
-- **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Waktu tidak cukup, Lainnya. Masuk ke tab **Absen**. Waktu tidak cukup tertulis sebagai ALASAN `Lainnya` dengan CATATAN `Waktu tidak cukup`.
+- **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Waktu tidak cukup, Musyrif berhalangan, Lainnya. Masuk ke tab **Absen**. Waktu tidak cukup dan Musyrif berhalangan tertulis sebagai ALASAN `Lainnya`, dengan alasannya di kolom CATATAN.
+- **Musyrif berhalangan** cukup diisi di satu santri. Habis itu ada tombol **Catat juga buat … santri lain**, yang mengisi semua santri di halaqoh itu yang belum diinput di tanggal yang sama. Kalau keliru, langsung pencet **Batalkan**.
 - **Setoran**: Ziyadah, Murojaah, Tahsin, Ujian kenaikan juz, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir. Ujian kenaikan juz tertulis sebagai KEGIATAN `Ujian`, dari ayat pertama sampai terakhir juz itu. Lulus tertulis `Lanjut`, belum lulus tertulis `Ulangi`.
 - **Satu setoran boleh lewat batas juz.** Urutannya ikut hafalan sekolah: juz 30, 29, 28, 27, 26, lalu 1 sampai 25. Jadi An-Naba' 1 sampai Al-Mumtahanah 13 berarti juz 30, juz 29, dan awal juz 28. Di menu **Isi manual** surat juga diurutkan begitu, dan panjang bacaannya langsung kelihatan sebelum dipakai. Yang urut mushaf, misalnya Al-Mulk 1 sampai An-Nas 6, tetap bisa.
 
@@ -70,7 +71,9 @@ Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yan
 
 Ada di halaman pertama: menu **Halaqoh** buat musyrif, menu **Ringkasan** buat admin. Isinya berapa santri yang sudah diinput, setor, hadir tapi tidak setor, dan tidak hadir, lalu daftar santrinya. Selama halamannya dibuka, datanya diperbarui sendiri tiap 1 menit.
 
-Admin bisa menyaring per musyrif lewat deretan nama di atas. Kalau musyrifnya lebih dari 8, deretannya otomatis jadi satu tombol **Semua musyrif**: pencet, lalu cari atau pilih namanya.
+Admin bisa memfilter per musyrif lewat deretan nama di atas. Kalau musyrifnya lebih dari 8, deretannya otomatis jadi satu tombol **Semua musyrif**: pencet, lalu cari atau pilih namanya.
+
+**Filter kelas** ada di sebelah kolom cari, dan bisa dipakai bareng filter musyrif. Angka, daftar santri, dan target ikut kelas yang dipilih. Muncul kalau kelas santrinya lebih dari satu, dan ada juga di **Data → Santri**, **Laporan**, dan pop up PDF. `VII`, `vii`, dan `7` dianggap kelas yang sama. Kalau ada `7A` dan `7B`, pilihannya: semua kelas VII, atau salah satunya.
 
 - **Lihat hari lain:** pakai panah, atau pencet tanggalnya. Garis kuning muncul supaya tidak salah input tanggal. Kalau aplikasinya ditinggal lebih dari 5 menit, tanggalnya balik sendiri ke hari ini.
 - **Halaqoh:** admin bisa memilih halaqoh, yaitu kelompok santri per musyrif. Musyrif cuma melihat halaqohnya sendiri.

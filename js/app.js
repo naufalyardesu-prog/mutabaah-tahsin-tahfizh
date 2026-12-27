@@ -1,10 +1,10 @@
-import { $, esc, ikon, hariIni, geser, tgl, uid, rentang } from './util.js';
+import { $, esc, ikon, hariIni, geser, tgl, uid, rentang, bukanSekolah } from './util.js';
 import { S, kv, mulai, masuk, keluar, sinkron, saatBerubah, santriId, santriAktif, setoranSantri, satuSetoran, satuAbsen, catat, buang, cobaLagi, aksi, buatPinKosong } from './store.js';
 import { DEMO, simulasi } from './api.js';
 import { muatMeta, bacaan, halKe, KURIKULUM, Q, suratKe, ayatNo, idAyat, akhirHafal } from './quran.js';
-import { juzLain } from './target.js';
+import { juzLain, cocokKelas } from './target.js';
 import { saran, ASPEK } from './progres.js';
-import { idAbsen, absenPada, labelAbsen, teksAbsen, WAKTU } from './absen.js';
+import { idAbsen, absenPada, labelAbsen, teksAbsen, HALANGAN, TITIPAN } from './absen.js';
 import { bisaSimpan, jumlahTersimpan, simpanHalaman, halamanJuz } from './mushaf.js';
 import { gambarGrafik } from './grafik.js';
 import { F, bukaForm, layarForm, siapkanForm, aksiForm, isianForm, simpanForm, manualIsi, pakaiManual, tanggalIsi, pakaiTanggal, lompatIsi, pindahHal, geserHal, lepasMushaf, tutupPop, gantiKegIsi, juzIsi, juzDipilih } from './form.js';
@@ -60,7 +60,7 @@ const gambarNav = (n) => {
 function segarkanPantau() {
   const t = document.createElement('div'); t.innerHTML = L.layarUtama();
   const bentuk = (x) => [...x.querySelectorAll('main>*')].map((e) => e.id || e.className).join(); if (bentuk(t) !== bentuk(layar)) { gambar(); return; }   // susunannya berubah, misalnya santrinya baru dipindah semua
-  jagaGeser(layar, () => ['.kepala', '.pilih-tgl label span', '.pilih-tgl button:last-child', '.bukan-kini', '.halaqoh', '#isi-pantau'].forEach((q) => { const a = $(q, layar), b = $(q, t); if (a && b) a.replaceWith(b); }));
+  jagaGeser(layar, () => ['.kepala', '.pilih-tgl label span', '.pilih-tgl button:last-child', '.bukan-kini', '.halaqoh', '.kls', '#isi-pantau'].forEach((q) => { const a = $(q, layar), b = $(q, t); if (a && b && a !== document.activeElement) a.replaceWith(b); }));   // dropdown kelas yang lagi dibuka dibiarkan
   gambarNav(urai()[0]); status();
 }
 const keHariIni = () => Object.assign(U, { tgl: '', cariP: '', perlu: false, penuh: '' });
@@ -105,8 +105,12 @@ function dialogWA(s, teks, kunci, judul) {
 /* ---------- Input data: absen atau setoran ---------- */
 const adaSantri = (id) => santriId(id) || (dlg.close(), pesan('Santri ini sudah tidak ada di akun ini.'), null);   // baru saja dipindah atau dinonaktifkan admin
 const bukaInput = (id, t, buka = '') => { if (!adaSantri(id)) return; U.input = { id, tgl: t || hariIni(), buka, lain: '' }; dialog(L.isiInput()); };
-/** Santri berikutnya di halaqoh yang sama yang belum diinput di tanggal itu. */
-const berikutnya = (s, t) => santriAktif().find((y) => y.id !== s.id && y.musyrif === s.musyrif && !absenPada(y.id, t) && !setoranSantri(y.id).some((z) => z.tgl === t));
+/** Santri lain di halaqoh yang sama yang belum diinput di tanggal itu. */
+const belumDiisi = (s, t) => santriAktif().filter((y) => y.id !== s.id && y.musyrif === s.musyrif && !absenPada(y.id, t) && !setoranSantri(y.id).some((z) => z.tgl === t));
+/** Musyrifnya yang tidak ada, jadi satu halaqoh kena semua: siapa lagi yang bisa dicatat sekalian. Yang waktu itu belum terdaftar tidak ikut. */
+const sisaHalaqoh = (s, x) => (x.catatan === HALANGAN && x.hadir !== 'Tidak hadir' && s.musyrif && !bukanSekolah(x.tgl) ? belumDiisi(s, x.tgl).filter((y) => !(y.terdaftar > x.tgl)) : []);
+/** Kalau halaman utama lagi disaring per kelas, lanjutnya juga di kelas itu saja. */
+const berikutnya = (s, t) => belumDiisi(s, t).find((y) => !cocokKelas(s, U.kelas) || cocokKelas(y, U.kelas));
 const tombolLanjut = (s, t) => { const y = berikutnya(s, t); return y ? `<button class="utama" data-a="input" data-v="${esc(y.id)}" data-t="${t}">Lanjut ke ${esc(y.nama)}${t === hariIni() ? '' : `, ${tgl(t)}`}</button>` : ''; };
 async function simpanAbsen(hadir, alasan, catatan) {
   const { id, tgl: t } = U.input, s = adaSantri(id), lama = absenPada(id, t); if (!s) return;
@@ -114,7 +118,8 @@ async function simpanAbsen(hadir, alasan, catatan) {
   await catat(x); selesaiAbsen(x);
 }
 function selesaiAbsen(x) {
-  const s = santriId(x.santri), lanjut = tombolLanjut(s, x.tgl);
+  const s = santriId(x.santri), sisa = sisaHalaqoh(s, x).length;
+  const lanjut = (sisa ? `<button class="utama" data-a="absen-semua" data-v="${esc(x.id)}">Catat juga buat ${sisa} santri lain</button><p class="kecil tengah">Semua yang belum diinput di halaqoh ini.</p>` : '') + tombolLanjut(s, x.tgl).replace('class="utama"', sisa ? 'class="kedua penuh"' : 'class="utama"');
   dialog(`<div class="sukses">${ikon('cek')}</div><h2>${esc(s.nama)}: ${esc(labelAbsen(x))}</h2><p>${x.hadir === 'Tidak hadir' ? 'Tidak hadir' : 'Hadir, tidak setor'}, ${tgl(x.tgl, 'hari')}.${x.catatan && x.alasan !== 'Lainnya' ? ` ${esc(x.catatan)}` : ''}</p>${lanjut}<button class="${lanjut ? 'kedua penuh' : 'utama'}" data-a="wa-absen" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua">${x.alasan === 'Lainnya' ? `<button class="kedua" data-a="ubah-absen" data-v="${esc(x.id)}">Ubah</button>` : `<button class="kedua" data-a="catatan-absen" data-v="${esc(x.id)}">${x.catatan ? 'Ubah catatan' : 'Tambah catatan'}</button>`}<button class="kedua" data-a="tutup-dialog">Selesai</button></div>`);
 }
 
@@ -130,7 +135,7 @@ async function siapkanHalaman() {
 
 /* ---------- laporan PDF (admin) ---------- */
 const bisaBagi = () => { try { return navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } };
-const opsiPDF = () => { const [a, z] = U.pdf.v === 'pilih' ? [U.pdf.a, U.pdf.z] : rentangTgl(U.pdf.v); return { a, z, guru: U.pdf.guru }; };
+const opsiPDF = () => { const [a, z] = U.pdf.v === 'pilih' ? [U.pdf.a, U.pdf.z] : rentangTgl(U.pdf.v); return { a, z, guru: U.pdf.guru, kelas: U.pdf.kelas }; };
 const salahPDF = ({ a, z }) => (!a || !z ? 'Isi dulu tanggal mulai dan selesainya.' : a > z ? 'Tanggal mulai harus sebelum tanggal selesai.' : a > hariIni() ? 'Tanggal mulainya belum lewat.' : '');
 function isiPDF() {                                                       // baris isi laporan, dihitung ulang tiap pilihan berubah
   const o = opsiPDF(), g = salahPDF(o), t = g ? null : dataLaporan(o).total, el = $('#pdf-isi');
@@ -141,7 +146,7 @@ function dialogPDF() {
   const p = U.pdf, guru = L.urutGuru(S.musyrif.filter((m) => santriAktif().some((s) => s.musyrif === m.id)));
   dialog(`<h2>Laporan PDF</h2><div class="cip" role="group" aria-label="Periode">${RENTANG.map(([v, t]) => `<button data-a="pdf-rentang" data-v="${v}" aria-pressed="${p.v === v}">${t}</button>`).join('')}</div>
     ${p.v === 'pilih' ? `<div class="dua"><div><label for="pdf-a">Dari</label><input id="pdf-a" type="date" data-i="pdf-a" max="${hariIni()}" value="${p.a}"></div><div><label for="pdf-z">Sampai</label><input id="pdf-z" type="date" data-i="pdf-z" max="${hariIni()}" value="${p.z}"></div></div>` : ''}
-    ${guru.length > 1 ? `<select data-i="pdf-guru" aria-label="Musyrif"><option value="">Semua musyrif</option>${guru.map((m) => `<option value="${esc(m.id)}" ${p.guru === m.id ? 'selected' : ''}>${esc(m.nama)}</option>`).join('')}</select>` : ''}
+    <div class="dua-saring">${guru.length > 1 ? `<select data-i="pdf-guru" aria-label="Musyrif"><option value="">Semua musyrif</option>${guru.map((m) => `<option value="${esc(m.id)}" ${p.guru === m.id ? 'selected' : ''}>${esc(m.nama)}</option>`).join('')}</select>` : ''}${L.saringKelas('pdf-kelas', p.kelas, santriAktif())}</div>
     <p id="pdf-isi" aria-live="polite"></p><button class="utama" data-a="pdf-buat" data-v="unduh">${ikon('unduh')}Unduh PDF</button>${bisaBagi() ? `<button class="kedua penuh" data-a="pdf-buat" data-v="bagi">${ikon('bagi')}Bagikan ke WA atau aplikasi lain</button>` : ''}<button class="kedua penuh" data-a="tutup-dialog">Tutup</button>`);
   isiPDF();
 }
@@ -181,7 +186,7 @@ const A = {
       <button class="kedua penuh" data-a="wa-satu" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah" data-v="${esc(x.id)}">${ikon('ubah')}Ubah</button><button class="kedua bahaya" data-a="hapus" data-v="${esc(x.id)}">${ikon('hapus')}Hapus</button></div>`);
   },
   input(d) { bukaInput(d.v, d.t); }, 'input-hari'(d) { Object.assign(U.input, { tgl: d.v, lain: '' }); dialog(L.isiInput()); },
-  'pantau-geser'(d) { L.geserPantau(+d.v); animasi(true); gambar(); }, 'pantau-hari'(d) { U.tgl = d.v; animasi(true); gambar(); }, halaqoh(d) { if (dlg.open) dlg.close(); U.halaqoh = d.v; U.penuh = ''; animasi(true); gambar(); }, perlu() { U.perlu = true; gambar(); }, penuh(d) { U.penuh = d.v; gambar(); },
+  'pantau-geser'(d) { L.geserPantau(+d.v); animasi(true); gambar(); }, 'pantau-hari'(d) { U.tgl = d.v; animasi(true); gambar(); }, halaqoh(d) { if (dlg.open) dlg.close(); U.halaqoh = d.v; if (!L.adaSantriDi(d.v, U.kelas)) U.kelas = ''; U.penuh = ''; animasi(true); gambar(); }, 'semua-santri'() { U.halaqoh = U.kelas = ''; gambar(); }, perlu() { U.perlu = true; gambar(); }, penuh(d) { U.penuh = d.v; gambar(); },
   'pilih-halaqoh'() { dialog(L.isiPilihHalaqoh()); if (matchMedia('(hover:hover) and (pointer:fine)').matches) $('[data-i=cari-guru]', dlg).focus(); },   // di HP tidak difokuskan, supaya keyboardnya tidak menutupi daftar
   'isi-ket'(d, el) { el.closest('form').elements.ket.value = d.v; },
   libur(d) { const l = S.libur.find((x) => x.id === d.v); if (l) dialog(`<h2>Ubah libur</h2>${L.formLibur(l, 'u')}<button class="kedua penuh" data-a="tutup-dialog">Tutup</button>`); },
@@ -191,7 +196,14 @@ const A = {
     dlg.querySelectorAll('.lipat').forEach((x) => { const b = x.firstElementChild, on = b.dataset.v === buka; x.classList.toggle('buka', on); b.setAttribute('aria-expanded', on); x.lastElementChild.inert = !on; });
     if (buka) setTimeout(() => { const x = $('.lipat.buka', dlg); if (x) x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 240);
   },
-  async absen(d) { if (d.v === 'Lainnya') { U.input.lain = d.h; dialog(L.isiInput()); $('#i-lain').focus(); return; } if (d.v === WAKTU) await simpanAbsen(d.h, 'Lainnya', WAKTU); else await simpanAbsen(d.h, d.v); },
+  async absen(d) { if (d.v === 'Lainnya') { U.input.lain = d.h; dialog(L.isiInput()); $('#i-lain').focus(); return; } if (TITIPAN[d.v]) await simpanAbsen(d.h, 'Lainnya', d.v); else await simpanAbsen(d.h, d.v); },
+  async 'absen-semua'(d) {
+    const x = satuAbsen(d.v), s = x && adaSantri(x.santri); if (!s) return;
+    const baru = sisaHalaqoh(s, x).map((y) => ({ id: idAbsen(y.id, x.tgl), absen: true, tgl: x.tgl, santri: y.id, musyrif: x.musyrif, hadir: x.hadir, alasan: x.alasan, catatan: x.catatan }));
+    for (const y of baru) await catat(y);
+    dialog(`<div class="sukses">${ikon('cek')}</div><h2>${baru.length + 1} santri: ${esc(labelAbsen(x))}</h2><p>Hadir, tidak setor, ${tgl(x.tgl, 'hari')}.</p><button class="utama" data-a="tutup-dialog">Selesai</button>${baru.length ? `<button class="kedua penuh" data-a="batal-semua" data-v="${esc(baru.map((y) => y.id).join())}">Batalkan yang ${baru.length} tadi</button>` : ''}`);
+  },
+  async 'batal-semua'(d) { const id = d.v.split(',').filter((v) => satuAbsen(v)); for (const v of id) await buang(v); dlg.close(); pesan(`${id.length} catatan dibatalkan.`); },
   'input-keg'(d) { U.minta = { id: U.input.id, keg: d.v, tgl: U.input.tgl }; dlg.close(); maju('setor-' + U.input.id); },
   async 'hapus-absen'(d) { await buang(d.v); pesan('Catatan absen dihapus.'); if (d.tutup) dlg.close(); else dialog(L.isiInput()); },
   'ubah-absen'(d) { const x = satuAbsen(d.v); if (x) bukaInput(x.santri, x.tgl, x.hadir); },
@@ -221,7 +233,9 @@ const A = {
   't-cara'(d, el) { const f = el.closest('form'); f.elements.cara.value = d.v; f.querySelectorAll('[data-a=t-cara]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === d.v)); f.querySelectorAll('[data-cara]').forEach((x) => { x.hidden = x.dataset.cara !== d.v; }); hitungTarget(f); },
   't-juz'(d, el) { const f = el.closest('form'), z = akhirHafal(+d.v); f.elements.surat.value = suratKe(z); f.elements.ayat.value = ayatNo(z); hitungTarget(f); },
   't-masa'(d, el) { const f = el.closest('form'); [f.elements.mulai.value, f.elements.selesai.value] = L.masaTarget()[d.v]; hitungTarget(f); },
-  pdf() { const [n] = urai(); if (n === 'laporan') { U.pdf.guru = U.guru; if (U.periode !== '1') U.pdf.v = U.periode; } if (!santriAktif().some((s) => s.musyrif === U.pdf.guru)) U.pdf.guru = ''; siapkanPDF().catch(() => {}); dialogPDF(); },
+  pdf() {                                                                 // pilihannya ikut saringan di halaman yang lagi dibuka
+    const lap = urai()[0] === 'laporan'; U.pdf.guru = lap ? U.guru : U.halaqoh; U.pdf.kelas = lap ? U.kelasL : U.kelas; if (lap && U.periode !== '1') U.pdf.v = U.periode;
+    if (!santriAktif().some((s) => s.musyrif === U.pdf.guru)) U.pdf.guru = ''; if (!L.adaSantriDi(U.pdf.guru, U.pdf.kelas)) U.pdf.kelas = ''; siapkanPDF().catch(() => {}); dialogPDF(); },
   'pdf-rentang'(d) { if (d.v === 'pilih' && U.pdf.v !== 'pilih') [U.pdf.a, U.pdf.z] = rentangTgl(U.pdf.v); U.pdf.v = d.v; dialogPDF(); },
   async 'pdf-buat'(d) {
     const tb = [...dlg.querySelectorAll('[data-a=pdf-buat]')], el = $('#pdf-isi'), kata = (t, k) => { el.className = k; el.textContent = t; };
@@ -301,24 +315,26 @@ const tandaiTarget = (f, t) => {
   f.querySelectorAll('[data-a=t-juz]').forEach((b) => b.setAttribute('aria-pressed', t.sampai === akhirHafal(+b.dataset.v))); f.querySelectorAll('[data-a=t-masa]').forEach((b) => b.setAttribute('aria-pressed', m[b.dataset.v].join() === [t.mulai, t.selesai].join()));
 };
 const hitungTarget = (f) => { f.dataset.isi = 1; const t = bacaTarget(f); tandaiTarget(f, t); $('.kena', f).textContent = t.galat || L.kenaTarget(t, santriForm(f)); f.querySelectorAll('.salah').forEach((x) => { x.hidden = true; }); };
+const kosongkan = (i) => { const el = $(`[data-i=${i}]`, dlg); if (el) el.value = ''; };
 const I = {
   't-isi'(el) { hitungTarget(el.form); }, 't-surat'(el) { el.form.elements.ayat.value = el.value === '' ? '' : Q.surat[+el.value][2]; hitungTarget(el.form); },
   'h-surat'(el) { const a = el.parentElement.querySelector('[name=ha]'), n = +el.value; a.hidden = n < 1; a.value = n < 1 ? '' : Q.surat[n - 1][2]; hitungTabel(el.form); }, 'h-ayat'(el) { hitungTabel(el.form); },
   ...isianForm,
   cari(el) { U.cari = el.value; const t = document.createElement('div'); t.innerHTML = L.layarData(); $('#hasil-cari').innerHTML = t.querySelector('#hasil-cari').innerHTML; },
-  guru(el) { U.guru = el.value; gambar(); },
+  guru(el) { U.guru = el.value; if (!L.adaSantriDi(U.guru, U.kelasL)) U.kelasL = ''; gambar(); }, 'kelas-lap'(el) { U.kelasL = el.value; if (!L.adaSantriDi(U.guru, U.kelasL)) U.guru = ''; gambar(); }, 'kelas-data'(el) { U.kelasD = el.value; gambar(); },
+  'kelas-pantau'(el) { U.kelas = el.value; if (!L.adaSantriDi(U.halaqoh, U.kelas)) U.halaqoh = ''; U.penuh = ''; animasi(true); pasangAnimasi(); segarkanPantau(); },
   'cari-pantau'(el) { U.cariP = el.value; segarkanPantau(); },
   'cari-guru'(el) { const q = el.value.trim().toLowerCase(); let n = 0; dlg.querySelectorAll('.pilih-daftar>.baris').forEach((b) => { const ada = b.dataset.cari.includes(q); b.hidden = !ada; n += ada; }); $('#guru-kosong').hidden = n > 0; },
   'pantau-tgl'(el, e) { if (e.type !== 'change') return; const k = hariIni(); if (!el.value) el.value = k; U.tgl = el.value < k ? el.value : ''; animasi(true); pasangAnimasi(); segarkanPantau(); },
   'libur-tgl'(el) { const f = el.closest('form').elements; f.selesai.min = f.mulai.value; $('.kena', el.closest('form')).textContent = L.kenaLibur(f.mulai.value, f.selesai.value); },
-  'pdf-guru'(el) { U.pdf.guru = el.value; isiPDF(); }, 'pdf-a'(el) { U.pdf.a = el.value; isiPDF(); }, 'pdf-z'(el) { U.pdf.z = el.value; isiPDF(); },
+  'pdf-guru'(el) { U.pdf.guru = el.value; if (!L.adaSantriDi(U.pdf.guru, U.pdf.kelas)) { U.pdf.kelas = ''; kosongkan('pdf-kelas'); } isiPDF(); }, 'pdf-kelas'(el) { U.pdf.kelas = el.value; if (!L.adaSantriDi(U.pdf.guru, U.pdf.kelas)) { U.pdf.guru = ''; kosongkan('pdf-guru'); } isiPDF(); }, 'pdf-a'(el) { U.pdf.a = el.value; isiPDF(); }, 'pdf-z'(el) { U.pdf.z = el.value; isiPDF(); },
   'input-tgl'(el, e) { if (e.type !== 'change' || !el.value) return; U.input.tgl = el.value > hariIni() ? hariIni() : el.value; dialog(L.isiInput()); },
   luring(el) { simulasi.luring = el.checked; if (el.checked) { S.luring = true; status(); } else sinkron(); },
   'l-surat'(el) { if (el.value) { dlg.close(); pindahHal(halAwal(Q.awal[+el.value])); } }, 'l-juz'(el) { if (el.value) { dlg.close(); pindahHal(halAwal(Q.juz[+el.value])); } },
   'l-hal'(el, e) { if (e.type === 'change' && el.value) { dlg.close(); pindahHal(+el.value); } }
 };
 const halAwal = (id) => { let h = Q.hal.findIndex((x) => x > id); return h < 0 ? 604 : h; };
-['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { const f = e.target.dataset && I[e.target.dataset.i]; if (f && !(t === 'input' && e.target.tagName === 'SELECT')) f(e.target, e); }));
+['input', 'change'].forEach((t) => document.addEventListener(t, (e) => { const f = e.target.dataset && I[e.target.dataset.i]; if (f && !(t === 'input' && e.target.tagName === 'SELECT') && !(t === 'change' && e.target.type === 'search')) f(e.target, e); }));   // kolom cari cukup 'input': 'change' datang pas hasilnya dipencet, daftarnya ditukar, dan ketukannya hilang
 
 async function cobaMasuk(id, pin) {
   const tb = $('.lembar-masuk .utama'), salah = $('.lembar-masuk .salah'); tb.disabled = true; tb.textContent = 'Sebentar…'; salah.hidden = true;
@@ -375,9 +391,9 @@ const tema = () => {
   try { localStorage.setItem('mode', U.mode); } catch (e) { /* diblokir: cuma warna awalnya yang ikut HP */ }
 };
 malam.addEventListener?.('change', tema);
-const hapusTampilan = () => Object.assign(U, { tgl: '', halaqoh: '', cariP: '', perlu: false, penuh: '', cari: '', data: 'santri', input: null, guru: '', anak: '', banyak: 10, periode: '7', pdf: { v: '30', guru: '' } });
+const hapusTampilan = () => Object.assign(U, { tgl: '', halaqoh: '', kelas: '', kelasL: '', kelasD: '', cariP: '', perlu: false, penuh: '', cari: '', data: 'santri', input: null, guru: '', anak: '', banyak: 10, periode: '7', pdf: { v: '30', guru: '', kelas: '' } });
 const adaIsian = () => [...layar.querySelectorAll('form input:not([type=hidden])')].some((x) => x.value !== x.defaultValue || x === document.activeElement) || !!$('form[data-isi]', layar);   // data-isi: isian target yang dipilih lewat tombol
-saatBerubah(() => { const [n] = urai(), fokus = document.activeElement, i = fokus && fokus.dataset ? fokus.dataset.i : ''; if (diUtama() && S.token && !S.habis && !lagiMasuk && (i === 'cari-pantau' || i === 'pantau-tgl')) { segarkanPantau(); return; } if (S.habis && DIAM.includes(n)) { pesan('Sesi habis. Isianmu tersimpan, masuk lagi ya.'); } if ((DIAM.includes(n) && !S.habis) || document.activeElement?.id === 'cari' || (S.token && !S.habis && adaIsian())) status(); else gambar(); });
+saatBerubah(() => { const [n] = urai(), fokus = document.activeElement, i = fokus && fokus.dataset ? fokus.dataset.i : ''; if (diUtama() && S.token && !S.habis && !lagiMasuk && ['cari-pantau', 'pantau-tgl', 'kelas-pantau'].includes(i)) { segarkanPantau(); return; } if (S.habis && DIAM.includes(n)) { pesan('Sesi habis. Isianmu tersimpan, masuk lagi ya.'); } if ((DIAM.includes(n) && !S.habis) || document.activeElement?.id === 'cari' || (S.token && !S.habis && adaIsian())) status(); else gambar(); });
 addEventListener('resize', status); addEventListener('online', () => sinkron()); addEventListener('offline', () => { if (S.latihan) return; S.luring = true; status(); });
 let ditinggal = 0;
 document.addEventListener('visibilitychange', () => {

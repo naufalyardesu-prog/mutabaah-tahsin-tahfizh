@@ -1,7 +1,7 @@
 // Ringkasan laporan jadi file PDF, khusus admin. Dibuat di HP sendiri, jadi data santri tidak dikirim ke layanan lain.
 import { S, santriAktif, setoranSantri, namaMusyrif } from './store.js';
 import { progres, urutBaru } from './progres.js';
-import { isiTarget, statusTarget, tabelSekolah, NAMA_KELAS, banyak as seberapa, totalHal } from './target.js';
+import { isiTarget, statusTarget, tabelSekolah, NAMA_KELAS, banyak as seberapa, totalHal, cocokKelas, teksKelas } from './target.js';
 import { bacaan, teksAyat, ayatUrut } from './quran.js';
 import { hariIni, geser, hariSekolah, liburAntara, tgl, angka, rentang } from './util.js';
 import { absenBerlaku, kehadiran, labelAbsen } from './absen.js';
@@ -14,8 +14,8 @@ export function rentangTgl(v) {
 
 const diam = (r, z) => hariSekolah(geser(r.akhir.tgl, 1), z);                // hari sekolah tanpa setoran sampai akhir periode
 /** Semua angka laporan, dihitung sampai tanggal akhir periode. */
-export function dataLaporan({ a, z, guru }) {
-  const baris = santriAktif().filter((s) => !guru || s.musyrif === guru).map((s) => {
+export function dataLaporan({ a, z, guru, kelas: pilih = '' }) {
+  const baris = santriAktif().filter((s) => (!guru || s.musyrif === guru) && cocokKelas(s, pilih)).map((s) => {
     const sampai = setoranSantri(s.id).filter((x) => x.tgl <= z), d = sampai.filter((x) => x.tgl >= a), p = progres(s, sampai, z);
     return { s, k: kehadiran(s.id, a, z), sebab: absenBerlaku(s.id, a, z).sort(urutBaru)[0], n: d.length, lanjut: d.filter((x) => x.hasil === 'Lanjut').length, baru: p.antara(a, z), p, target: p.targets.filter((t) => t.status !== 'nanti'), akhir: sampai.sort(urutBaru)[0] };
   });
@@ -26,7 +26,7 @@ export function dataLaporan({ a, z, guru }) {
   const perKelas = new Map(), sekolah = (r) => r.target.find((x) => x.jenis === 'sekolah');
   baris.forEach((r) => { const t = sekolah(r); if (!t) return; if (!perKelas.has(t.n)) perKelas.set(t.n, { t, belum: 0, lebih: 0, sesuai: 0, kurang: 0, hutang: 0 }); perKelas.get(t.n)[t.status]++; });
   const kurang = (v) => baris.filter((r) => { const t = sekolah(r); return t && t.status === v && (v === 'hutang' || t.kurangnya > 2); }).map((r) => ({ s: r.s, t: sekolah(r) })).sort((x, y) => y.t.kurangnya - x.t.kurangnya);
-  return { a, z, guru, grup, kelas: [...perKelas.values()].sort((x, y) => x.t.n - y.t.n), libur: liburAntara(a, z), total: jumlah(baris), belum: baris.filter((r) => !r.n),
+  return { a, z, guru, diKelas: pilih ? teksKelas(pilih, santriAktif()) : '', grup, kelas: [...perKelas.values()].sort((x, y) => x.t.n - y.t.n), libur: liburAntara(a, z), total: jumlah(baris), belum: baris.filter((r) => !r.n),
     alpha: baris.filter((r) => r.k.Alpha > 1).sort((x, y) => y.k.Alpha - x.k.Alpha), diam: baris.filter((r) => r.n && diam(r, z) >= 5).sort((x, y) => (x.akhir.tgl < y.akhir.tgl ? -1 : 1)), hutang: kurang('hutang'), kurang: kurang('kurang'), khusus: baris.filter((r) => r.target.some((x) => x.perluKhusus)) };
 }
 
@@ -69,7 +69,7 @@ export async function buatPDF(opsi) {
   const k = W / 390, o = 11 / 64; doc.lines([[46 * k, 20 * o, 112 * k, 24 * o, 186 * k, 2 * o], [76 * k, -23 * o, 136 * k, -38 * o, 204 * k, -42 * o], [0, 64 * o], [-W, 0]], 0, 33 + 42 * o, [1, 1], 'F', true);
   kotak(M, 9, 19, 19, '#ffffff', 5); doc.addImage(logo, 'JPEG', M + 1.5, 10.5, 16, 16);
   tulis(judul, M + 24, 16, { u: 17, b: true, w: '#ffffff' }); tulis(S.sekolah, M + 24, 22, { u: 10, w: '#ffffff' });
-  tulis(`${rentang(D.a, D.z)}, ${D.guru ? 'halaqoh ' + namaMusyrif(D.guru) : 'semua musyrif'}`, M + 24, 27.5, { u: 10, w: '#ffffff', maks: L - 24 });
+  tulis(`${rentang(D.a, D.z)}, ${D.diKelas ? D.diKelas + ', ' : ''}${D.guru ? 'halaqoh ' + namaMusyrif(D.guru) : 'semua musyrif'}`, M + 24, 27.5, { u: 10, w: '#ffffff', maks: L - 24 });
   y = 50;
 
   /* angka utama */
@@ -159,6 +159,6 @@ export async function buatPDF(opsi) {
   /* kaki tiap halaman */
   const jam = (ms) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }).format(ms), banyak = doc.getNumberOfPages();
   for (let i = 1; i <= banyak; i++) { doc.setPage(i); garis(H - 15); tulis(`Dibuat ${jam(Date.now())} WIB${S.terakhir ? `, data per ${jam(S.terakhir)}` : ''}${S.antre.size ? ', termasuk setoran yang belum terkirim' : ''}. Khusus internal sekolah.`, M, H - 10, { u: 7.5, w: C.tinta2 }); tulis(`${i} dari ${banyak}`, W - M, H - 10, { u: 7.5, w: C.tinta2, r: 'right' }); }
-  const ekor = D.guru ? '_' + aman(namaMusyrif(D.guru)).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') : '';
+  const ekor = [D.guru && namaMusyrif(D.guru), D.diKelas].filter(Boolean).map((t) => '_' + aman(t.charAt(0).toUpperCase() + t.slice(1)).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')).join('');
   return new File([doc.output('blob')], `Laporan-Mutabaah-Alquran_${D.a}_sd_${D.z}${ekor}.pdf`, { type: 'application/pdf' });
 }
