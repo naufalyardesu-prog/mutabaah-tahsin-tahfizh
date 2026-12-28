@@ -26,7 +26,7 @@ let ingat = {};
  * Pengurus: hari ini ikut dihitung. Ortu: sampai kemarin, karena halaqoh hari ini bisa jadi belum mulai.
  */
 export function tanggalKosong(s) {
-  const kini = hariIni(), peran = S.saya && S.saya.peran; if (!S.hitung || peran === 'santri') return [];
+  const kini = hariIni(), peran = S.saya && S.saya.peran; if (!S.hitung) return [];
   if (ingat.v !== S.versi || ingat.kini !== kini || ingat.peran !== peran) ingat = { v: S.versi, kini, peran, per: new Map() };
   if (!ingat.per.has(s.id)) {
     const isi = new Set([...setoranSantri(s.id), ...absenSantri(s.id)].map((x) => x.tgl)), z = peran === 'ortu' ? geser(kini, -1) : kini, d = [];

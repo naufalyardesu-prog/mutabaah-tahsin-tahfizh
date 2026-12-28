@@ -29,7 +29,7 @@ Butuh laptop, akun Google sekolah, dan akun Vercel. Kerjakan urut.
 1. Buka link Vercel, masuk pakai `A01` dan PIN tadi.
 2. Menu **Data → Musyrif**: tambah musyrif.
 3. Menu **Data → Santri**: tambah santri, pilih musyrifnya, centang juz yang sudah hafal.
-4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu.
+4. Buka santrinya, **Tampilkan PIN**, lalu **Kirim WA** ke ortu. Yang masuk ke aplikasi cuma orang tuanya, pakai NIS anaknya. Santri yang mau lihat bisa lewat HP orang tuanya.
 5. Menu **Data → Target → Isi sekarang**: isi tiap santri sudah hafal sampai mana. Target sekolahnya sudah terpasang.
 6. Menu **Data → Libur**: catat libur sekolah, dan cek **Tanggal mulai dipakai** di bagian bawahnya.
 
@@ -41,6 +41,7 @@ Santrinya banyak? Tempel langsung ke tab **Santri** di Sheet, lalu di aplikasi b
 |---|---|
 | NIS | Angka atau huruf tanpa spasi. Jangan diganti setelah ada setoran, nanti riwayatnya terputus |
 | KODE_MUSYRIF | Kodenya, misalnya `M01`, bukan namanya |
+| PIN_SANTRI | Tidak dipakai lagi, karena akun santri sudah digabung ke akun orang tua. Biarkan apa adanya |
 | WA_ORTU | Satu nomor saja, misalnya `081234567890`. Saudara kandung pakai nomor yang sama, nanti ortu melihat semuanya |
 | HAFAL_SAMPAI | Hafalan sebelum pakai aplikasi, dalam urutan sekolah: `At-Tariq 17`, atau `Belum ada` |
 | JUZ_AWAL | Juz lain yang sudah hafal di luar urutan itu, dipisah koma, misalnya `1,2`. Boleh kosong |

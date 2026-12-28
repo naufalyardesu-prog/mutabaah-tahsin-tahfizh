@@ -1,6 +1,6 @@
 # Mutabaah Alquran SMPIT BISA Depok
 
-Aplikasi catatan setoran untuk musyrif, admin, orang tua, dan santri. PWA statis tanpa proses build, backend Google Apps Script + Google Sheets. Cara pasang ada di `PANDUAN.md`.
+Aplikasi catatan setoran untuk musyrif, admin, dan orang tua. PWA statis tanpa proses build, backend Google Apps Script + Google Sheets. Cara pasang ada di `PANDUAN.md`.
 
 ```
 index.html, style.css     tampilan

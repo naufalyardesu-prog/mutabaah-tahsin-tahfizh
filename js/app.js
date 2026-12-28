@@ -23,7 +23,7 @@ let rute = '', dalam = (history.state && history.state.d) || 0;
 const urai = () => { let h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* alamatnya terpotong */ } const i = h.indexOf('-'); return i < 0 ? [h, ''] : [h.slice(0, i), h.slice(i + 1)]; };
 const pergi = (h, ganti) => { if (ganti) { history.replaceState({ d: dalam }, '', '#' + h); pindah(); } else location.hash = h; };
 const mundur = () => { if (dalam > 0) history.back(); else pergi(NAV[S.saya.peran][0][0], true); };
-const boleh = { halaqoh: ['musyrif'], ringkasan: ['admin'], data: ['admin'], santri: ['admin'], musyrif: ['admin'], laporan: ['admin', 'musyrif'], detail: ['admin', 'musyrif'], hafalan: ['admin', 'musyrif'], setor: ['admin', 'musyrif'], ubah: ['admin', 'musyrif'], progres: ['ortu', 'santri'], riwayat: ['ortu', 'santri'], akun: ['admin', 'musyrif', 'ortu', 'santri'] };
+const boleh = { halaqoh: ['musyrif'], ringkasan: ['admin'], data: ['admin'], santri: ['admin'], musyrif: ['admin'], laporan: ['admin', 'musyrif'], detail: ['admin', 'musyrif'], hafalan: ['admin', 'musyrif'], setor: ['admin', 'musyrif'], ubah: ['admin', 'musyrif'], progres: ['ortu'], riwayat: ['ortu'], akun: ['admin', 'musyrif', 'ortu'] };
 const LAYAR = {
   halaqoh: L.layarUtama, ringkasan: L.layarUtama, data: L.layarData, laporan: L.layarLaporan, akun: L.layarAkun, progres: L.layarProgres, riwayat: L.layarRiwayat,
   detail: L.layarDetail, hafalan: L.layarHafalan, santri: L.layarFormSantri, musyrif: L.layarFormMusyrif, setor: layarForm, ubah: layarForm
@@ -207,7 +207,7 @@ const A = {
   'input-keg'(d) { U.minta = { id: U.input.id, keg: d.v, tgl: U.input.tgl }; dlg.close(); maju('setor-' + U.input.id); },
   async 'hapus-absen'(d) { await buang(d.v); pesan('Catatan absen dihapus.'); if (d.tutup) dlg.close(); else dialog(L.isiInput()); },
   'ubah-absen'(d) { const x = satuAbsen(d.v); if (x) bukaInput(x.santri, x.tgl, x.hadir); },
-  'catatan-absen'(d) { const x = satuAbsen(d.v); if (!x || !adaSantri(x.santri)) return; dialog(`<h2>${esc(labelAbsen(x))}, ${esc(santriId(x.santri).nama)}</h2><form data-f="catatan-absen"><input type="hidden" name="id" value="${esc(x.id)}"><label for="i-cat">Catatan</label><input id="i-cat" name="catatan" maxlength="200" autocomplete="off" placeholder="${x.alasan === 'Persiapan' ? 'Misalnya lomba MTQ' : 'Dibaca santri dan orang tua'}" value="${esc(x.catatan || '')}"><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`); $('#i-cat').focus(); },
+  'catatan-absen'(d) { const x = satuAbsen(d.v); if (!x || !adaSantri(x.santri)) return; dialog(`<h2>${esc(labelAbsen(x))}, ${esc(santriId(x.santri).nama)}</h2><form data-f="catatan-absen"><input type="hidden" name="id" value="${esc(x.id)}"><label for="i-cat">Catatan</label><input id="i-cat" name="catatan" maxlength="200" autocomplete="off" placeholder="${x.alasan === 'Persiapan' ? 'Misalnya lomba MTQ' : 'Dibaca orang tua'}" value="${esc(x.catatan || '')}"><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Simpan</button></div></form>`); $('#i-cat').focus(); },
   'lihat-absen'(d) {
     const x = satuAbsen(d.v); if (!x) return;
     dialog(`<h2>${esc(teksAbsen(x))}</h2><p>${tgl(x.tgl, 'panjang')}. Dicatat ${esc(x.namaMusyrif)}.</p>${x.gagal ? `<p class="salah">${esc(x.gagal)}</p>` : ''}<button class="kedua penuh" data-a="wa-absen" data-v="${esc(x.id)}">${ikon('laporan')}Kirim ke ortu</button><div class="dua"><button class="kedua" data-a="ubah-absen" data-v="${esc(x.id)}">${ikon('ubah')}Ubah</button><button class="kedua bahaya" data-a="hapus-absen" data-tutup="1" data-v="${esc(x.id)}">${ikon('hapus')}Hapus</button></div>`);
@@ -254,14 +254,14 @@ const A = {
     const tutup = '<button class="utama" data-a="tutup-dialog">Oke</button>';
     try {
       const n = await buatPinKosong((a, b) => { const el = $('#jalan-pin'); if (el) el.textContent = `${a} dari ${b} santri. Jangan tutup aplikasi dulu.`; });
-      dialog(`<div class="sukses">${ikon('cek')}</div><h2>${n ? `PIN ${n} santri sudah dibuat` : 'Semua santri sudah punya PIN'}</h2><p>Tiap santri punya dua PIN: satu buat orang tua, satu buat santri. Lihat atau kirim lewat WA dari halaman santrinya.</p>${tutup}`);
+      dialog(`<div class="sukses">${ikon('cek')}</div><h2>${n ? `PIN ${n} santri sudah dibuat` : 'Semua santri sudah punya PIN'}</h2><p>PIN-nya buat orang tua. Lihat atau kirim lewat WA dari halaman santrinya.</p>${tutup}`);
     } catch (e) { dialog(`<h2>Belum selesai</h2><p class="salah">${esc(e.kode ? e.message : 'Ada yang error.')}</p><p>Yang sudah dibuat tetap aman. Pencet tombolnya lagi buat lanjut.</p>${tutup}`); if (!e.kode) console.error(e); }
   },
   async 'lihat-pin'() { const k = $('#akses'); await tampilPin(k, 'akses'); },
   async 'reset-pin'() { const k = $('#akses'); if (await tanya('Ganti PIN?', 'PIN lama langsung tidak berlaku, dan HP yang lagi masuk dengan akun ini harus masuk ulang.', 'Ganti PIN')) await tampilPin(k, 'resetPin'); },
   'wa-pin'(d) {
     if (d.v === 'guru') { const m = S.musyrif.find((x) => x.id === d.id); dialogWA(m, pesanAksesGuru(m, d.pin), '', `Akses buat ${m.nama}`); return; }
-    const s = santriId($('#akses').dataset.id); dialogWA(s, pesanAkses(s, d.v, d.pin), '', `Akses buat ${d.v === 'ortu' ? 'ortu ' : ''}${s.nama}`);
+    const s = santriId($('#akses').dataset.id); dialogWA(s, pesanAkses(s, d.pin), '', `Akses buat ortu ${s.nama}`);
   },
   'm-lompat'() { tutupPop(); dialog(lompatIsi()); }, 'f-manual'() { tutupPop(); dialog(manualIsi()); }, 'f-keg-ganti'() { dialog(gantiKegIsi()); }, 'f-juz'() { dialog(juzIsi()); }, 'f-tanggal'() { dialog(tanggalIsi()); },
   async 'f-simpan'(d) {
@@ -278,7 +278,7 @@ async function tampilPin(k, fn) {
   const { jenis, id } = k.dataset; k.innerHTML = '<h2>Akses masuk</h2><p class="kecil">Mengambil PIN…</p>';
   try {
     const r = await aksi(fn, jenis, id), brs = (t, p, v) => `<div class="pin"><span>${t}<b>${esc(p)}</b></span>${v ? `<button class="kedua" data-a="wa-pin" data-v="${v}" data-id="${esc(id)}" data-pin="${esc(p)}">Kirim WA</button>` : ''}</div>`;
-    k.innerHTML = `<h2>Akses masuk</h2>${jenis === 'santri' ? brs('PIN orang tua', r.pinOrtu, 'ortu') + brs('PIN santri', r.pinSantri, 'santri') : brs('PIN', r.pin, 'guru')}<button class="kedua penuh" data-a="reset-pin">Ganti PIN</button>`;
+    k.innerHTML = `<h2>Akses masuk</h2>${jenis === 'santri' ? brs('PIN orang tua', r.pinOrtu, 'ortu') : brs('PIN', r.pin, 'guru')}<button class="kedua penuh" data-a="reset-pin">Ganti PIN</button>`;
   } catch (e) { k.innerHTML = `<h2>Akses masuk</h2><p class="salah">${esc(e.message)}</p><button class="kedua penuh" data-a="lihat-pin">Coba lagi</button>`; }
 }
 const lagiJalan = new Set();                                               // tombol yang aksinya belum selesai: pencetan kedua diabaikan

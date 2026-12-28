@@ -1,5 +1,5 @@
 // Data di HP: hasil sinkron terakhir + antrean setoran yang belum terkirim. Semua input ditulis ke HP dulu, baru ke server.
-import { panggil } from './api.js';
+import { panggil, Galat } from './api.js';
 import { rapiSantri, rapiSetoran, rapiAbsen, rapiLibur, rapiTabel, rapiPorsi, tglRapi } from './rapi.js';
 import { pasangLibur, nomorWA } from './util.js';
 
@@ -48,9 +48,12 @@ export function masukLatihan(d) {
 }
 export function keluarLatihan() { if (!asli) return; Object.assign(S, asli, { sibuk: !!jalan, latihan: false, versi: S.versi + 1 }); asli = null; sinkron(); }
 
+/** Akun santri sudah digabung ke akun orang tua. Server masih mengenali PIN santri yang lama, jadi menolaknya di sini. */
+const ditutup = (u) => !!u && u.peran === 'santri';
 export async function mulai() {
   const s = await kv.get('sesi').catch(() => null);
   if (!s || !s.token) return;
+  if (ditutup(s.saya)) { await kv.del('sesi').catch(() => {}); return; }
   const peta = (d, rapi) => new Map((d || []).map(rapi).filter(Boolean).map((x) => [x.id, x]));
   Object.assign(S, s, { santri: (s.santri || []).map((x) => rapiSantri(x)), setoran: peta(s.setoran, rapiSetoran), absen: peta(s.absen, rapiAbsen) });
   await muatAntre();
@@ -61,6 +64,7 @@ async function muatAntre() {
 }
 export async function masuk(id, pin) {
   const r = await panggil('login', id, pin);
+  if (ditutup(r.saya)) throw new Galat('PIN santri sudah tidak dipakai. Masuk pakai PIN orang tua ya, NIS-nya sama.', 'TUTUP');
   const sama = S.saya && S.saya.id === r.saya.id && S.saya.peran === r.saya.peran;
   if (!sama) Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', santri: [], musyrif: [], setoran: new Map(), absen: new Map(), waktu: 0, terakhir: 0, salah: [], rusak: {} });
   Object.assign(S, { token: r.token, saya: r.saya, habis: false, galat: '' });
@@ -190,7 +194,7 @@ export async function buatPinKosong(lapor) {
   const kerja = async () => {
     while (antre.length) {
       const id = antre.shift(), p = await panggil('akses', S.token, 'santri', id);
-      if (!p.pinSantri || !p.pinOrtu) { await panggil('resetPin', S.token, 'santri', id); dibuat++; }
+      if (!p.pinOrtu) { await panggil('resetPin', S.token, 'santri', id); dibuat++; }
       lapor(++beres, total);
     }
   };

@@ -21,7 +21,7 @@ function contoh(peran, nama, sudah = []) {
   if (sudah.includes('sakit')) catatA('1002', kini, 'Tidak hadir', 'Sakit'); if (sudah.includes('setor')) catatS('1001', kini, 'Ziyadah', 6222, 6225, 'AAAAA');
   const semua = [s('1001', 'Contoh Ahmad', '7A', 'Tahfizh', []), s('1002', 'Contoh Bilal', '7A', 'Tahfizh', []), s('1003', 'Contoh Hamzah', '8A', 'Tahfizh', [30]), s('1004', 'Contoh Umar', '8A', 'Tahfizh', [30])];
   if (peran === 'ortu') absen.forEach((x, k) => { if (x.tgl === hari[19]) absen.delete(k); });   // satu tanggal kosong, supaya angka merahnya kelihatan
-  const wali = peran === 'ortu' || peran === 'santri', libur = [{ id: 'contoh', mulai: geser(kini, 20), selesai: geser(kini, 33), ket: 'Libur semester' }];
+  const wali = peran === 'ortu', libur = [{ id: 'contoh', mulai: geser(kini, 20), selesai: geser(kini, 33), ket: 'Libur semester' }];
   return { hitung: hari[18], libur, saya: wali ? { peran, id: '1001', nama: 'Contoh Ahmad' } : { peran, id: 'latihan', nama }, santri: wali ? semua.slice(0, 1) : semua, musyrif: [{ id: guru, nama: namaGuru, wa: '', peran: 'musyrif', aktif: true }].concat(peran === 'admin' ? [{ id: 'latihan', nama, wa: '', peran: 'admin', aktif: true }] : []), setoran, absen, terakhir: Date.now() };
 }
 
@@ -69,8 +69,8 @@ const penutup = (utama, nama) => [
   { siap: () => contohLuring(false), opsional: 1, sel: '#mushaf-hp', t: 'Kalau sering tanpa internet, simpan mushafnya di HP dari sini.' },
   { sel: '[data-a=ulang-demo]', t: 'Lupa caranya? Demo ini bisa diulang kapan saja dari tombol ini.' }
 ];
-const wali = (anak) => [
-  { titik: 1, di: 'progres', sel: '.kepala h1', t: `Total hafalan ${anak} sampai hari ini.` },
+const wali = [
+  { titik: 1, di: 'progres', sel: '.kepala h1', t: 'Total hafalan ananda sampai hari ini.' },
   { sel: '.kartu.akhir', t: 'Setoran terakhir, nilai, dan catatan musyrif. A paling baik, D paling perlu dilatih. <b>Lanjut</b>: boleh tambah ayat baru. <b>Ulangi</b>: setor ulang dulu.' },
   { sel: '.rinci>div', t: 'Bar biru itu target sekolah semester ini. Kalau hafalannya sudah lewat target, lebihnya nyambung hijau di bar yang sama.' },
   { sel: '.rinci', t: 'Target semester ini dan porsi setoran sehari. Semuanya dihitung otomatis dari setoran.' },
@@ -106,12 +106,11 @@ const LANGKAH = {
     { sel: '[data-a=tab-data][data-v=libur]', t: 'Sekolah libur selain Sabtu–Minggu? Pencet <b>Libur</b>.', tekan: 1 },
     { sel: kartu('form[data-f=libur]'), t: 'Tulis libur apa dan tanggalnya. Target, grafik, laporan, dan angka merah langsung menyesuaikan di semua akun.' },
     { titik: 1, di: 'santri-1001', sel: () => { const x = $('#s-wa'); return x && x.parentElement; }, t: 'Di data santri, isi nomor WA orang tua. Tanpa ini, laporan tidak langsung masuk ke chat-nya.' },
-    { sel: '#akses', t: 'PIN orang tua dan PIN santri beda. Kirim ke orangnya langsung, jangan di grup.' },
+    { sel: '#akses', t: 'PIN buat orang tuanya ada di sini. Kirim satu per satu, jangan di grup.' },
     { titik: 1, di: 'detail-1002', sel: '.tombol3 [data-a=input]', t: 'Admin juga bisa input. Contoh Bilal hari ini sakit. Pencet <b>Input data</b>.', tekan: 1 },
     ...absenSakit, ...setoranBaru('detail-1002'), ...halamanSantri, ...penutup('ringkasan', 'Ringkasan')],
-  ortu: wali('ananda'), santri: wali('kita')
+  ortu: wali
 };
-LANGKAH.santri[0].t = 'Total hafalan sampai hari ini.';
 
 /* ---------- keadaan: i = -1 sapaan, 0.. langkah, sebanyak langkah = penutup. Disimpan supaya bisa dilanjutkan setelah dimuat ulang ---------- */
 const macet = new Set();                                                   // langkah yang tombolnya tidak ketemu
