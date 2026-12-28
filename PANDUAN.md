@@ -129,7 +129,7 @@ Di akun orang tua, "sisa semester lalu" dan "tertinggal" ditulis "perlu kejar".
 
 **Patokannya kelas santri yang sebenarnya.** Sejauh apa pun hafalannya, kelas dan semesternya tidak ikut maju:
 
-- Di halaman santri ada satu bar tiap semester, cuma dua semester di kelasnya. Semester yang belum dijalani barnya kosong, tapi jatahnya sudah tertulis.
+- Di halaman santri ada satu bar tiap semester, cuma dua semester di kelasnya. Semester yang belum mulai sudah ditulis jatahnya, misalnya **0 dari 12 halaman**, dengan tanggal mulainya di bawah bar.
 - Bar biru: jatah semester itu. Kuning: sisa semester lalu.
 - Selesai duluan? Terus menambah saja. Barnya nyambung hijau, sebanyak halaman yang lewat.
 - Masuk semester berikutnya, semua anak mulai lagi dari 0 dengan jatah penuh, dihitung dari hafalan terakhirnya. Yang belum selesai dibawa jadi sisa semester lalu.
