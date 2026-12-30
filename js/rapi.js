@@ -2,6 +2,7 @@
 // yang masih terbaca dibetulkan, yang tidak terbaca dilewati dan dilaporkan ke admin. Satu isian salah tidak boleh bikin layar kosong.
 import { nomorWA } from './util.js';
 import { sahRentang } from './quran.js';
+import { KEG } from './kegiatan.js';
 
 const BULAN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, ags: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
 /** 2027-1-5, 5/1/2027, 5-1-2027, atau 5 Januari 2027 jadi 2027-01-05. Tidak terbaca: ''. */
@@ -54,6 +55,9 @@ export function rapiSantri(s, salah = []) {
   return { ...s, nama, kelas: String(s.kelas || ''), halaqoh: /tahsin/i.test(s.halaqoh) ? 'Tahsin' : 'Tahfizh', juzAwal: s.juzAwal || [], hafal: s.hafal && 'ada' in s.hafal ? s.hafal : hafalAwal(s.hafal, nama, salah), target, terdaftar: tglRapi(s.terdaftar) };
 }
 
+/** Santri halaqoh lain, yang diketahui cuma nama, kelas, dan musyrifnya. */
+export const rapiLain = (s) => ({ ...s, nama: String(s.nama || '').trim() || `NIS ${s.id}`, kelas: String(s.kelas || '') });
+
 /** Libur boleh diketik langsung di Sheet. Selesai kosong berarti sehari. */
 export function rapiLibur(l, salah = []) {
   const ket = String(l.ket || '').trim() || 'Libur', mulai = tglRapi(l.mulai), selesai = tglRapi(l.selesai || l.mulai);
@@ -62,10 +66,9 @@ export function rapiLibur(l, salah = []) {
   return { id: String(l.id || ''), mulai, selesai, ket };
 }
 
-const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", "Tasmi'", 'Ujian'];
 /** null: barisnya tidak bisa dibaca. */
 export function rapiSetoran(x) {
-  const tgl = tglRapi(x.tgl), keg = cocok(KEGIATAN, x.keg), hasil = cocok(['Lanjut', 'Ulangi'], x.hasil), bulat = Number.isInteger(x.dari) && Number.isInteger(x.sampai) && x.dari > 0;
+  const tgl = tglRapi(x.tgl), keg = cocok(Object.keys(KEG), x.keg), hasil = cocok(['Lanjut', 'Ulangi'], x.hasil), bulat = Number.isInteger(x.dari) && Number.isInteger(x.sampai) && x.dari > 0;
   if (!tgl || !keg || !hasil || !(x.materi === 'iqro' ? bulat && x.sampai >= x.dari && x.jilid >= 1 && x.jilid <= 6 : (bulat && sahRentang(x.dari, x.sampai)) || (x.juz && x.juz.length))) return null;
   return { ...x, tgl, keg, hasil, nilai: [0, 1, 2, 3, 4].map((i) => cocok(['A', 'B', 'C', 'D'], (x.nilai || [])[i]) || '') };
 }

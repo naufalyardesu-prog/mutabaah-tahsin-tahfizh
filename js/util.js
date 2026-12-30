@@ -1,6 +1,6 @@
 // Pembantu kecil: teks aman, tanggal WIB, ikon.
 /** Naikkan tiap rilis, lalu jalankan `node tools/segel.mjs`. */
-export const VERSI = 48;
+export const VERSI = 49;
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''));
@@ -60,6 +60,7 @@ const P = {
   unduh: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', bagi: '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.2 10.8l7-4M8.2 13.2l7 4"/>',
   kalender: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8.500 14h.01M12 14h.01M15.500 14h.01M8.500 17h.01M12 17h.01"/>',
   absen: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9.5 13.2l5 5M14.5 13.2l-5 5"/>', hadir: '<rect x="4" y="5" width="16" height="15.5" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4M8.8 15.5l2.4 2.3 4-4.3"/>',
+  ujian: '<path d="M9 4.500H7a2.500 2.500 0 0 0-2.500 2.500v11A2.500 2.500 0 0 0 7 20.500h10a2.500 2.500 0 0 0 2.500-2.500V7A2.500 2.500 0 0 0 17 4.500h-2"/><rect x="9" y="3" width="6" height="3.500" rx="1.300"/><path d="M8.500 13.500l2.500 2.500 4.500-5"/>',
   kunci: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 7l3 3"/>'
 };
 export const ikon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;

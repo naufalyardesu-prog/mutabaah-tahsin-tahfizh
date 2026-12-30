@@ -19,7 +19,7 @@ T('HMAC sama dengan implementasi standar', () => { const k = 'kunci', v = 'pesan
 T('sebelum setup: ditolak rapi', () => gagal('SETUP', 'login', 'A01', '123456'));
 T('cek /exec sebelum setup', () => assert.equal(JSON.parse(vm.runInContext('doGet()', ctx).getContent()).siap, false));
 T('setup bikin 7 tab + admin, aman diulang', () => { vm.runInContext("GAS.SpreadsheetApp.getActiveSpreadsheet().insertSheet('Sheet1')", ctx); vm.runInContext('setup();setup()', ctx); assert.deepEqual(Object.keys(db.tab).sort(), ['Absen', 'Libur', 'Musyrif', 'Pengaturan', 'Santri', 'Setoran', 'Target']); assert.equal(db.tab.Musyrif.v.length, 2); assert.deepEqual(db.tab.Pengaturan.v.slice(1).map((r) => r[0]), ['NAMA_SEKOLAH', 'URL_APLIKASI', 'HITUNG_MULAI', 'PORSI_MIN', 'PORSI_MAKS', 'PORSI_TAMBAHAN']); assert.equal(db.tab.Pengaturan.v[3][1], hari(0)); });
-T('tab Setoran cukup lebar buat 30 kolom, lembar kosong bawaan dibuang', () => { assert.equal(db.tab.Setoran.lebar, 30); assert(!db.tab.Sheet1); const g = JSON.parse(vm.runInContext('doGet()', ctx).getContent()); assert.equal(g.siap, true); assert.equal(g.versi, 8); });
+T('tab Setoran cukup lebar buat 32 kolom, lembar kosong bawaan dibuang', () => { assert.equal(db.tab.Setoran.lebar, 32); assert(!db.tab.Sheet1); const g = JSON.parse(vm.runInContext('doGet()', ctx).getContent()); assert.equal(g.siap, true); assert.equal(g.versi, 9); });
 T('jumlah ayat total 6236', () => assert.equal(vm.runInContext('SURAT.length+":"+SURAT.reduce((a,s)=>a+s[1],0)', ctx), '114:6236'));
 T('admin login', () => { A = ok('login', 'a01', db.tab.Musyrif.v[1][4]).token; });
 T('tambah musyrif & santri', () => {
@@ -60,8 +60,8 @@ T("tasmi': jumlah juz dicek, juz lompat tetap bisa", () => {
   const Y = (keg, juz) => S({ keg, juz, dari: 0, sampai: 0 }), h = ok('simpanSetoran', M1, [Y("Tasmi' 1 juz", [30]), Y("Tasmi' 3 juz", [30, 29, 28]), Y("Tasmi' 3 juz", [26, 1, 2]), Y("Tasmi' 3 juz", [30, 29]), Y("Tasmi' 5 juz", []), Y("Tasmi' 2 juz", [1, 2])]).hasil; assert.deepEqual(h.map((x) => x.ok), [true, true, true, false, false, false]);
   const r = ok('sync', M1).setoran.filter((x) => x.juz); assert.deepEqual(r.map((x) => x.juz.join()).sort(), ['1,2,26', '28,29,30', '30']); const t = r.find((x) => x.juz.length === 3 && x.juz[0] === 28); assert.equal([t.dari, t.sampai].join(), '5105,6236'); assert.equal(r.find((x) => x.juz[0] === 1).dari, 0); });
 T('Sheet versi lama menyesuaikan sendiri, data tidak berubah', () => {
-  const p = db.tab.Setoran.v[0].indexOf('JUZ'); db.tab.Setoran.v.forEach((r) => r.splice(p, 1)); db.tab.Setoran.lebar = 29; delete db.tab.Absen; skema('2'); const lama = JSON.stringify(db.tab.Setoran.v);
-  ok('sync', A); assert.equal(db.tab.Setoran.v[0].at(-1), 'JUZ'); assert.equal(db.tab.Absen.v[0][7], 'KEHADIRAN'); db.tab.Setoran.v[0].pop(); assert.equal(JSON.stringify(db.tab.Setoran.v), lama); db.tab.Setoran.v[0].push('JUZ');
+  const p = db.tab.Setoran.v[0].indexOf('JUZ'); db.tab.Setoran.v.forEach((r) => r.splice(p, 3)); db.tab.Setoran.lebar = 29; delete db.tab.Absen; skema('2'); const lama = JSON.stringify(db.tab.Setoran.v);
+  ok('sync', A); assert.deepEqual(db.tab.Setoran.v[0].slice(p), ['JUZ', 'KODE_PENGUJI', 'DIUJI_OLEH']); assert.equal(db.tab.Absen.v[0][7], 'KEHADIRAN'); const tambahan = db.tab.Setoran.v[0].splice(p, 3); assert.equal(JSON.stringify(db.tab.Setoran.v), lama); db.tab.Setoran.v[0].push(...tambahan);
   ok('simpanSetoran', M1, [S({ keg: "Tasmi' 1 juz", juz: [29] })]); assert(ok('sync', M1).setoran.some((x) => x.juz && x.juz[0] === 29)); ok('simpanAbsen', M1, [AB()]); assert.equal(ok('sync', M1).absen.length, 1); });
 T('target: tersimpan & divalidasi', () => { ok('simpanTarget', M1, '1001', { hal: 20, mulai: hari(-30), selesai: hari(90), juzAwal: [30, 29, 29, 40] }); const s = ok('sync', X).santri[0]; assert.equal(s.target.hal, 20); assert.deepEqual(s.juzAwal, [29, 30]); gagal('INPUT', 'simpanTarget', M1, '1001', { hal: 20, mulai: hari(5), selesai: hari(1) }); gagal('AKSES', 'simpanTarget', M1, '1003', { hal: 1 }); });
 T('reset PIN & nonaktif langsung ngeluarin sesi lama', () => { ok('resetPin', A, 'santri', '1001'); gagal('AUTH', 'sync', X); gagal('AUTH', 'sync', O); ok('simpanMusyrif', A, { id: 'M02', nama: 'Ustadz Dua', aktif: false }); gagal('AUTH', 'sync', M2); });
@@ -159,4 +159,45 @@ T('setoran lewat batas juz ikut urutan sekolah: 30, 29, 28, 27, 26, 1, 2, dst', 
   const h = vm.runInContext('jumlahAyat_', ctx), r = () => 1 + Math.floor(Math.random() * 6236), blok = (i) => [5673, 5242, 5105, 4676, 4511, 1].findIndex((m) => i >= m);
   for (let k = 0; k < 20000; k++) { const a = r(), b = k % 3 ? r() : Math.max(1, Math.min(6236, a + Math.floor(Math.random() * 60) - 30)), mau = a <= b ? b - a + 1 : blok(a) === blok(b) ? 0 : di.get(b) - di.get(a) + 1; assert.equal(h(a, b), mau, a + ' ' + b); }
 });
+/* ---------- Extra input: musyrif menguji santri halaqoh mana pun ---------- */
+const baris = (id) => { const v = db.tab.Setoran.v, r = v.find((x) => x[0] === id); return r && Object.fromEntries(v[0].map((h, i) => [h, r[i]])); };
+const U = (keg, juz, o) => S({ keg, juz, dari: 0, sampai: 0, ...o }), BADAL = "Badal tasmi' juz'i", ps = (t, ...d) => ok('simpanSetoran', t, d).hasil, boleh = (t, ...d) => ps(t, ...d).every((h) => h.ok);
+M1 = ok('login', 'M01', ok('akses', A, 'musyrif', 'M01').pin).token; M2 = ok('login', 'M02', ok('resetPin', A, 'musyrif', 'M02').pin).token;
+const anak2 = () => ok('sync', M2).santri.map((s) => s.id)[0];
+T('extra input: musyrif menguji santri halaqoh lain, pengujinya tercatat', () => {
+  const nis = anak2(), x = U("Tasmi' 1 juz", [30], { santri: nis, penguji: 'M02' }); assert(boleh(M1, x));
+  const r = baris(x.id); assert.equal([r.NIS, r.KODE_MUSYRIF, r.NAMA_MUSYRIF, r.KODE_PENGUJI, r.DIUJI_OLEH].join(), `${nis},M02,Ustadz Dua,M01,Ustadz Satu`);   // penguji dari HP musyrif diabaikan: selalu dirinya sendiri
+  for (const [k, j] of [["Tasmi' 3 juz", [30, 29, 28]], ["Tasmi' 5 juz", [30, 29, 28, 27, 26]], [BADAL, [30]], [BADAL, [1, 2, 26, 27, 28]], ['Ujian', undefined]]) { const y = U(k, j, { santri: nis, ...(k === 'Ujian' ? { dari: 5673, sampai: 6236 } : {}) }); assert(boleh(M1, y), k); assert.equal(baris(y.id).DIUJI_OLEH, 'Ustadz Satu'); }
+  for (const j of [[], [1, 2, 3, 4, 5, 6], undefined]) assert.equal(ps(M1, U(BADAL, j, { santri: nis }))[0].ok, false); });
+T('extra input: selain ujian tetap ditolak buat halaqoh lain', () => {
+  const nis = anak2(); for (const keg of ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi'", 'constructor']) assert.equal(ps(M1, S({ santri: nis, keg }))[0].ok, false, keg); assert.equal(ok('simpanAbsen', M1, [AB({}, nis, -1)]).hasil[0].ok, false); gagal('AKSES', 'simpanTarget', M1, nis, { hal: 0 }); gagal('AKSES', 'simpanHafalan', M1, [{ id: nis, sampai: 0 }]);
+  for (const t of masuk('1001')) gagal('AKSES', 'simpanSetoran', t, [U("Tasmi' 1 juz", [30], { santri: nis })]); });
+T('extra input: setoran biasa halaqoh lain tidak bisa ditimpa atau dihapus lewat jalur ujian', () => {
+  const nis = anak2(), z = S({ santri: nis }); assert(boleh(M2, z)); const lama = JSON.stringify(baris(z.id));
+  assert.equal(ps(M1, U("Tasmi' 1 juz", [30], { id: z.id, santri: nis }))[0].ok, false); assert.equal(ps(M1, { id: z.id, hapus: true })[0].ok, false); assert.equal(ps(M1, { id: z.id, santri: nis, keg: "Tasmi' 1 juz", hapus: true })[0].ok, false); assert.equal(JSON.stringify(baris(z.id)), lama); });
+T('hasil ujian cuma bisa diubah dan dihapus pengujinya atau admin', () => {
+  const nis = anak2(), x = U("Tasmi' 1 juz", [29], { santri: nis }); assert(boleh(M1, x)); const lama = JSON.stringify(baris(x.id));
+  assert.match(ps(M2, { ...x, hasil: 'Ulangi' })[0].pesan, /pengujinya atau admin/); assert.equal(ps(M2, { id: x.id, hapus: true })[0].ok, false); assert.equal(JSON.stringify(baris(x.id)), lama);
+  assert(boleh(M1, { ...x, hasil: 'Ulangi' })); assert.equal(baris(x.id).HASIL, 'Ulangi'); assert.equal(ps(M1, { ...x, keg: 'Ziyadah', dari: 5673, sampai: 5680 })[0].ok, false);   // tidak bisa diubah jadi ziyadah
+  assert(boleh(A, { ...x, penguji: 'M02', catatan: 'dari admin' })); const r = baris(x.id); assert.equal([r.KODE_PENGUJI, r.DIUJI_OLEH, r.CATATAN].join(), 'M01,Ustadz Satu,dari admin');
+  assert(boleh(A, { id: x.id, hapus: true })); assert.equal(baris(x.id).STATUS, 'dihapus'); });
+T('admin memilih pengujinya, aplikasi versi lama tetap jalan', () => {
+  const nis = anak2(), a = U("Tasmi' 1 juz", [30], { santri: nis, penguji: 'M01' }), b = U("Tasmi' 1 juz", [30], { santri: nis }), c = U("Tasmi' 1 juz", [30], { santri: nis, penguji: 'X99' }), d = U("Tasmi' 1 juz", [30], { santri: nis, penguji: 'A01' });
+  assert.deepEqual(ps(A, a, b, c, d).map((h) => h.ok), [true, true, false, true]); assert.deepEqual([a, b, d].map((x) => baris(x.id).KODE_PENGUJI), ['M01', 'M02', 'A01']); assert.equal(baris(b.id).KODE_MUSYRIF, 'M02'); });
+T('sync musyrif: daftar santri lain cuma nama, kelas, dan musyrifnya. Setorannya cuma yang dia uji', () => {
+  const nis = anak2(), r = ok('sync', M1), sendiri = new Set(r.santri.map((s) => s.id)); assert(r.lain.length && r.lain.every((s) => !sendiri.has(s.id) && Object.keys(s).sort().join() === 'id,jk,kelas,musyrif,nama')); assert(!/62812|PIN|hafal"|target"/.test(JSON.stringify(r.lain)));
+  const luar = r.setoran.filter((x) => !sendiri.has(x.santri)); assert(luar.length && luar.every((x) => x.penguji === 'M01' && x.namaPenguji === 'Ustadz Satu' && x.namaSantri)); assert(r.absen.every((x) => sendiri.has(x.santri)));
+  for (const t of [A, ...masuk('1001')]) assert.equal(ok('sync', t).lain.length, 0); });
+T('musyrif santrinya dan orang tuanya langsung melihat siapa pengujinya', () => {
+  const nis = anak2(), x = U("Tasmi' 3 juz", [30, 29, 28], { santri: nis }), t0 = Date.now() - 1; assert(boleh(M1, x)); for (const t of [M2, masuk(nis)[0]]) { const r = ok('sync', t, t0, [nis]).setoran.find((y) => y.id === x.id); assert.equal([r.namaPenguji, r.namaMusyrif, r.keg].join(), "Ustadz Satu,Ustadz Dua,Tasmi' 3 juz"); }
+  ps(M1, { id: x.id, hapus: true }); for (const t of [M1, M2]) assert.equal(ok('sync', t, t0, [nis]).setoran.find((y) => y.id === x.id).hapus, true); assert(!ok('sync', M1).setoran.some((y) => y.id === x.id)); });
+T('ujian santri sendiri: pengujinya dirinya, ganti jenis ikut menyesuaikan', () => {
+  const x = S(); assert(boleh(M1, x)); assert.equal(baris(x.id).KODE_PENGUJI, ''); assert(boleh(M1, { ...x, keg: 'Ujian', dari: 5673, sampai: 6236 })); assert.equal(baris(x.id).DIUJI_OLEH, 'Ustadz Satu'); assert(boleh(M1, x)); assert.equal(baris(x.id).KODE_PENGUJI + baris(x.id).DIUJI_OLEH, ''); assert(boleh(M1, { id: x.id, hapus: true })); });
+T('santri nonaktif tidak bisa diuji, santri yang pindah halaqoh tetap terkirim ke pengujinya', () => {
+  const s = ok('sync', A).santri.find((y) => y.musyrif === 'M02'), kirim = (o) => ok('simpanSantri', A, { id: s.id, nama: s.nama, kelas: s.kelas, jk: s.jk, halaqoh: s.halaqoh, musyrif: s.musyrif, wa: s.wa, ...o });
+  kirim({ aktif: false }); assert.equal(ps(M1, U("Tasmi' 1 juz", [30], { santri: s.id }))[0].ok, false); assert(!ok('sync', M1).lain.some((y) => y.id === s.id)); kirim({});
+  const x = U("Tasmi' 1 juz", [28], { santri: s.id }); assert(boleh(M1, x)); kirim({ musyrif: 'M01' }); assert(ok('sync', M1).santri.some((y) => y.id === s.id)); kirim({}); assert(ok('sync', M1).setoran.some((y) => y.id === x.id)); assert(ok('sync', M1).lain.some((y) => y.id === s.id)); });
+T('Sheet versi 8 ke 9: dua kolom ditambah, data lama utuh', () => {
+  const v = db.tab.Setoran.v, p = v[0].indexOf('KODE_PENGUJI'); v.forEach((r) => r.splice(p, 2)); db.tab.Setoran.lebar = 30; skema('8'); const lama = JSON.stringify(v); assert(ok('sync', M1).ok);
+  const w = db.tab.Setoran.v; assert.deepEqual(w[0].slice(-2), ['KODE_PENGUJI', 'DIUJI_OLEH']); assert.equal(JSON.stringify(w.map((r) => r.slice(0, p))), lama); const x = U("Tasmi' 1 juz", [30], { santri: anak2() }); assert(boleh(M1, x)); assert.equal(baris(x.id).DIUJI_OLEH, 'Ustadz Satu'); });
 console.log(`\n${n} tes lolos`);

@@ -5,6 +5,7 @@ import { isiTarget, statusTarget, tabelSekolah, NAMA_KELAS, banyak as seberapa, 
 import { bacaan, teksAyat, ayatUrut, rentang as rentangAyat } from './quran.js';
 import { hariIni, geser, hariSekolah, liburAntara, tgl, angka, rentang } from './util.js';
 import { absenBerlaku, kehadiran, labelAbsen } from './absen.js';
+import { BADAL, diuji, labelHasil, lewatExtra, namaPenguji } from './kegiatan.js';
 
 export const RENTANG = [['7', '7 hari'], ['30', '30 hari'], ['bulan', 'Bulan ini'], ['lalu', 'Bulan lalu'], ['pilih', 'Pilih tanggal']];
 export function rentangTgl(v) {
@@ -59,6 +60,9 @@ export async function buatPDF(opsi) {
     if (maks && doc.getTextWidth(s) > maks) { while (s && doc.getTextWidth(s + '…') > maks) s = s.slice(0, -1); s = s.trimEnd() + '…'; }
     doc.text(s, x, yy, { align: r });
   };
+  /** Nama tidak pernah dipotong: yang kepanjangan turun ke baris berikutnya, dan tinggi barisnya ikut bertambah. */
+  const pecah = (t, maks, u = 9, b = false) => { doc.setFont('Poppins', b ? 'bold' : 'normal'); doc.setFontSize(u); return doc.splitTextToSize(aman(t), maks); };
+  const susun = (d, x, yy, jarak, o) => d.forEach((t, i) => tulis(t, x, yy + i * jarak, o));
   const kotak = (x, yy, w, h, warna, r = 0) => { doc.setFillColor(warna); if (r) doc.roundedRect(x, yy, w, h, r, r, 'F'); else doc.rect(x, yy, w, h, 'F'); };
   const garis = (yy) => { doc.setDrawColor(C.garis); doc.setLineWidth(.25); doc.line(M, yy, W - M, yy); };
   const muat = (t) => { if (y + t <= BAWAH) return false; doc.addPage(); y = M + 2; return true; };
@@ -97,9 +101,9 @@ export async function buatPDF(opsi) {
     const kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Musyrif', kol[0] + 3, 'left'], ['Santri yang setor', kol[1], 'left'], ['Setoran', kol[2], 'right'], ['Hal baru', kol[3], 'right'], ['Lanjut', kol[4], 'right'], ['Hadir', kol[5], 'right']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
     kepala();
     D.grup.forEach((g, i) => {
-      if (muat(9)) kepala(); else if (i) garis(y);
-      tulis(g.nama, kol[0] + 3, y + 5.7, { b: true, maks: 54 }); kotak(kol[1], y + 3.6, 30, 2.2, C.rel, 1.1); if (g.setor) kotak(kol[1], y + 3.6, Math.max(2.2, 30 * g.setor / g.santri), 2.2, C.data, 1.1);
-      tulis(`${g.setor} dari ${g.santri}`, kol[1] + 33, y + 5.7); tulis(angka(g.setoran), kol[2], y + 5.7, { r: 'right' }); tulis(hal(g.baru), kol[3], y + 5.7, { r: 'right' }); tulis(persen(g), kol[4], y + 5.7, { r: 'right' }); tulis(g.k.tercatat ? Math.round(g.k.hadir / g.k.tercatat * 100) + '%' : '–', kol[5], y + 5.7, { r: 'right' }); y += 9;
+      const nama = pecah(g.nama, 54, 9, true), tinggi = 9 + 4 * (nama.length - 1); if (muat(tinggi)) kepala(); else if (i) garis(y);
+      susun(nama, kol[0] + 3, y + 5.7, 4, { b: true }); kotak(kol[1], y + 3.6, 30, 2.2, C.rel, 1.1); if (g.setor) kotak(kol[1], y + 3.6, Math.max(2.2, 30 * g.setor / g.santri), 2.2, C.data, 1.1);
+      tulis(`${g.setor} dari ${g.santri}`, kol[1] + 33, y + 5.7); tulis(angka(g.setoran), kol[2], y + 5.7, { r: 'right' }); tulis(hal(g.baru), kol[3], y + 5.7, { r: 'right' }); tulis(persen(g), kol[4], y + 5.7, { r: 'right' }); tulis(g.k.tercatat ? Math.round(g.k.hadir / g.k.tercatat * 100) + '%' : '–', kol[5], y + 5.7, { r: 'right' }); y += tinggi;
     });
     y += 7;
   }
@@ -123,9 +127,9 @@ export async function buatPDF(opsi) {
     const kol = [M + 3, M + 50, M + 64, M + 118, M + 142, M + 179], kepala = () => { kotak(M, y, L, 7, C.isi, 1.5); [['Santri', kol[0], 'left'], ['Kelas', kol[1], 'left'], ['Target semester ini', kol[2], 'left'], ['Paling lambat', kol[3], 'left'], ['Hafalan', kol[4], 'left']].forEach(([t, x, r]) => tulis(t, x, y + 4.7, { u: 8, b: true, w: C.tinta2, r })); y += 7; };
     bab('Santri lanjutan', 30); tulis(`Hafalan ${D.lanjut.length} santri ini sudah lewat target sekolah. Jumlah halamannya tetap sama, surat dan ayatnya yang menyesuaikan.`, M, y + 1, { u: 8, w: C.tinta2 }); y += 4; kepala();
     D.lanjut.forEach(({ s, x }, i) => {
-      if (muat(9)) kepala(); else if (i) garis(y); const lebih = x.status === 'lebih', biru = lebih ? Math.max(3, 15 * x.hal / (x.hal + x.luar)) : 15 * Math.min(1, x.dapat / (x.hal || 1));
-      tulis(namaS(s), kol[0], y + 5.7, { b: true, maks: 45 }); tulis(s.kelas || '–', kol[1], y + 5.7, { maks: 12 }); tulis(x.hal ? rentangAyat(x.mula, x.sampai) : 'Selesai', kol[2], y + 5.7, { u: 8.5, maks: 52 }); tulis(tgl(x.selesai, 'sedang'), kol[3], y + 5.7, { u: 8.5 });
-      kotak(kol[4], y + 3.6, 15, 2.2, lebih ? C.hijau : C.rel, 1.1); if (x.dapat >= .05) kotak(kol[4], y + 3.6, Math.max(2.2, biru), 2.2, C.data, 1.1); tulis(lebih ? `lewat ${hal(x.luar)} hal` : `${hal(Math.min(x.dapat, x.penuh))} / ${x.penuh} hal`, kol[5], y + 5.7, { u: 8.5, r: 'right', w: lebih ? C.hijauTeks : C.tinta }); y += 9;
+      const nama = pecah(namaS(s), 45, 9, true), kls = pecah(s.kelas || '–', 13), tinggi = 9 + 4 * (Math.max(nama.length, kls.length) - 1); if (muat(tinggi)) kepala(); else if (i) garis(y); const lebih = x.status === 'lebih', biru = lebih ? Math.max(3, 15 * x.hal / (x.hal + x.luar)) : 15 * Math.min(1, x.dapat / (x.hal || 1));
+      susun(nama, kol[0], y + 5.7, 4, { b: true }); susun(kls, kol[1], y + 5.7, 4); tulis(x.hal ? rentangAyat(x.mula, x.sampai) : 'Selesai', kol[2], y + 5.7, { u: 8.5, maks: 52 }); tulis(tgl(x.selesai, 'sedang'), kol[3], y + 5.7, { u: 8.5 });
+      kotak(kol[4], y + 3.6, 15, 2.2, lebih ? C.hijau : C.rel, 1.1); if (x.dapat >= .05) kotak(kol[4], y + 3.6, Math.max(2.2, biru), 2.2, C.data, 1.1); tulis(lebih ? `lewat ${hal(x.luar)} hal` : `${hal(Math.min(x.dapat, x.penuh))} / ${x.penuh} hal`, kol[5], y + 5.7, { u: 8.5, r: 'right', w: lebih ? C.hijauTeks : C.tinta }); y += tinggi;
     });
     y += 7;
   }
@@ -156,13 +160,15 @@ export async function buatPDF(opsi) {
     muat(14 + 11 * Math.min(3, g.baris.length)); const namaGrup = (l) => { tulis(g.nama + (l ? ' (sambungan)' : ''), M, y + 4.5, { u: 10, b: true, w: C.baik }); tulis(`${g.setor} dari ${g.santri} santri setor`, W - M, y + 4.5, { u: 8.5, w: C.tinta2, r: 'right' }); y += 7; kepalaS(); };
     namaGrup(false);
     g.baris.forEach((r, i) => {
-      const [t, ...lain] = r.target, x = r.akhir, tinggi = 11 + 3.8 * lain.length; if (muat(tinggi)) namaGrup(true); else if (i) garis(y);
-      tulis(i + 1, X.no, y + 4.8, { u: 8.5, w: C.tinta2, r: 'right' }); tulis(namaS(r.s), X.nama, y + 4.8, { b: true, maks: 54 });
-      tulis(x ? `Terakhir ${tgl(x.tgl)}: ${x.keg === 'Ujian' ? 'ujian ' : ''}${bacaan(x)}${x.hasil === 'Ulangi' ? (x.keg === 'Ujian' ? ', belum lulus' : ', ulangi') : ''}` : 'Belum pernah setor', X.nama, y + 8.7, { u: 7.5, w: C.tinta2, maks: 96 });
-      tulis(r.s.kelas || '–', X.kelas, y + 4.8); tulis(r.k.hadir || '–', X.hadir, y + 4.8, { r: 'right' }); ABS.forEach(([t, v]) => tulis(r.k[v] || '–', X[t], y + 4.8, { r: 'right', b: t === 'A' && r.k[v] > 0, w: !r.k[v] ? C.tinta2 : t === 'A' ? C.ulang : C.tinta })); tulis(r.n, X.n, y + 4.8, { r: 'right', b: !r.n, w: r.n ? C.tinta : C.ulang }); tulis(r.baru >= .05 ? hal(r.baru) : '–', X.baru, y + 4.8, { r: 'right' });
+      const [t, ...lain] = r.target, x = r.akhir, nama = pecah(namaS(r.s), 54, 9, true), kls = pecah(r.s.kelas || '–', 17);
+      const akhir = pecah(x ? `Terakhir ${tgl(x.tgl)}: ${x.keg === 'Ujian' ? 'ujian ' : x.keg === BADAL ? "badal tasmi' " : lewatExtra(x.keg) ? "tasmi' " : ''}${diuji(x) ? `${bacaan(x).toLowerCase()}, ${labelHasil(x).toLowerCase()}, diuji ${namaPenguji(x)}` : bacaan(x) + (x.hasil === 'Ulangi' ? ', ulangi' : '')}` : 'Belum pernah setor', 96, 7.5);
+      const turun = 3.9 * (Math.max(nama.length, kls.length) - 1), susul = turun + 3.4 * (akhir.length - 1), tinggi = 11 + susul + 3.8 * lain.length; if (muat(tinggi)) namaGrup(true); else if (i) garis(y);
+      tulis(i + 1, X.no, y + 4.8, { u: 8.5, w: C.tinta2, r: 'right' }); susun(nama, X.nama, y + 4.8, 3.9, { b: true });
+      susun(akhir, X.nama, y + 8.7 + turun, 3.4, { u: 7.5, w: C.tinta2 });
+      susun(kls, X.kelas, y + 4.8, 3.9); tulis(r.k.hadir || '–', X.hadir, y + 4.8, { r: 'right' }); ABS.forEach(([t, v]) => tulis(r.k[v] || '–', X[t], y + 4.8, { r: 'right', b: t === 'A' && r.k[v] > 0, w: !r.k[v] ? C.tinta2 : t === 'A' ? C.ulang : C.tinta })); tulis(r.n, X.n, y + 4.8, { r: 'right', b: !r.n, w: r.n ? C.tinta : C.ulang }); tulis(r.baru >= .05 ? hal(r.baru) : '–', X.baru, y + 4.8, { r: 'right' });
       tulis(r.p.hal ? `${angka(r.p.jumlahJuz)} juz` : r.s.halaqoh === 'Tahsin' ? 'Tahsin' : '–', X.total, y + 4.8, { r: 'right' });
       if (t) { const [warna, , teks] = statusTarget(t); const penuh = t.jenis === 'sekolah' ? t.penuh : hal(t.hal); tulis(t.hal ? `${t.tercapai && t.jenis === 'sekolah' ? penuh : hal(t.dapat)} / ${penuh} hal` : t.murojaah ? 'Murojaah' : 'Selesai', X.target, y + 4.8, { r: 'right' }); tulis(teks, X.target, y + 8.7, { u: 7.5, b: true, w: warna === 'ulang' ? C.ulang : warna === 'biasa' ? C.tinta2 : warna === 'lanjut' ? C.hijauTeks : C.baik, r: 'right' }); } else tulis('–', X.target, y + 4.8, { r: 'right' });
-      lain.forEach((o, n) => { const [warna, , teks] = statusTarget(o), yy = y + 12.5 + 3.8 * n; tulis(o.jenis === 'khusus' ? `Target khusus: ${isiTarget(o)}, paling lambat ${tgl(o.selesai, 'sedang')}, baru ${hal(o.dapat)}` : 'Target sekolah', X.nama, yy, { u: 7.5, w: C.tinta2, maks: 125 }); tulis(teks, X.target, yy, { u: 7.5, b: true, w: warna === 'ulang' ? C.ulang : C.baik, r: 'right' }); });
+      lain.forEach((o, n) => { const [warna, , teks] = statusTarget(o), yy = y + 12.5 + susul + 3.8 * n; tulis(o.jenis === 'khusus' ? `Target khusus: ${isiTarget(o)}, paling lambat ${tgl(o.selesai, 'sedang')}, baru ${hal(o.dapat)}` : 'Target sekolah', X.nama, yy, { u: 7.5, w: C.tinta2, maks: 125 }); tulis(teks, X.target, yy, { u: 7.5, b: true, w: warna === 'ulang' ? C.ulang : C.baik, r: 'right' }); });
       y += tinggi;
     });
     y += 6;

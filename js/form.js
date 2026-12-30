@@ -1,22 +1,24 @@
 // Layar simak: mushaf di atas, penilaian di bawah. Ketuk satu ayat, jadikan ayat awal atau akhir, kasih nilai, pencet Lanjut atau Ulangi. Selesai.
 import { $, esc, ikon, uid, hariIni, tgl, lalu, geser, angka } from './util.js';
-import { S, kv, santriId, setoranSantri, catat, satuSetoran } from './store.js';
+import { S, kv, santriId, santriUji, setoranSantri, catat, buang, satuSetoran, bolehUbah, namaMusyrif } from './store.js';
 import { Q, KURIKULUM, teksJuz, juzUjian, suratKe, ayatNo, idAyat, halKe, juzKe, akhirHal, akhirSurat, akhirJuz, rentang, bacaanH, barisAyat, ayatUrut, urutan, suratUrut, potongan, sahRentang, bagian, jumlahAyat, panjangRentang, teksLewat } from './quran.js';
 import { progres, saran, porsiKini, urutBaru, ASPEK } from './progres.js';
-import { KEG, PILIH_KEG, labelHasil } from './wa.js';
+import { BADAL, KEG, PILIH_KEG, PILIH_UJI, batasJuz, teksBatas, lewatExtra, diuji, labelHasil } from './kegiatan.js';
 import { pasangMushaf } from './mushaf.js';
 
 export let F = null;                                                       // setoran yang lagi diisi
-const T = { hal: 1, panel: false, catatan: false, pilih: 0, buka: 0, awal: '' };       // keadaan layar: halaman mushaf, panel nilai kebuka, kolom catatan kebuka, ayat yang lagi diketuk, dan isi setoran sebelum diubah
+const T = { hal: 1, panel: false, catatan: false, pilih: 0, buka: 0, awal: '', penguji: '' };       // keadaan layar: halaman mushaf, panel nilai kebuka, kolom catatan kebuka, ayat yang lagi diketuk, serta isi dan penguji sebelum diubah
 let M = null;                                                              // mushaf yang lagi tampil
-export const jumlahJuz = (keg) => (keg === 'Ujian' ? 1 : +(/^Tasmi' (\d) juz$/.exec(keg) || [])[1] || 0);   // kegiatan yang dicatat per juz, bukan per ayat
 const CEPAT = ['Mad kurang panjang', 'Ghunnah kurang jelas', 'Makhraj perlu dilatih', 'Perlu murojaah dulu', 'Alhamdulillah lancar'];
 const HURUF = ['A', 'B', 'C', 'D'];
 const BISA_IQRO = ['Tahsin'];
 const kunciDraf = () => 'draf:' + S.saya.id;
 const simpanDraf = () => { if (F && !F.edit) kv.set(kunciDraf(), F).catch(() => {}); };
 /** Semua yang bisa diganti di satu setoran, kecuali hasilnya. */
-const isiF = () => JSON.stringify([F.tgl, F.keg, F.materi, F.dari, F.sampai, F.materi === 'iqro' ? F.jilid : 0, F.juz || 0, F.nilai, (F.catatan || '').trim()]);
+const isiF = () => JSON.stringify([F.tgl, F.keg, F.materi, F.dari, F.sampai, F.materi === 'iqro' ? F.jilid : 0, F.juz || 0, F.nilai, (F.catatan || '').trim(), pengujiF()]);
+/** Siapa yang menguji. Musyrif selalu dirinya sendiri. Admin memilih, dan ujian kenaikan juz bawaannya musyrif santrinya. */
+export const TANPA_PENGUJI = 'Pilih dulu siapa yang menguji.';
+export const pengujiF = () => (!diuji(F) ? '' : F.penguji || (S.saya.peran !== 'admin' ? S.saya.id : F.keg === 'Ujian' ? F.musyrif : ''));
 /** Mengubah setoran tapi belum ada yang diganti: hasil yang sama tidak bisa disimpan lagi. Yang tadinya ditolak server boleh dikirim ulang apa adanya. */
 const tetap = (hasil) => !!F.edit && !F.gagal && hasil === F.hasil && isiF() === T.awal;
 export const hapusDraf = () => { F = null; kv.del(kunciDraf()).catch(() => {}); };
@@ -25,15 +27,16 @@ export const hapusDraf = () => { F = null; kv.del(kunciDraf()).catch(() => {}); 
 export async function bukaForm(nis, idEdit, keg, tglInput) {
   Object.assign(T, { catatan: false, pilih: 0 });
   if (idEdit) {
-    if (!(F && F.id === idEdit)) { const x = satuSetoran(idEdit); F = x ? { ...x, nilai: [...x.nilai], edit: true, asal: null } : null; if (F && F.juz && !F.dari) Object.assign(F, { dari: Q.juz[F.juz[0] - 1], sampai: akhirJuz(F.juz[0]) }); if (F && F.keg === 'Ujian' && F.materi === 'quran' && !F.juz) F.juz = juzUjian(F) || [juzKe(F.dari)]; if (F) T.awal = isiF(); }
+    if (!(F && F.id === idEdit)) { const x = satuSetoran(idEdit); F = x && bolehUbah(x) ? { ...x, nilai: [...x.nilai], edit: true, asal: null } : null; if (F && F.juz && !F.dari) Object.assign(F, { dari: Q.juz[F.juz[0] - 1], sampai: akhirJuz(F.juz[0]) }); if (F && F.keg === 'Ujian' && F.materi === 'quran' && !F.juz) F.juz = juzUjian(F) || [juzKe(F.dari)]; if (F) { T.awal = isiF(); T.penguji = pengujiF(); } }
     T.panel = true;
   } else if (!(F && !F.edit && F.santri === nis && (!keg || F.keg === keg))) {
-    const d = await kv.get(kunciDraf()).catch(() => null), s = santriId(nis);
-    if (d && d.santri === nis && d.kapan > Date.now() - 6 * 36e5 && (!keg || d.keg === keg)) { F = d; T.panel = d.nilai.some(Boolean); }
+    const d = await kv.get(kunciDraf()).catch(() => null), s = santriUji(nis), luar = !santriId(nis);
+    if (d && d.santri === nis && d.kapan > Date.now() - 6 * 36e5 && (keg ? d.keg === keg : !luar || lewatExtra(d.keg))) { F = d; T.panel = d.nilai.some(Boolean); }
     else if (!s) F = null;
     else {
+      if (luar && !lewatExtra(keg)) keg = PILIH_UJI[0];                     // santri halaqoh lain cuma bisa diuji
       const tahsin = keg ? keg === 'Tahsin' : s.halaqoh === 'Tahsin', akhir = setoranSantri(nis).filter((x) => x.keg === 'Tahsin').sort((a, b) => (a.tgl < b.tgl ? 1 : -1))[0];
-      F = { id: uid(), kapan: Date.now(), santri: nis, musyrif: S.saya.peran === 'musyrif' ? S.saya.id : (s.musyrif || S.saya.id), tgl: tglInput || hariIni(), keg: keg || (tahsin ? 'Tahsin' : 'Ziyadah'), materi: tahsin && (akhir ? akhir.materi === 'iqro' : s.halaqoh === 'Tahsin') ? 'iqro' : 'quran', nilai: ['', '', '', '', ''], hasil: '', catatan: '' };
+      F = { id: uid(), kapan: Date.now(), santri: nis, musyrif: S.saya.peran === 'musyrif' && !lewatExtra(keg) ? S.saya.id : (s.musyrif || S.saya.id), tgl: tglInput || hariIni(), keg: keg || (tahsin ? 'Tahsin' : 'Ziyadah'), materi: tahsin && (akhir ? akhir.materi === 'iqro' : s.halaqoh === 'Tahsin') ? 'iqro' : 'quran', nilai: ['', '', '', '', ''], hasil: '', catatan: '' };
       isiSaran(); T.panel = false;
     }
   }
@@ -41,15 +44,12 @@ export async function bukaForm(nis, idEdit, keg, tglInput) {
   if (F && F.materi === 'quran') T.hal = F.dari ? halKe(F.dari) : F.hal || 1;   // penandanya lagi dihapus: buka halaman terakhir yang dilihat
 }
 function isiSaran() {
-  const s = santriId(F.santri), n = jumlahJuz(F.keg); delete F.juz;
-  if (n) {                                                                 // tasmi' dan ujian: tawarkan juz terakhir yang sudah selesai dihafal
-    const penuh = progres(s, setoranSantri(F.santri)).juz.filter((j) => j.ada / j.dari > .995).map((j) => j.no);
-    const lama = setoranSantri(F.santri).filter((x) => x.keg === F.keg && x.id !== F.id).sort(urutBaru); F.asal = lama[0] || null;
-    if (F.keg === 'Ujian') {                                               // belum lulus: juz yang sama. Selain itu juz terakhir yang belum pernah lulus
-      const lulus = new Set(lama.filter((x) => x.hasil === 'Lanjut').flatMap((x) => juzUjian(x) || [])), belum = penuh.filter((j) => !lulus.has(j));
-      pakaiJuz((F.asal && F.asal.hasil === 'Ulangi' && juzUjian(F.asal)) || belum.slice(-1)); return;
-    }
-    pakaiJuz(penuh.length >= n ? penuh.slice(-n) : []); return;
+  const s = santriId(F.santri), b = batasJuz(F.keg); delete F.juz;
+  if (b) {                                                                 // tasmi' dan ujian: juz yang terakhir belum lulus, atau juz terakhir yang sudah selesai dihafal
+    const penuh = s ? progres(s, setoranSantri(F.santri)).juz.filter((j) => j.ada / j.dari > .995).map((j) => j.no) : [];       // hafalan santri halaqoh lain tidak dikirim server, jadi juznya dipilih sendiri
+    const sejenis = (x) => (F.keg === BADAL ? lewatExtra(x.keg) : x.keg === F.keg), lama = setoranSantri(F.santri).filter((x) => sejenis(x) && x.id !== F.id).sort(urutBaru); F.asal = lama[0] || null;
+    const gagal = F.asal && F.asal.hasil === 'Ulangi' && juzUjian(F.asal), lulus = new Set(F.keg === 'Ujian' ? lama.filter((x) => x.hasil === 'Lanjut').flatMap((x) => juzUjian(x) || []) : []), calon = penuh.filter((j) => !lulus.has(j));
+    pakaiJuz(gagal || (calon.length >= b[0] ? calon.slice(-b[0]) : [])); return;
   }
   const r = saran(s, setoranSantri(F.santri).filter((x) => x.id !== F.id), F.keg, F.materi);
   Object.assign(F, { dari: r.dari, sampai: r.sampai, jilid: r.jilid || 1, asal: r.dariSetoran });
@@ -59,7 +59,7 @@ function isiSaran() {
 /* ---------- kerangka layar ---------- */
 export function layarForm() {
   if (!F) return `<div class="kepala mini"><button class="bulat" data-a="mundur" aria-label="Kembali">${ikon('kiri')}</button><h1>Setoran</h1></div><main><p class="kosong">Data tidak ditemukan.</p></main>`;
-  const s = santriId(F.santri) || { nama: F.santri }, q = F.materi === 'quran';
+  const s = santriUji(F.santri) || { nama: F.namaSantri || F.santri }, q = F.materi === 'quran';
   return `<div class="simak${q ? '' : ' iq'}"><header><button class="bulat" data-a="mundur" aria-label="Kembali">${ikon('kiri')}</button><button class="lompat" data-a="f-keg-ganti"><b>${esc(s.nama)}</b><small>${KEG[F.keg]} ▾</small></button>${q ? `<button class="bulat" data-a="m-lompat" aria-label="Lompat ke surat, juz, atau halaman">${ikon('cari')}</button>` : '<span class="bulat kosongan"></span>'}</header>
     <div class="simak-bar">${BISA_IQRO.includes(F.keg) ? `<div class="seg">${[['iqro', "Iqro'"], ['quran', "Al-Qur'an"]].map(([v, t]) => `<button type="button" data-a="f-materi" data-v="${v}" aria-pressed="${F.materi === v}">${t}</button>`).join('')}</div>` : ''}${q ? '<p class="m-sub"><button type="button" class="bulat panah" data-a="m-hal" data-v="1" aria-label="Halaman berikutnya">' + ikon('kiri') + '</button><span id="m-sub"></span><button type="button" class="bulat panah" data-a="m-hal" data-v="-1" aria-label="Halaman sebelumnya">' + ikon('kanan') + '</button></p>' : ''}</div>
     ${q ? '<div class="lembar" id="m-isi"></div>' : '<div class="iqro" id="f-iqro"></div>'}
@@ -69,11 +69,11 @@ export function layarForm() {
 export function siapkanForm() { lepasMushaf(); if (!F) return; gambarPanel(); if (F.materi === 'quran') pasang(); else gambarIqro(); }
 export function lepasMushaf() { if (M) M.lepas(); M = null; tutupPop(); }
 /** Pilihan jenis setoran, dipakai di Input data dan waktu mengganti jenis di tengah jalan. */
-export const pilihanKeg = (aksi, kini) => `<div class="opsi keg">${PILIH_KEG.map((k) => `<button type="button" data-a="${aksi}" data-v="${esc(k)}" aria-pressed="${k === kini}"><b>${KEG[k]}</b>${k !== 'Ujian' && jumlahJuz(k) ? '<small>sekali duduk</small>' : ''}</button>`).join('')}</div>`;
-export const gantiKegIsi = () => `<h2>Jenis setoran</h2>${pilihanKeg('f-keg', F.keg)}<button class="kedua" data-a="tutup-dialog">Batal</button>`;
+export const pilihanKeg = (aksi, kini, daftar = PILIH_KEG) => `<div class="opsi">${daftar.map((k) => `<button type="button" data-a="${aksi}" data-v="${esc(k)}" aria-pressed="${k === kini}"><b>${KEG[k]}</b>${lewatExtra(k) ? `<small>${k === BADAL ? 'pengganti' : 'sekali duduk'}</small>` : ''}</button>`).join('')}</div>`;
+export const gantiKegIsi = () => `<h2>${lewatExtra(F.keg) ? 'Jenis ujian' : 'Jenis setoran'}</h2>${pilihanKeg('f-keg', F.keg, lewatExtra(F.keg) ? PILIH_UJI : PILIH_KEG)}<button class="kedua" data-a="tutup-dialog">Batal</button>`;
 
 /* ---------- panel bawah ---------- */
-const ringkasAkhir = () => { const x = F.asal; return x ? `<p class="lalu"><b>${x.keg === 'Ujian' ? labelHasil(x) : x.hasil === 'Ulangi' ? 'Diulang' : 'Terakhir'} ${lalu(x.tgl)}:</b> ${bacaanH(x)} <span>${x.nilai.map((n) => n || '-').join(' ')}</span>${x.catatan ? `<br>${esc(x.catatan)}` : ''}</p>` : ''; };
+const ringkasAkhir = () => { const x = F.asal; return x ? `<p class="lalu"><b>${diuji(x) ? labelHasil(x) : x.hasil === 'Ulangi' ? 'Diulang' : 'Terakhir'} ${lalu(x.tgl)}:</b> ${bacaanH(x)} <span>${x.nilai.map((n) => n || '-').join(' ')}</span>${x.catatan ? `<br>${esc(x.catatan)}` : ''}</p>` : ''; };
 export function gambarPanel() {
   const el = $('#panel'); if (!el) return;
   const y = el.scrollTop, q = F.materi === 'quran', buka = !q || (T.panel && lengkap());
@@ -91,23 +91,28 @@ function ringkasPorsi() {
 }
 /** "19 ayat, 7 baris", atau "40 ayat, 2,5 halaman" kalau sudah lebih dari dua halaman. Yang lewat batas juz disebut juznya: "Juz 30, 29, 28: 991 ayat, 52,5 halaman". */
 const ketRentang = (a, z) => { const { baris, hal } = panjangRentang(a, z), l = teksLewat(a, z); return `${l ? `${l}: ` : ''}${angka(jumlahAyat(a, z))} ayat, ${baris > 30 ? `${angka(hal)} halaman` : `${Math.max(1, Math.round(baris))} baris`}`; };
-const lengkap = () => (jumlahJuz(F.keg) ? (F.juz || []).length === jumlahJuz(F.keg) : !!(F.dari && F.sampai));
+const lengkap = () => { const b = batasJuz(F.keg), n = (F.juz || []).length; return b ? n >= b[0] && n <= b[1] : !!(F.dari && F.sampai); };
 function panelBaca() {
-  const n = jumlahJuz(F.keg), nilai = lengkap() ? '<button type="button" class="utama" data-a="f-panel" data-v="1">Kasih nilai</button>' : '';
-  if (n) return `${ringkasAkhir()}<div class="slot tasmi"><button type="button" class="${lengkap() ? '' : 'belum'}" data-a="f-juz"><b>${lengkap() ? teksJuz(F.juz) : F.keg === 'Ujian' ? 'Pilih juz yang diuji' : `Pilih ${n} juz yang disetor`}</b><span class="kecil">${KEG[F.keg]}${F.keg === 'Ujian' ? '' : ', sekali duduk'}</span></button>${lengkap() ? '<button type="button" class="kedua" data-a="f-juz">Ganti juz</button>' : ''}</div>${nilai || '<button type="button" class="utama" data-a="f-juz">Pilih juz</button>'}`;
+  const b = batasJuz(F.keg), nilai = lengkap() ? '<button type="button" class="utama" data-a="f-panel" data-v="1">Kasih nilai</button>' : '';
+  if (b) return `${ringkasAkhir()}<div class="slot tasmi"><button type="button" class="${lengkap() ? '' : 'belum'}" data-a="f-juz"><b>${lengkap() ? teksJuz(F.juz) : b[1] === 1 || F.keg === BADAL ? 'Pilih juz yang diuji' : `Pilih ${b[0]} juz yang diuji`}</b><span class="kecil">${KEG[F.keg]}${lewatExtra(F.keg) && F.keg !== BADAL ? ', sekali duduk' : ''}</span></button>${lengkap() ? '<button type="button" class="kedua" data-a="f-juz">Ganti juz</button>' : ''}</div>${nilai || '<button type="button" class="utama" data-a="f-juz">Pilih juz</button>'}`;
   const slot = (k, t, id, kosong) => `<button type="button" class="${k}${id ? '' : ' belum'}" data-a="m-ke" data-v="${id || ''}"><small>${t}</small><b>${id ? esc(rentang(id, id)) : kosong}</b></button>`;
   return `${ringkasAkhir()}${ringkasPorsi()}<div class="slot">${slot('a', 'Ayat awal', F.dari, 'Ketuk di mushaf')}${slot('z', 'Ayat akhir', F.sampai, F.dari ? 'Ketuk di mushaf' : 'Setelah ayat awal')}</div>${nilai || `<div class="cip kecil-cip">${F.dari ? '<button type="button" data-a="m-cepat" data-v="hal">Akhir halaman</button><button type="button" data-a="m-cepat" data-v="surat">Akhir surat</button>' : ''}${F.dari && F.keg === 'Murojaah' ? '<button type="button" data-a="m-cepat" data-v="juz">Akhir juz</button>' : ''}<button type="button" data-a="f-manual">Isi manual</button></div>`}`;
 }
 function panelNilai(q) {
   const rata = F.nilai.every((n) => n && n === F.nilai[0]) ? F.nilai[0] : '';
   const sel = (nama, k, kini) => `<div class="aspek ${k === 'x' ? 'semua' : ''}"><span>${nama}</span><div role="group" aria-label="${nama}">${HURUF.map((n) => `<button type="button" class="n${n}" data-a="f-nilai" data-k="${k}" data-v="${n}" aria-pressed="${kini === n}" aria-label="${nama} ${n}">${n}</button>`).join('')}</div></div>`;
-  return `${q ? `<div class="baris-judul"><button type="button" class="judul-baca" data-a="${F.juz ? 'f-juz' : 'f-manual'}"><b>${esc(F.juz ? teksJuz(F.juz) : rentang(F.dari, F.sampai))}</b><small>${F.keg === 'Ujian' ? 'diuji' : F.juz ? 'sekali duduk' : ketRentang(F.dari, F.sampai)}, ketuk buat ganti</small></button><button type="button" class="bulat" data-a="f-panel" data-v="" aria-label="Kecilkan penilaian, lihat mushaf">${ikon('bawah')}</button></div>` : ''}
+  return `${q ? `<div class="baris-judul"><button type="button" class="judul-baca" data-a="${F.juz ? 'f-juz' : 'f-manual'}"><b>${esc(F.juz ? teksJuz(F.juz) : rentang(F.dari, F.sampai))}</b><small>${F.juz ? 'diuji' : ketRentang(F.dari, F.sampai)}, ketuk buat ganti</small></button><button type="button" class="bulat" data-a="f-panel" data-v="" aria-label="Kecilkan penilaian, lihat mushaf">${ikon('bawah')}</button></div>` : ''}
     <div class="kisi-nilai">${sel('Semua aspek', 'x', rata)}${ASPEK.map((a, i) => sel(a, i, F.nilai[i])).join('')}</div>
     <div class="cip kecil-cip"><button type="button" data-a="f-buka-catatan" aria-pressed="${!!(T.catatan || F.catatan)}">${F.catatan ? 'Catatan' : '+ Catatan'}</button><button type="button" data-a="f-tanggal">${F.tgl === hariIni() ? 'Hari ini' : tgl(F.tgl, 'sedang')}</button></div>
     ${T.catatan || F.catatan ? `<div class="catatan"><textarea id="f-catatan" data-i="f-catatan" maxlength="500" rows="2" aria-label="Catatan untuk orang tua" placeholder="Dibaca orang tua">${esc(F.catatan)}</textarea><div class="cip kecil-cip geser">${CEPAT.map((c) => `<button type="button" data-a="f-cepat" data-v="${esc(c)}">${c}</button>`).join('')}</div></div>` : ''}
-    <div class="hasil">${tombolHasil()}</div>`;
+    ${barisPenguji()}<div class="hasil">${tombolHasil()}</div>`;
 }
-const tombolHasil = () => (F.keg === 'Ujian' ? [['Lanjut', 'cek', 'Simpan, naik juz', 'Lulus'], ['Ulangi', 'ulang', 'Simpan, ujian lagi', 'Belum lulus']] : [['Lanjut', 'cek', 'Simpan, maju'], ['Ulangi', 'ulang', 'Simpan, setor lagi']]).map(([v, i, k, t = v]) => `<button type="button" class="h${v} ${F.nilai[0] ? '' : 'belum'}" data-a="f-simpan" data-v="${v}" ${tetap(v) ? 'disabled' : ''}>${ikon(i)}<span><b>${t}</b><small>${tetap(v) ? 'Belum diubah' : k}</small></span></button>`).join('');
+/** Nama pengujinya ikut tersimpan dan dibaca orang tua. Admin memilih, karena yang mengetik belum tentu yang menguji. */
+function barisPenguji() {
+  if (!diuji(F)) return ''; const id = pengujiF(), nama = id === S.saya.id ? S.saya.nama : id && id === F.penguji && F.namaPenguji ? F.namaPenguji : id ? namaMusyrif(id) : '';
+  return S.saya.peran === 'admin' ? `<button type="button" class="penguji${id ? '' : ' belum'}" data-a="f-penguji"><span>Diuji oleh</span><b>${id ? esc(nama) : 'Pilih penguji'}</b>${ikon('bawah')}</button>` : `<p class="penguji"><span>Diuji oleh</span><b>${esc(nama)}</b></p>`;
+}
+const tombolHasil = () => (F.keg === 'Ujian' ? [['Lanjut', 'cek', 'Simpan, naik juz', 'Lulus'], ['Ulangi', 'ulang', 'Simpan, ujian lagi', 'Belum lulus']] : diuji(F) ? [['Lanjut', 'cek', 'Simpan hasilnya', 'Lulus'], ['Ulangi', 'ulang', 'Simpan, diuji lagi', 'Belum lulus']] : [['Lanjut', 'cek', 'Simpan, maju'], ['Ulangi', 'ulang', 'Simpan, setor lagi']]).map(([v, i, k, t = v]) => `<button type="button" class="h${v} ${F.nilai[0] ? '' : 'belum'}" data-a="f-simpan" data-v="${v}" ${tetap(v) ? 'disabled' : ''}>${ikon(i)}<span><b>${t}</b><small>${tetap(v) ? 'Belum diubah' : k}</small></span></button>`).join('');
 /** Mengetik catatan dan mengganti halaman Iqro' tidak menggambar ulang panelnya, jadi cuma dua tombol ini yang diperbarui. */
 const segarkanHasil = () => { const el = $('#panel .hasil'); if (el && F.edit) el.innerHTML = tombolHasil(); };
 
@@ -133,7 +138,7 @@ function pasang() {
 }
 /** Warnai ayat awal, akhir, dan yang di antaranya. */
 function tandai(akar = $('#m-isi')) {
-  if (!akar || !F) return; const bebas = !!jumlahJuz(F.keg), isi = bebas ? [] : potongan(F.dari, F.sampai);
+  if (!akar || !F) return; const bebas = !!batasJuz(F.keg), isi = bebas ? [] : potongan(F.dari, F.sampai);
   akar.querySelectorAll('.ay').forEach((x) => { const i = +x.dataset.v, c = x.classList; c.toggle('awal', !bebas && i === F.dari); c.toggle('akhir', !bebas && i === F.sampai); c.toggle('antara', i !== F.dari && i !== F.sampai && isi.some(([a, z]) => i >= a && i <= z)); c.toggle('pilih', i === T.pilih); });
 }
 /** Pop up kecil di dekat ayat yang diketuk. */
@@ -161,15 +166,17 @@ function pilihAkhir(id) { F.sampai = id; T.panel = true; }
 export function pakaiJuz(d) {
   F.juz = KURIKULUM.filter((j) => d.includes(j)); const j = F.juz[0] || 30; Object.assign(F, { dari: Q.juz[j - 1], sampai: akhirJuz(j) }); T.hal = halKe(F.dari);
 }
+/** Admin memilih siapa yang menguji. */
+export function pilihPenguji(id) { if (!F) return; F.penguji = id; delete F.namaPenguji; simpanDraf(); gambarPanel(); }
 export function juzDipilih(d) { pakaiJuz(d); simpanDraf(); gambarPanel(); if (M) M.lompat(T.hal); }
 export function juzIsi() {
-  const n = jumlahJuz(F.keg), s = santriId(F.santri), hafal = s ? progres(s, setoranSantri(F.santri)).juz.filter((j) => j.ada > 0).map((j) => j.no) : [];
-  return `<h2>Pilih ${n} juz</h2><form data-f="juz" data-n="${n}"><fieldset class="juz-awal"><legend class="sr">Juz</legend>${KURIKULUM.map((j) => `<label class="${hafal.includes(j) ? 'hafal' : ''}"><input type="checkbox" name="juz" value="${j}" ${F.juz && F.juz.includes(j) ? 'checked' : ''}><span>${j}</span></label>`).join('')}</fieldset><p class="kecil">Yang bertitik sudah ada hafalannya.</p><p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Pakai</button></div></form>`;
+  const b = batasJuz(F.keg), s = santriId(F.santri), hafal = s ? progres(s, setoranSantri(F.santri)).juz.filter((j) => j.ada > 0).map((j) => j.no) : [];
+  return `<h2>Pilih ${teksBatas(b)}</h2><form data-f="juz" data-min="${b[0]}" data-maks="${b[1]}"><fieldset class="juz-awal"><legend class="sr">Juz</legend>${KURIKULUM.map((j) => `<label class="${hafal.includes(j) ? 'hafal' : ''}"><input type="${b[1] === 1 ? 'radio' : 'checkbox'}" name="juz" value="${j}" ${F.juz && F.juz.includes(j) ? 'checked' : ''}><span>${j}</span></label>`).join('')}</fieldset>${hafal.length ? '<p class="kecil">Yang bertitik sudah ada hafalannya.</p>' : ''}<p class="salah" role="alert" hidden></p><div class="dua"><button type="button" class="kedua" data-a="tutup-dialog">Batal</button><button class="utama">Pakai</button></div></form>`;
 }
 
 /* ---------- aksi ---------- */
 export const aksiForm = {
-  'f-keg'(d, gambar) { if (F.keg === d.v) return; const lama = F.materi; F.keg = d.v; const juz = !!F.juz; if (!BISA_IQRO.includes(d.v)) F.materi = 'quran'; T.panel = false; if (!F.edit || lama !== F.materi || juz || jumlahJuz(d.v)) isiSaran(); simpanDraf(); gambar(); },
+  'f-keg'(d, gambar) { if (F.keg === d.v) return; const lama = F.materi; F.keg = d.v; const juz = !!F.juz; if (!BISA_IQRO.includes(d.v)) F.materi = 'quran'; T.panel = false; if (!F.edit || lama !== F.materi || juz || batasJuz(d.v)) isiSaran(); simpanDraf(); gambar(); },
   'f-materi'(d, gambar) { if (F.materi === d.v) return; F.materi = d.v; isiSaran(); T.panel = false; simpanDraf(); gambar(); },
   'f-jilid'(d) { F.jilid = +d.v; simpanDraf(); gambarIqro(); },
   'f-hal'(d) { setHalIqro(d.k, (F[d.k] || 1) + +d.v); },
@@ -181,7 +188,7 @@ export const aksiForm = {
   'f-panel'(d) { T.panel = !!d.v; tutupPop(); gambarPanel(); if (M && !F.juz) M.kelihatan(F.sampai); },
   'f-buka-catatan'() { const ke = () => { const x = $('#f-catatan'); x.focus(); x.parentElement.scrollIntoView({ block: 'nearest' }); }; if (F.catatan) { ke(); return; } T.catatan = !T.catatan; gambarPanel(); if (T.catatan) ke(); },
   'f-cepat'(d) { const t = $('#f-catatan'); F.catatan = ((F.catatan.trim() ? F.catatan.trim().replace(/[.,;]?$/, '. ') : '') + d.v).slice(0, 500); t.value = F.catatan; simpanDraf(); segarkanHasil(); },
-  'm-ayat'(d) { const i = +d.v; if (jumlahJuz(F.keg)) return; if (T.pilih === i) tutupPop(); else bukaPop(i); },
+  'm-ayat'(d) { const i = +d.v; if (batasJuz(F.keg)) return; if (T.pilih === i) tutupPop(); else bukaPop(i); },
   'm-awal'(d) {                                                             // ayat akhir yang lama dipakai terus kalau ayat awalnya cuma digeser di juz yang sama. Pindah juz berarti bacaan baru
     const pindah = F.dari && bagian(F.dari) !== bagian(+d.v); F.dari = +d.v; if (F.sampai && (pindah || !sahRentang(F.dari, F.sampai))) F.sampai = 0; if (!F.sampai) T.panel = false; simpanDraf(); tutupPop(); tandai(); gambarPanel(); },
   'm-hapus'() { Object.assign(F, { dari: 0, sampai: 0, hal: T.hal }); T.panel = false; simpanDraf(); tutupPop(); tandai(); gambarPanel(); },
@@ -222,7 +229,9 @@ export function lompatIsi() {
 export async function simpanForm(hasil) {
   if (!F.nilai[0]) return F.nilai.some(Boolean) ? 'Nilai kelancaran belum diisi.' : 'Kasih nilai dulu ya.';
   if (F.materi === 'quran' && !lengkap()) return F.juz ? 'Pilih juznya dulu.' : 'Tentukan ayat awal dan akhirnya dulu.';
-  const { edit, asal, hal, kapan, antre, gagal, rev, ...x } = F;
+  const { edit, asal, hal, kapan, antre, gagal, rev, ...x } = F, uji = pengujiF(); if (diuji(F) && !uji) return TANPA_PENGUJI;
+  if (uji) Object.assign(x, { penguji: uji, namaPenguji: uji === S.saya.id ? S.saya.nama : uji === F.penguji && F.namaPenguji ? F.namaPenguji : namaMusyrif(uji) }); else { delete x.penguji; delete x.namaPenguji; }
+  if (edit && T.penguji && uji && uji !== T.penguji) { await buang(x.id); x.id = uid(); }   // penguji diganti admin: catatan yang lama dihapus dan dibuat baru, supaya di HP penguji yang salah ikut hilang
   x.hasil = hasil; if (x.materi === 'quran') delete x.jilid;
   const bagi = x.materi === 'quran' && !x.juz && S.server < 7 ? potongan(x.dari, x.sampai) : [];   // server sebelum versi 7 menolak yang lewat batas juz: dicatat satu baris per juz
   if (bagi.length > 1) for (const [i, [dari, sampai]] of bagi.entries()) { await catat({ ...x, id: i ? uid() : x.id, dari, sampai }); await new Promise((r) => setTimeout(r, 2)); }   // jeda: urutan waktunya harus beda

@@ -21,7 +21,7 @@ function isiDemo(api, GAS) {
     const cepat = mau === 'lebih' && f > 0.25, [awal, akhir] = { sesuai: [di(f0), di(f) + 5], lebih: cepat ? [di(f0), q + 45] : [q + 30, q + 40 + f * HAL[n] * 20], lanjut: [q + 30, q + 38 + (f - f0) * HAL[n] * 20], kurang: [di(f0 * 0.7), Math.max(p + 8, di(f * 0.7) - 40)], hutang: n > 1 ? [p - 150, p - 60] : [0, di(f) - 90], tamat: [UJUNG[5] - 90, UJUNG[5]] }[mau];
     return [dari, Math.max(0, Math.round(awal)), Math.max(60, Math.round(akhir))];
   };
-  const ALASAN = [['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Sakit', ''], ['Hadir tidak setor', 'Persiapan', 'Lomba cerdas cermat'], ['Tidak hadir', 'Izin', ''], ['Hadir tidak setor', 'Ujian', ''], ['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Alpha', ''], ['Tidak hadir', 'Lainnya', 'Acara keluarga']];
+  const ALASAN = [['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Sakit', ''], ['Hadir tidak setor', 'Persiapan', ''], ['Tidak hadir', 'Izin', ''], ['Hadir tidak setor', 'Ujian', ''], ['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Alpha', ''], ['Tidak hadir', 'Lainnya', 'Acara keluarga']];
   // Beberapa tanggal sengaja dikosongkan supaya angka merahnya kelihatan. Yang ke-6 tanggal merah
   const kerja = [], lubang = new Set(['1002|1', '1002|2', '1004|1', '1006|0', '2002|1', '2003|3']), kosong = (id, d) => kerja.indexOf(d) === 5 || lubang.has(id + '|' + kerja.indexOf(d));
   const pekanan = (d) => [0, 6].includes(new Date(hari(d) + 'T00:00:00Z').getUTCDay());
@@ -51,7 +51,9 @@ function isiDemo(api, GAS) {
     api('simpanHafalan', A, [{ id, sampai: p ? urut[p - 1] : 0 }]);
     maju.forEach(([x, lanjut]) => { let q = Math.min(6235, Math.max(p, awal + Math.round((akhir - awal) * (kali + 1) / banyak) - 1)); while (urut[q] - urut[p] !== q - p) q--; Object.assign(x, { dari: urut[p], sampai: urut[q] }); if (lanjut) { p = q + 1; kali++; } });
   });
-  kirim.push({ id: 'demo-tasmi-1003', tgl: hari(-9), santri: '1003', keg: "Tasmi' 1 juz", juz: [30], materi: 'quran', nilai: ['A', 'B', 'A', 'B', 'A'], hasil: 'Lanjut', catatan: '' });
+  // Ujian tasmi' juz'i: pengujinya musyrif halaqoh lain
+  [['1003', "Tasmi' 1 juz", [30], 'M02', 7, 'ABABA', 'Lanjut', ''], ['2002', "Tasmi' 1 juz", [30], 'M01', 6, 'BBABB', 'Lanjut', 'Alhamdulillah lancar'], ['2004', "Tasmi' 3 juz", [30, 29, 28], 'M01', 4, 'BCBCB', 'Ulangi', 'Juz 28 masih banyak tersendat'], ['2004', "Badal tasmi' juz'i", [28], 'M01', 1, 'ABABB', 'Lanjut', '']]
+    .forEach(([santri, keg, juz, penguji, d, n, hasil, catatan], i) => kirim.push({ id: 'demo-tasmi-' + i, tgl: hari(kerja[d]), santri, keg, juz, penguji, materi: 'quran', nilai: [...n], hasil, catatan }));
   // Dua anak punya target khusus: satu tambahan buat pekan-pekan ini, satu lagi karena semua target sekolahnya sudah lewat
   api('simpanTarget', A, '1002', { hal: 2, mulai: hari(-14), selesai: hari(14) }); api('simpanTarget', A, '2004', { sampai: 148, mulai: hari(-20), selesai: hari(70) });
   // Libur contoh

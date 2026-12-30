@@ -113,7 +113,7 @@ function isiDemo(api, GAS) {
     const cepat = mau === 'lebih' && f > 0.25, [awal, akhir] = { sesuai: [di(f0), di(f) + 5], lebih: cepat ? [di(f0), q + 45] : [q + 30, q + 40 + f * HAL[n] * 20], lanjut: [q + 30, q + 38 + (f - f0) * HAL[n] * 20], kurang: [di(f0 * 0.7), Math.max(p + 8, di(f * 0.7) - 40)], hutang: n > 1 ? [p - 150, p - 60] : [0, di(f) - 90], tamat: [UJUNG[5] - 90, UJUNG[5]] }[mau];
     return [dari, Math.max(0, Math.round(awal)), Math.max(60, Math.round(akhir))];
   };
-  const ALASAN = [['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Sakit', ''], ['Hadir tidak setor', 'Persiapan', 'Lomba cerdas cermat'], ['Tidak hadir', 'Izin', ''], ['Hadir tidak setor', 'Ujian', ''], ['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Alpha', ''], ['Tidak hadir', 'Lainnya', 'Acara keluarga']];
+  const ALASAN = [['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Sakit', ''], ['Hadir tidak setor', 'Persiapan', ''], ['Tidak hadir', 'Izin', ''], ['Hadir tidak setor', 'Ujian', ''], ['Hadir tidak setor', 'Belum siap', ''], ['Tidak hadir', 'Alpha', ''], ['Tidak hadir', 'Lainnya', 'Acara keluarga']];
   // Beberapa tanggal sengaja dikosongkan supaya angka merahnya kelihatan. Yang ke-6 tanggal merah
   const kerja = [], lubang = new Set(['1002|1', '1002|2', '1004|1', '1006|0', '2002|1', '2003|3']), kosong = (id, d) => kerja.indexOf(d) === 5 || lubang.has(id + '|' + kerja.indexOf(d));
   const pekanan = (d) => [0, 6].includes(new Date(hari(d) + 'T00:00:00Z').getUTCDay());
@@ -143,7 +143,9 @@ function isiDemo(api, GAS) {
     api('simpanHafalan', A, [{ id, sampai: p ? urut[p - 1] : 0 }]);
     maju.forEach(([x, lanjut]) => { let q = Math.min(6235, Math.max(p, awal + Math.round((akhir - awal) * (kali + 1) / banyak) - 1)); while (urut[q] - urut[p] !== q - p) q--; Object.assign(x, { dari: urut[p], sampai: urut[q] }); if (lanjut) { p = q + 1; kali++; } });
   });
-  kirim.push({ id: 'demo-tasmi-1003', tgl: hari(-9), santri: '1003', keg: "Tasmi' 1 juz", juz: [30], materi: 'quran', nilai: ['A', 'B', 'A', 'B', 'A'], hasil: 'Lanjut', catatan: '' });
+  // Ujian tasmi' juz'i: pengujinya musyrif halaqoh lain
+  [['1003', "Tasmi' 1 juz", [30], 'M02', 7, 'ABABA', 'Lanjut', ''], ['2002', "Tasmi' 1 juz", [30], 'M01', 6, 'BBABB', 'Lanjut', 'Alhamdulillah lancar'], ['2004', "Tasmi' 3 juz", [30, 29, 28], 'M01', 4, 'BCBCB', 'Ulangi', 'Juz 28 masih banyak tersendat'], ['2004', "Badal tasmi' juz'i", [28], 'M01', 1, 'ABABB', 'Lanjut', '']]
+    .forEach(([santri, keg, juz, penguji, d, n, hasil, catatan], i) => kirim.push({ id: 'demo-tasmi-' + i, tgl: hari(kerja[d]), santri, keg, juz, penguji, materi: 'quran', nilai: [...n], hasil, catatan }));
   // Dua anak punya target khusus: satu tambahan buat pekan-pekan ini, satu lagi karena semua target sekolahnya sudah lewat
   api('simpanTarget', A, '1002', { hal: 2, mulai: hari(-14), selesai: hari(14) }); api('simpanTarget', A, '2004', { sampai: 148, mulai: hari(-20), selesai: hari(70) });
   // Libur contoh
@@ -152,7 +154,7 @@ function isiDemo(api, GAS) {
 }
 
 // Perubahan selama mencoba demo disimpan di browser ini saja, dan diisi ulang tiap ganti hari.
-const HARI_DEMO = new Date().toDateString() + '|5';
+const HARI_DEMO = new Date().toDateString() + '|6';
 const lama = (() => { try { const x = JSON.parse(localStorage.getItem('setoran-demo')); return x && x.hari === HARI_DEMO ? x.db : null; } catch (e) { return null; } })();
 const GAS = buatGAS(lama || { tab: {}, props: { RAHASIA: 'khusus-demo-bukan-rahasia' } });
 const simpanDemo = () => { try { localStorage.setItem('setoran-demo', JSON.stringify({ hari: HARI_DEMO, db: GAS.db })); } catch (e) { /* penuh atau diblokir: tidak apa-apa */ } };
@@ -168,12 +170,12 @@ const { SpreadsheetApp, PropertiesService, CacheService, LockService, ContentSer
  *
  * Semua aturan hak akses dicek DI SINI, bukan di tampilan aplikasi:
  *   admin   : semua data
- *   musyrif : hanya santri halaqohnya
+ *   musyrif : hanya santri halaqohnya. Khusus ujian (Extra input), boleh santri halaqoh mana pun
  *   ortu    : hanya anaknya (dan saudaranya yang nomor WA ortunya sama)
  *   santri  : hanya dirinya sendiri
  */
 
-const VERSI = 8;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
+const VERSI = 9;                // naikkan tiap Code.gs berubah, kelihatan di alamat /exec
 const TZ = 'Asia/Jakarta';
 const TOKEN_HARI = 60;          // lama login bertahan
 const MAKS_GAGAL = 5;           // salah PIN berturut-turut sebelum dikunci
@@ -187,7 +189,7 @@ const HEAD = {
   Setoran: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEGIATAN', 'MATERI',
     'SURAT_DARI', 'AYAT_DARI', 'SURAT_SAMPAI', 'AYAT_SAMPAI', 'JUMLAH_AYAT', 'IQRO_JILID', 'IQRO_HAL_DARI', 'IQRO_HAL_SAMPAI',
     'KELANCARAN', 'MAKHROJ', 'SIFAT_HURUF', 'TAJWID', 'MAD', 'HASIL', 'CATATAN', 'STATUS', 'WAKTU_SIMPAN',
-    'NO_AYAT_DARI', 'NO_AYAT_SAMPAI', 'DIUBAH_MS', 'JUZ'],
+    'NO_AYAT_DARI', 'NO_AYAT_SAMPAI', 'DIUBAH_MS', 'JUZ', 'KODE_PENGUJI', 'DIUJI_OLEH'],
   Absen: ['ID', 'TANGGAL', 'NIS', 'NAMA_SANTRI', 'KELAS', 'KODE_MUSYRIF', 'NAMA_MUSYRIF', 'KEHADIRAN', 'ALASAN', 'CATATAN',
     'STATUS', 'WAKTU_SIMPAN', 'DIUBAH_MS'],
   Libur: ['ID', 'MULAI', 'SELESAI', 'KETERANGAN'],
@@ -212,7 +214,10 @@ const TABEL_AWAL = [
   ['5', 'IX', 'Juli', 'Desember', 'Qaf 45'],
   ['6', 'IX', 'Januari', 'Mei', 'Murojaah']
 ];
-const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", "Tasmi'", 'Ujian'];   // dua terakhir: catatan versi lama
+/* Kegiatan yang ada pengujinya. Penguji tasmi' juz'i diacak, jadi musyrif boleh mencatatnya buat santri halaqoh mana pun. */
+const BADAL = "Badal tasmi' juz'i";
+const UJIAN = ["Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz", BADAL, 'Ujian'];
+const KEGIATAN = ['Ziyadah', 'Murojaah', 'Tahsin', "Tasmi'"].concat(UJIAN);   // "Tasmi'" saja: catatan versi lama
 const ABSEN = { 'Tidak hadir': ['Alpha', 'Izin', 'Sakit', 'Lainnya'], 'Hadir tidak setor': ['Persiapan', 'Ujian', 'Belum siap', 'Lainnya'] };
 const NILAI = ['', 'A', 'B', 'C', 'D'];
 const HASIL = ['Lanjut', 'Ulangi'];
@@ -405,6 +410,8 @@ function santriBoleh_(u) {
     return s.NIS === u.id;
   });
 }
+/** Santri aktif di halaqoh lain, buat diuji lewat Extra input. */
+function santriLain_(u) { return baca_('Santri').filter(function (s) { return s.NIS && aktif_(s) && s.KODE_MUSYRIF !== u.id; }); }
 function wajib_(u, daftar) { if (daftar.indexOf(u.peran) < 0) throw galat_('Akun ini tidak punya akses ke fitur itu.', 'AKSES'); }
 
 /* ===================== AMBIL DATA ===================== */
@@ -418,10 +425,13 @@ function sync(token, sejak, dikenal) {
   const sekarang = Date.now();
   sejak = Number(sejak) || 0;
   const kenal = peta_(); (Array.isArray(dikenal) ? dikenal : []).forEach(function (x) { kenal[x] = 1; });
-  const santri = santriBoleh_(u), boleh = peta_(), guru = peta_();
+  const santri = santriBoleh_(u), lain = u.peran === 'musyrif' ? santriLain_(u) : [], boleh = peta_(), guru = peta_();
   santri.forEach(function (s) { boleh[s.NIS] = 1; guru[s.KODE_MUSYRIF] = 1; });
   const berubah = function (tab) {
-    return baca_(tab).filter(function (r) { return r.ID && boleh[r.NIS] && (!kenal[r.NIS] || Number(r.DIUBAH_MS || 0) >= sejak) && !(r.STATUS === 'dihapus' && !sejak); });
+    return baca_(tab).filter(function (r) {
+      const baru = Number(r.DIUBAH_MS || 0) >= sejak;                      // santri halaqoh lain: cuma ujian yang dicatat pengguna ini
+      return r.ID && (boleh[r.NIS] ? !kenal[r.NIS] || baru : lain.length && r.KODE_PENGUJI === u.id && baru) && !(r.STATUS === 'dihapus' && !sejak);
+    });
   };
   const atur = peta_(); baca_('Pengaturan').forEach(function (r) { atur[r.KUNCI] = r.NILAI; });
   return {
@@ -435,6 +445,7 @@ function sync(token, sejak, dikenal) {
     tabel: baca_('Target').filter(function (r) { return r.SEMESTER; }).map(function (r) { return { n: Number(r.SEMESTER), dari: r.MULAI, ke: r.SELESAI, sampai: nomorAyat_(r.SAMPAI), teks: r.SAMPAI }; }),
     porsi: { min: angka_(atur.PORSI_MIN), maks: angka_(atur.PORSI_MAKS), tambah: angka_(atur.PORSI_TAMBAHAN) },
     santri: santri.map(function (s) { return keluarSantri_(s, pengurus); }),
+    lain: lain.map(function (s) { return { id: s.NIS, nama: s.NAMA, kelas: s.KELAS, jk: s.JK === 'P' ? 'P' : 'L', musyrif: s.KODE_MUSYRIF }; }),
     musyrif: baca_('Musyrif').filter(function (m) { return m.KODE && (u.peran === 'admin' || (aktif_(m) && (pengurus || guru[m.KODE]))); }).map(function (m) {   // ortu dan santri cuma dapat nama musyrifnya sendiri
       const o = { id: m.KODE, nama: m.NAMA };
       if (u.peran === 'admin') { o.wa = m.NO_WA; o.peran = m.PERAN === 'admin' ? 'admin' : 'musyrif'; o.aktif = aktif_(m); }
@@ -459,6 +470,7 @@ function keluarSetoran_(r) {
   if (o.materi === 'iqro') { o.jilid = Number(r.IQRO_JILID); o.dari = Number(r.IQRO_HAL_DARI); o.sampai = Number(r.IQRO_HAL_SAMPAI); }
   else { o.dari = Number(r.NO_AYAT_DARI); o.sampai = Number(r.NO_AYAT_SAMPAI); }
   if (r.JUZ) o.juz = daftarJuz_(r.JUZ);
+  if (r.KODE_PENGUJI) { o.penguji = r.KODE_PENGUJI; o.namaPenguji = r.DIUJI_OLEH; o.namaSantri = r.NAMA_SANTRI; }
   if (r.STATUS === 'dihapus') o.hapus = true;
   return o;
 }
@@ -483,6 +495,7 @@ function simpanBaris_(token, daftar, tab, susun) {
   if (!Array.isArray(daftar) || !daftar.length) throw galat_('Tidak ada data yang dikirim.');
   if (daftar.length > 50) throw galat_('Maksimal 50 data sekali kirim.');
   const boleh = peta_(); santriBoleh_(u).forEach(function (s) { boleh[s.NIS] = s; });
+  const uji = peta_(); if (tab === 'Setoran' && u.peran === 'musyrif') santriLain_(u).forEach(function (s) { uji[s.NIS] = s; });
   const guru = peta_(); baca_('Musyrif').forEach(function (m) { guru[m.KODE] = m; });
   return kunci_(function () {
     const lama = peta_(); baca_(tab, true).forEach(function (r) { lama[r.ID] = r; });
@@ -491,8 +504,11 @@ function simpanBaris_(token, daftar, tab, susun) {
       const id = teks_(d && d.id, 60);
       try {
         if (!/^[A-Za-z0-9.-]{8,60}$/.test(id)) throw galat_('ID data tidak valid.');
-        const ada = lama[id], nis = ada ? ada.NIS : teks_(d.santri, 30), s = boleh[nis];
-        if (!s) throw galat_('Santri ini bukan di halaqoh akun ini.', 'AKSES');
+        const ada = lama[id], nis = ada ? ada.NIS : teks_(d.santri, 30), ujian = tab === 'Setoran' && UJIAN.indexOf(d.keg) >= 0, penguji = (ada && ada.KODE_PENGUJI) || '';
+        if (penguji && penguji !== u.id && u.peran !== 'admin') throw galat_('Hasil ujian ini cuma bisa diubah pengujinya atau admin.', 'AKSES');
+        // Di luar halaqohnya, musyrif cuma boleh mencatat ujian, dan dari catatan yang sudah ada cuma ujian yang dia uji sendiri.
+        const s = boleh[nis] || ((ujian || d.hapus) && (!ada || penguji) ? uji[nis] : null);
+        if (!s) throw galat_(ujian && !ada ? 'Santri ini sudah tidak aktif.' : 'Santri ini bukan di halaqoh akun ini.', 'AKSES');
         const ms = Date.now();
         let isi;
         if (d.hapus) {
@@ -502,10 +518,16 @@ function simpanBaris_(token, daftar, tab, susun) {
           isi = susun(d, s.NIS, id);
           isi.STATUS = 'aktif'; isi.DIUBAH_MS = ms; isi.WAKTU_SIMPAN = stempel_();
           if (!ada) {
-            // Admin menginput atas nama musyrif santri tersebut, musyrif selalu atas namanya sendiri.
-            const kode = u.peran === 'musyrif' ? u.id : (s.KODE_MUSYRIF || u.id);
+            // Admin menginput atas nama musyrif santri tersebut, musyrif atas namanya sendiri. Ujian: musyrifnya tetap musyrif santri itu, pengujinya di kolom sendiri.
+            const kode = u.peran === 'musyrif' && !ujian ? u.id : (s.KODE_MUSYRIF || u.id);
             isi.ID = id; isi.NIS = s.NIS; isi.NAMA_SANTRI = s.NAMA; isi.KELAS = s.KELAS;
             isi.KODE_MUSYRIF = kode; isi.NAMA_MUSYRIF = guru[kode] ? guru[kode].NAMA : u.nama;
+          }
+          if (!ujian && tab === 'Setoran') { isi.KODE_PENGUJI = ''; isi.DIUJI_OLEH = ''; }
+          if (ujian && !penguji) {                                          // sudah tercatat: tidak diganti. Musyrif selalu dirinya sendiri, admin boleh memilih
+            const k = u.peran === 'musyrif' ? u.id : teks_(d.penguji, 30) || s.KODE_MUSYRIF || u.id;
+            if (!guru[k]) throw galat_('Pengujinya tidak ada di tab Musyrif.');
+            isi.KODE_PENGUJI = k; isi.DIUJI_OLEH = guru[k].NAMA;
           }
         }
         if (ada && ada._baris) ubah_(tab, ada._baris, isi);
@@ -535,10 +557,10 @@ function susunSetoran_(d) {
     HASIL: d.hasil, CATATAN: teks_(d.catatan, 500), SURAT_DARI: '', AYAT_DARI: '', SURAT_SAMPAI: '', AYAT_SAMPAI: '', JUMLAH_AYAT: '',
     IQRO_JILID: '', IQRO_HAL_DARI: '', IQRO_HAL_SAMPAI: '', NO_AYAT_DARI: '', NO_AYAT_SAMPAI: '', JUZ: '' };
   let a = Number(d.dari), b = Number(d.sampai);
-  const tasmi = /^Tasmi' (\d) juz$/.exec(d.keg);
-  if (tasmi) {                                                          // tasmi' sekali duduk: yang dicatat nomor juznya
+  const tasmi = /^Tasmi' (\d) juz$/.exec(d.keg), badal = d.keg === BADAL;
+  if (tasmi || badal) {                                                 // tasmi' sekali duduk: yang dicatat nomor juznya
     const j = daftarJuz_(d.juz);
-    if (j.length !== Number(tasmi[1])) throw galat_('Pilih ' + tasmi[1] + ' juz buat ' + d.keg + '.');
+    if (badal ? j.length < 1 || j.length > 5 : j.length !== Number(tasmi[1])) throw galat_('Pilih ' + (badal ? '1 sampai 5' : tasmi[1]) + ' juz buat ' + d.keg + '.');
     o.MATERI = "Qur'an"; o.JUZ = j.join(', ');
     if (j[j.length - 1] - j[0] !== j.length - 1) return o;               // juznya tidak berurutan, misalnya 26, 1, 2
     a = JUZ[j[0] - 1]; b = j[j.length - 1] === 30 ? 6236 : JUZ[j[j.length - 1]] - 1;

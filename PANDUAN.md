@@ -61,12 +61,27 @@ Tiap habis login, aplikasi bertanya apakah sudah pernah memakainya. Yang belum d
 Pencet **+** di sebelah nama santri, lalu pilih:
 
 - **Tidak hadir**: Alpha, Izin, Sakit, Lainnya. Masuk ke tab **Absen**.
-- **Hadir, tidak setor**: Persiapan, Ujian, Belum hafal, Waktu tidak cukup, Musyrif berhalangan, Lainnya. Masuk ke tab **Absen**. Waktu tidak cukup dan Musyrif berhalangan tertulis sebagai ALASAN `Lainnya`, dengan alasannya di kolom CATATAN.
+- **Hadir, tidak setor**: Persiapan ziyadah, Ujian kenaikan juz atau tasmi' juz'i, Belum hafal, Waktu tidak cukup, Musyrif berhalangan, Lainnya. Masuk ke tab **Absen**. Dua yang pertama tertulis sebagai ALASAN `Persiapan` dan `Ujian`. Waktu tidak cukup dan Musyrif berhalangan tertulis sebagai ALASAN `Lainnya`, dengan alasannya di kolom CATATAN.
 - **Musyrif berhalangan** cukup diisi di satu santri. Habis itu ada tombol **Catat juga buat … santri lain**, yang mengisi semua santri di halaqoh itu yang belum diinput di tanggal yang sama. Kalau keliru, langsung pencet **Batalkan**.
-- **Setoran**: Ziyadah, Murojaah, Tahsin, Ujian kenaikan juz, Tasmi' 1, 3, atau 5 juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir. Ujian kenaikan juz tertulis sebagai KEGIATAN `Ujian`, dari ayat pertama sampai terakhir juz itu. Lulus tertulis `Lanjut`, belum lulus tertulis `Ulangi`.
+- **Setoran**: Ziyadah, Murojaah, Tahsin, Ujian kenaikan juz. Masuk ke tab **Setoran**, dan hari itu otomatis dihitung hadir. Ujian kenaikan juz tertulis sebagai KEGIATAN `Ujian`, dari ayat pertama sampai terakhir juz itu. Lulus tertulis `Lanjut`, belum lulus tertulis `Ulangi`.
 - **Satu setoran boleh lewat batas juz.** Urutannya ikut hafalan sekolah: juz 30, 29, 28, 27, 26, lalu 1 sampai 25. Jadi An-Naba' 1 sampai Al-Mumtahanah 13 berarti juz 30, juz 29, dan awal juz 28. Di menu **Isi manual** surat juga diurutkan begitu, dan panjang bacaannya langsung kelihatan sebelum dipakai. Yang urut mushaf, misalnya Al-Mulk 1 sampai An-Nas 6, tetap bisa.
 
 Satu santri punya satu catatan absen per hari. Diisi dua kali, yang terakhir yang berlaku.
+
+## Extra input
+
+Menu di bawah layar buat **Tasmi' 1, 3, atau 5 juz** dan **Badal tasmi' juz'i**. Di sini musyrif bisa menguji santri dari halaqoh mana saja, karena pengujinya diacak.
+
+1. Cari nama santrinya, pencet **Uji**, lalu pilih jenis ujiannya.
+2. Pilih juznya, isi nilainya, lalu pencet **Lulus** atau **Belum lulus**.
+3. Nama pengujinya terisi sendiri dari akun yang dipakai. Admin memilih sendiri siapa yang menguji.
+
+- Tulisan **Diuji oleh …** muncul di akun musyrif santrinya, orang tua, admin, laporan WA, dan PDF. Hari itu santrinya otomatis dihitung hadir.
+- Tab **Hasil ujian** berisi ujian yang sudah dicatat. Musyrif melihat yang diuji olehnya dan yang diikuti santrinya, admin melihat semuanya.
+- Hasilnya cuma bisa diubah atau dihapus oleh pengujinya dan admin.
+- Badal tasmi' juz'i bisa 1 sampai 5 juz sekaligus.
+- Santri dari halaqoh lain cuma bisa diuji. Riwayat, nomor WA, dan targetnya tetap tidak terlihat.
+- Di Sheet, nama penguji masuk ke kolom **KODE_PENGUJI** dan **DIUJI_OLEH** di ujung kanan tab **Setoran**. Kolomnya dibuat sendiri oleh aplikasi.
 
 ## Pantauan harian
 

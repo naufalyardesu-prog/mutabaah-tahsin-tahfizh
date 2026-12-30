@@ -1,6 +1,7 @@
 // Data di HP: hasil sinkron terakhir + antrean setoran yang belum terkirim. Semua input ditulis ke HP dulu, baru ke server.
 import { panggil, Galat } from './api.js';
-import { rapiSantri, rapiSetoran, rapiAbsen, rapiLibur, rapiTabel, rapiPorsi, tglRapi } from './rapi.js';
+import { rapiSantri, rapiLain, rapiSetoran, rapiAbsen, rapiLibur, rapiTabel, rapiPorsi, tglRapi } from './rapi.js';
+import { BADAL } from './kegiatan.js';
 import { pasangLibur, nomorWA } from './util.js';
 
 /* ---------- simpanan di browser (IndexedDB, atau memori kalau diblokir) ---------- */
@@ -32,19 +33,19 @@ export const kv = {
 
 /* ---------- keadaan aplikasi ---------- */
 let daftarLibur = [];
-export const S = { get libur() { return daftarLibur; }, set libur(d) { daftarLibur = d || []; pasangLibur(daftarLibur); }, tabel: null, porsi: null, hitung: '', token: '', saya: null, sekolah: 'SMPIT BISA Depok', url: '', santri: [], musyrif: [], setoran: new Map(), absen: new Map(), antre: new Map(), server: 0, waktu: 0, terakhir: 0, sibuk: false, luring: false, galat: '', habis: false, latihan: false, versi: 0, rapuh: false, jamSalah: false, salah: [], rusak: {} };   // rapuh: HP tidak bisa menyimpan, datanya cuma di memori. salah, rusak: isian Sheet yang tidak terbaca. hitung: tanggal mulai menghitung hari yang belum diisi. tabel, porsi: target sekolah yang diubah admin, kosong berarti pakai bawaannya
+export const S = { get libur() { return daftarLibur; }, set libur(d) { daftarLibur = d || []; pasangLibur(daftarLibur); }, tabel: null, porsi: null, hitung: '', token: '', saya: null, sekolah: 'SMPIT BISA Depok', url: '', santri: [], lain: [], musyrif: [], setoran: new Map(), absen: new Map(), antre: new Map(), server: 0, waktu: 0, terakhir: 0, sibuk: false, luring: false, galat: '', habis: false, latihan: false, versi: 0, rapuh: false, jamSalah: false, salah: [], rusak: {} };   // lain: santri halaqoh lain, cuma buat diuji lewat Extra input. rapuh: HP tidak bisa menyimpan, datanya cuma di memori. salah, rusak: isian Sheet yang tidak terbaca. hitung: tanggal mulai menghitung hari yang belum diisi. tabel, porsi: target sekolah yang diubah admin, kosong berarti pakai bawaannya
 let kabari = () => {};
 export const saatBerubah = (f) => { kabari = f; };
 const berubah = () => { S.versi++; kabari(); };
 const awalan = () => `q:${S.saya.id}:`;
 
-const simpanSesi = () => kv.set('sesi', { libur: S.libur, tabel: S.tabel, porsi: S.porsi, hitung: S.hitung, salah: S.salah, rusak: S.rusak, token: S.token, saya: S.saya, sekolah: S.sekolah, url: S.url, santri: S.santri, musyrif: S.musyrif, server: S.server, waktu: S.waktu, terakhir: S.terakhir, setoran: [...S.setoran.values()], absen: [...S.absen.values()] }).then(() => { S.rapuh = false; }, () => { S.rapuh = true; });
+const simpanSesi = () => kv.set('sesi', { libur: S.libur, tabel: S.tabel, porsi: S.porsi, hitung: S.hitung, salah: S.salah, rusak: S.rusak, token: S.token, saya: S.saya, sekolah: S.sekolah, url: S.url, santri: S.santri, lain: S.lain, musyrif: S.musyrif, server: S.server, waktu: S.waktu, terakhir: S.terakhir, setoran: [...S.setoran.values()], absen: [...S.absen.values()] }).then(() => { S.rapuh = false; }, () => { S.rapuh = true; });
 
 /* ---------- demo: isi S diganti data contoh di memori. Yang asli ditaruh dulu, tidak ada yang ditulis ke HP atau dikirim ---------- */
 let asli = null;
 export function masukLatihan(d) {
   if (!asli) asli = { ...S };
-  Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', token: 'latihan', antre: new Map(), server: 7, sibuk: false, luring: false, galat: '', habis: false, latihan: true, versi: S.versi + 1, rapuh: false, jamSalah: false, salah: [], rusak: {} }, d);
+  Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', token: 'latihan', antre: new Map(), lain: [], server: 9, sibuk: false, luring: false, galat: '', habis: false, latihan: true, versi: S.versi + 1, rapuh: false, jamSalah: false, salah: [], rusak: {} }, d);
 }
 export function keluarLatihan() { if (!asli) return; Object.assign(S, asli, { sibuk: !!jalan, latihan: false, versi: S.versi + 1 }); asli = null; sinkron(); }
 
@@ -55,7 +56,7 @@ export async function mulai() {
   if (!s || !s.token) return;
   if (ditutup(s.saya)) { await kv.del('sesi').catch(() => {}); return; }
   const peta = (d, rapi) => new Map((d || []).map(rapi).filter(Boolean).map((x) => [x.id, x]));
-  Object.assign(S, s, { santri: (s.santri || []).map((x) => rapiSantri(x)), setoran: peta(s.setoran, rapiSetoran), absen: peta(s.absen, rapiAbsen) });
+  Object.assign(S, s, { santri: (s.santri || []).map((x) => rapiSantri(x)), lain: s.lain || [], setoran: peta(s.setoran, rapiSetoran), absen: peta(s.absen, rapiAbsen) });
   await muatAntre();
 }
 async function muatAntre() {
@@ -66,14 +67,14 @@ export async function masuk(id, pin) {
   const r = await panggil('login', id, pin);
   if (ditutup(r.saya)) throw new Galat('PIN santri sudah tidak dipakai. Masuk pakai PIN orang tua ya, NIS-nya sama.', 'TUTUP');
   const sama = S.saya && S.saya.id === r.saya.id && S.saya.peran === r.saya.peran;
-  if (!sama) Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', santri: [], musyrif: [], setoran: new Map(), absen: new Map(), waktu: 0, terakhir: 0, salah: [], rusak: {} });
+  if (!sama) Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', santri: [], lain: [], musyrif: [], setoran: new Map(), absen: new Map(), waktu: 0, terakhir: 0, salah: [], rusak: {} });
   Object.assign(S, { token: r.token, saya: r.saya, habis: false, galat: '' });
   await muatAntre(); await simpanSesi(); await sinkron();
 }
 /** Antrean sengaja tidak dihapus: kembali muncul waktu akun yang sama masuk lagi. Isian setoran yang belum selesai ikut dihapus, karena HP-nya bisa dipakai orang lain. */
 export async function keluar() {
   await kv.del('sesi'); if (S.saya) await kv.del('draf:' + S.saya.id).catch(() => {});
-  Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', token: '', saya: null, santri: [], musyrif: [], setoran: new Map(), absen: new Map(), antre: new Map(), waktu: 0, terakhir: 0, habis: false, galat: '', salah: [], rusak: {} });
+  Object.assign(S, { libur: [], tabel: null, porsi: null, hitung: '', token: '', saya: null, santri: [], lain: [], musyrif: [], setoran: new Map(), absen: new Map(), antre: new Map(), waktu: 0, terakhir: 0, habis: false, galat: '', salah: [], rusak: {} });
 }
 
 /* ---------- baca data ---------- */
@@ -88,9 +89,14 @@ function gabung() {
 const TANPA = Object.freeze([]);                                            // daftar kosong yang sama terus, supaya hitungannya bisa diingat
 export const setoranSantri = (id) => gabung().per.get(id) || TANPA;
 export const satuSetoran = (id) => gabung().semua.get(id);
+export const semuaSetoran = () => [...gabung().semua.values()];
 export const absenSantri = (id) => gabung().perAbsen.get(id) || [];
 export const satuAbsen = (id) => gabung().absen.get(id);
 export const santriId = (id) => S.santri.find((s) => s.id === id);
+/** Santri di akun ini, atau santri halaqoh lain yang cuma bisa diuji. */
+export const santriUji = (id) => santriId(id) || S.lain.find((s) => s.id === id);
+/** Hasil ujian cuma bisa diubah pengujinya atau admin. Dicek juga di server. */
+export const bolehUbah = (x) => S.saya.peran === 'admin' || !x.penguji || x.penguji === S.saya.id;
 export const santriAktif = () => S.santri.filter((s) => s.aktif);
 /** Santri lain dengan nomor WA ortu yang sama. Akun ortunya bisa melihat semuanya, jadi cuma cocok buat kakak-adik. */
 export const senomor = (wa, id) => { const n = nomorWA(wa); return n.length > 8 ? santriAktif().filter((s) => s.id !== id && nomorWA(s.wa) === n) : []; };
@@ -98,7 +104,7 @@ export const namaMusyrif = (id) => (S.musyrif.find((m) => m.id === id) || {}).na
 
 /* ---------- tulis setoran dan absen (absen: true) ---------- */
 export async function catat(x) {
-  const isi = { ...x, namaMusyrif: x.namaMusyrif || namaMusyrif(x.musyrif), namaSantri: (santriId(x.santri) || x).nama || x.namaSantri, ubah: Date.now(), rev: Date.now() + Math.random() };
+  const isi = { ...x, namaMusyrif: x.namaMusyrif || namaMusyrif(x.musyrif), namaSantri: (santriUji(x.santri) || x).nama || x.namaSantri, ubah: Date.now(), rev: Date.now() + Math.random() };
   delete isi.antre; delete isi.gagal;
   if (S.latihan) { const m = isi.absen ? S.absen : S.setoran; if (isi.hapus) m.delete(isi.id); else m.set(isi.id, isi); berubah(); return; }
   await kv.set(awalan() + isi.id, isi).then(() => { S.rapuh = false; }, () => { S.rapuh = true; });   // tersimpan di HP dulu. Kalau HP-nya menolak, tetap dikirim dari memori
@@ -106,7 +112,8 @@ export async function catat(x) {
 }
 export async function buang(id) {
   const x = satuSetoran(id) || (satuAbsen(id) && { ...satuAbsen(id), absen: true }); if (!x) return;
-  if (!(x.absen ? S.absen : S.setoran).has(id) && S.antre.get(id) && S.antre.get(id).gagal) { await kv.del(awalan() + id); S.antre.delete(id); berubah(); return; }
+  const q = S.antre.get(id); if (q && !(x.absen ? S.absen : S.setoran).has(id) && (q.gagal || tertahan(q))) {   // belum pernah sampai server: cukup dibuang dari HP
+    await kv.del(awalan() + id); S.antre.delete(id); berubah(); return; }
   await catat({ ...x, hapus: true });
 }
 export async function cobaLagi() {
@@ -115,9 +122,9 @@ export async function cobaLagi() {
 }
 
 /* ---------- sinkron ---------- */
-/** Absen dan tasmi' per juz butuh Code.gs versi 3. Selama server masih versi lama, datanya ditahan di HP, tidak dikirim lalu ditolak. */
-export const tertahan = (x) => S.server < 3 && !!(x.absen || x.juz);
-const KOLOM = ['id', 'tgl', 'santri', 'hapus', 'catatan'], KOLOM_SETORAN = [...KOLOM, 'keg', 'materi', 'jilid', 'dari', 'sampai', 'juz', 'nilai', 'hasil'], KOLOM_ABSEN = [...KOLOM, 'hadir', 'alasan'];
+/** Absen dan tasmi' per juz butuh Code.gs versi 3, badal dan ujian oleh penguji lain versi 9. Selama server masih versi lama, datanya ditahan di HP, tidak dikirim lalu ditolak. */
+export const tertahan = (x) => (S.server < 3 && !!(x.absen || x.juz)) || (S.server < 9 && (x.keg === BADAL || !!(x.penguji && x.penguji !== x.musyrif)));
+const KOLOM = ['id', 'tgl', 'santri', 'hapus', 'catatan'], KOLOM_SETORAN = [...KOLOM, 'keg', 'materi', 'jilid', 'dari', 'sampai', 'juz', 'nilai', 'hasil', 'penguji'], KOLOM_ABSEN = [...KOLOM, 'hadir', 'alasan'];
 let jalan = null, ulang = false;
 export function sinkron() {
   if (!S.token || S.habis || S.latihan) return Promise.resolve();
@@ -168,11 +175,11 @@ async function tarik(token) {
     wa.forEach((d) => { if (d.length > 2) salah.push(`${d.slice(0, 3).join(', ')}${d.length > 3 ? `, dan ${d.length - 3} lagi` : ''}: nomor WA ortunya sama, jadi ortunya bisa saling melihat. Kalau bukan kakak-adik, ganti nomornya`); });
   }
   const libur = (r.libur || []).map((l) => rapiLibur(l, salah)).filter(Boolean);                     // server sebelum versi 4 belum mengirim libur dan hitung, sebelum versi 6 belum mengirim tabel target dan porsi
-  Object.assign(S, { libur, tabel: rapiTabel(r.tabel, salah), porsi: rapiPorsi(r.porsi, salah), hitung: tglRapi(r.hitung), saya: r.saya, sekolah: r.sekolah, url: r.url, santri, musyrif: r.musyrif, server: r.versi || 1, waktu: r.waktu, terakhir: Date.now(), salah, jamSalah: Math.abs(Date.now() - 6e4 - r.waktu) > 18e5 });
+  Object.assign(S, { libur, tabel: rapiTabel(r.tabel, salah), porsi: rapiPorsi(r.porsi, salah), hitung: tglRapi(r.hitung), saya: r.saya, sekolah: r.sekolah, url: r.url, santri, lain: (r.lain || []).map(rapiLain), musyrif: r.musyrif, server: r.versi || 1, waktu: r.waktu, terakhir: Date.now(), salah, jamSalah: Math.abs(Date.now() - 6e4 - r.waktu) > 18e5 });
   const boleh = new Set(r.santri.map((s) => s.id));
   [[S.setoran, r.setoran, rapiSetoran, 'Setoran'], [S.absen, r.absen || [], rapiAbsen, 'Absen']].forEach(([m, d, rapi, tab]) => {
     d.forEach((x) => { const y = x.hapus ? null : rapi(x); delete S.rusak[x.id]; if (y) m.set(x.id, y); else { m.delete(x.id); if (!x.hapus) S.rusak[x.id] = `Tab ${tab}, ${(santriId(x.santri) || {}).nama || x.santri}${x.tgl ? `, tanggal ${x.tgl}` : ''}: barisnya tidak terbaca`; } });
-    m.forEach((x, id) => { if (!boleh.has(x.santri)) m.delete(id); });
+    m.forEach((x, id) => { if (!boleh.has(x.santri) && x.penguji !== r.saya.id) m.delete(id); });   // ujian yang diuji akun ini tetap disimpan walau santrinya di halaqoh lain
   });
   await simpanSesi();
 }

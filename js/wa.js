@@ -5,20 +5,17 @@ import { judulTarget, statusTarget, rinciSekolah } from './target.js';
 import { bacaan, teksAyat } from './quran.js';
 import { tgl, angka, hariIni, geser, nomorWA, bukanSekolah, namaLibur, liburAntara, rentang } from './util.js';
 import { absenBerlaku, kehadiran, teksAbsen, teksHadir, labelAbsen, tanggalBolong } from './absen.js';
+import { KEG, diuji, labelHasil, namaPenguji } from './kegiatan.js';
 import { DEMO } from './api.js';
 
-export const PILIH_KEG = ['Ziyadah', 'Murojaah', 'Tahsin', 'Ujian', "Tasmi' 1 juz", "Tasmi' 3 juz", "Tasmi' 5 juz"];
-export const KEG = { Ziyadah: 'Ziyadah', Murojaah: 'Murojaah', Tahsin: 'Tahsin', "Tasmi' 1 juz": "Tasmi' 1 juz", "Tasmi' 3 juz": "Tasmi' 3 juz", "Tasmi' 5 juz": "Tasmi' 5 juz", "Tasmi'": "Tasmi'", Ujian: 'Ujian kenaikan juz' };   // "Tasmi'" saja: catatan versi lama
-/** Di Sheet hasilnya selalu Lanjut atau Ulangi. Khusus ujian ditampilkan sebagai lulus atau belum. */
-export const labelHasil = (x) => (x.keg !== 'Ujian' ? x.hasil : x.hasil === 'Lanjut' ? 'Lulus' : 'Belum lulus');
 const nilaiTeks = (n) => ASPEK.map((a, i) => (n[i] ? `${a} ${n[i]}` : '')).filter(Boolean).join(', ');
 const pengirim = (s) => (S.saya.peran === 'musyrif' || namaMusyrif(s.musyrif) === '-' ? S.saya.nama : namaMusyrif(s.musyrif));
 const penutup = (s) => `\n\nMohon dibantu murojaah di rumah ya, Ayah/Bunda. Jazakumullahu khairan.\n\n${pengirim(s)}\n${S.sekolah}`;
 const totalTeks = (p) => `${angka(p.jumlahJuz)} juz (${angka(p.hal)} halaman)`;
 
 export function pesanSetoran(s, x) {
-  const p = progres(s, setoranSantri(s.id));
-  return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nSetoran ${tgl(x.tgl, 'hari')}:\n*${KEG[x.keg]}*: ${bacaan(x)}\nNilai: ${nilaiTeks(x.nilai)}\nHasil: *${x.keg === 'Ujian' ? (x.hasil === 'Lanjut' ? 'Lulus' : 'Belum lulus, diuji lagi nanti') : x.hasil === 'Lanjut' ? 'Lanjut' : 'Diulang di pertemuan berikutnya'}*`
+  const p = progres(s, setoranSantri(s.id)), uji = diuji(x);
+  return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\n${uji ? 'Ujian' : 'Setoran'} ${tgl(x.tgl, 'hari')}:\n*${KEG[x.keg]}*: ${bacaan(x)}\nNilai: ${nilaiTeks(x.nilai)}\nHasil: *${uji ? (x.hasil === 'Lanjut' ? 'Lulus' : 'Belum lulus, diuji lagi nanti') : x.hasil === 'Lanjut' ? 'Lanjut' : 'Diulang di pertemuan berikutnya'}*${uji ? `\nDiuji oleh: ${namaPenguji(x)}` : ''}`
     + (x.catatan ? `\nCatatan: ${x.catatan}` : '') + (p.hal > 0 ? `\n\nTotal hafalan: ${totalTeks(p)}` : '') + penutup(s);
 }
 export function pesanAbsen(s, x) {
@@ -40,7 +37,7 @@ export function pesanRekap(s, hari) {
   if (hari === '1' && d.length === 1) return pesanSetoran(s, d[0]);
   if (hari === '1' && !d.length && ab.length) return pesanAbsen(s, ab[0]);
   const kapan = hari === '1' ? tgl(hariIni(), 'hari') : `${tgl(a)} – ${tgl(hariIni(), 'sedang')}`;
-  const semua = [...d, ...ab].sort(urutBaru), tampil = semua.slice(0, 12).reverse().map((x) => `• ${tgl(x.tgl)}: ${x.hadir ? teksAbsen(x) : `${KEG[x.keg]}, ${bacaan(x)} (${labelHasil(x)}${x.nilai[0] ? ', kelancaran ' + x.nilai[0] : ''})`}`).join('\n');
+  const semua = [...d, ...ab].sort(urutBaru), tampil = semua.slice(0, 12).reverse().map((x) => `• ${tgl(x.tgl)}: ${x.hadir ? teksAbsen(x) : `${KEG[x.keg]}, ${bacaan(x)} (${labelHasil(x)}${x.nilai[0] ? ', kelancaran ' + x.nilai[0] : ''}${diuji(x) ? ', diuji ' + namaPenguji(x) : ''})`}`).join('\n');
   const baru = p.antara(a, hariIni()), catatan = d.find((x) => x.catatan), libur = hari === '1' ? [] : liburAntara(a, hariIni());
   return `Assalamu'alaikum Ayah/Bunda ananda *${s.nama}*.\n\nRekap tahsin-tahfizh ${kapan}:\nJumlah setoran: *${d.length}*${k.tercatat && hari !== '1' ? `\nKehadiran: ${teksHadir(k)}` : ''}${libur.length ? `\nLibur: ${libur.map((l) => `${l.ket} (${rentang(l.mulai, l.selesai)})`).join(', ')}` : ''}`
     + (baru >= 0.05 ? `\nZiyadah: *${angka(baru)} halaman*` : '') + (tampil ? `\n\n${tampil}` : '') + (semua.length > 12 ? `\n(dan ${semua.length - 12} catatan sebelumnya)` : '')

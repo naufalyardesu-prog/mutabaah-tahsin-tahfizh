@@ -17,12 +17,12 @@ function contoh(peran, nama, sudah = []) {
   const jalan = (id, a, z, mutu) => { const d = hari.filter((_, i) => (i * 7 + +id) % 9), n = d.length, p = (z - a + 1) / n; d.forEach((t, i) => catatS(id, t, 'Ziyadah', Math.round(a + p * i), Math.round(a + p * (i + 1)) - 1, mutu[i % mutu.length], 'Lanjut', i === n - 1 ? 'Alhamdulillah lancar, pertahankan' : '')); hari.filter((t) => !d.includes(t)).forEach((t, i) => catatA(id, t, i % 2 ? 'Hadir tidak setor' : 'Tidak hadir', i % 2 ? 'Belum siap' : 'Izin')); };
   jalan('1001', Q.juz[29], 6221, ['ABABA', 'AAAAB', 'BABBA']); jalan('1003', 5242, 5440, ['BBABB', 'ABBAB']);
   hari.slice(0, 12).forEach((t, i) => catatS('1002', t, 'Ziyadah', 5673 + i * 9, 5681 + i * 9, 'BCBBC')); catatS('1002', hari[21], 'Ziyadah', 5781, 5790, 'BBCBB'); catatA('1002', hari[22], 'Tidak hadir', 'Sakit');
-  catatS('1003', kini, 'Ziyadah', 5441, 5448); catatS('1004', hari[23], 'Murojaah', 5673, 5700); catatA('1004', kini, 'Hadir tidak setor', 'Persiapan', 'Lomba MTQ');
+  catatS('1003', kini, 'Ziyadah', 5441, 5448); catatS('1004', hari[23], 'Murojaah', 5673, 5700); catatA('1004', kini, 'Hadir tidak setor', 'Persiapan');
   if (sudah.includes('sakit')) catatA('1002', kini, 'Tidak hadir', 'Sakit'); if (sudah.includes('setor')) catatS('1001', kini, 'Ziyadah', 6222, 6225, 'AAAAA');
   const semua = [s('1001', 'Contoh Ahmad', '7A', 'Tahfizh', []), s('1002', 'Contoh Bilal', '7A', 'Tahfizh', []), s('1003', 'Contoh Hamzah', '8A', 'Tahfizh', [30]), s('1004', 'Contoh Umar', '8A', 'Tahfizh', [30])];
   if (peran === 'ortu') absen.forEach((x, k) => { if (x.tgl === hari[19]) absen.delete(k); });   // satu tanggal kosong, supaya angka merahnya kelihatan
   const wali = peran === 'ortu', libur = [{ id: 'contoh', mulai: geser(kini, 20), selesai: geser(kini, 33), ket: 'Libur semester' }];
-  return { hitung: hari[18], libur, saya: wali ? { peran, id: '1001', nama: 'Contoh Ahmad' } : { peran, id: 'latihan', nama }, santri: wali ? semua.slice(0, 1) : semua, musyrif: [{ id: guru, nama: namaGuru, wa: '', peran: 'musyrif', aktif: true }].concat(peran === 'admin' ? [{ id: 'latihan', nama, wa: '', peran: 'admin', aktif: true }] : []), setoran, absen, terakhir: Date.now() };
+  return { hitung: hari[18], libur, saya: wali ? { peran, id: '1001', nama: 'Contoh Ahmad' } : { peran, id: 'latihan', nama }, santri: wali ? semua.slice(0, 1) : semua, lain: peran === 'musyrif' ? [['2001', 'Contoh Aisyah', '7A'], ['2002', 'Contoh Hafshah', '8A'], ['2003', 'Contoh Maryam', '8B']].map(([id, nm, kelas]) => ({ id, nama: nm, kelas, jk: 'P', musyrif: 'M02' })) : [], musyrif: [{ id: guru, nama: namaGuru, wa: '', peran: 'musyrif', aktif: true }, { id: 'M02', nama: 'Ustadzah Fulanah', wa: '', peran: 'musyrif', aktif: true }].concat(peran === 'admin' ? [{ id: 'latihan', nama, wa: '', peran: 'admin', aktif: true }] : []), setoran, absen, terakhir: Date.now() };
 }
 
 /* ---------- langkah: sel = yang disorot, tekan = harus dipencet sendiri, hanya = tombol yang benar di dalam sorotan, hindar = jangan ditutupi gelembung, titik = bisa dimulai dari sini, d = di dalam pop up ---------- */
@@ -36,7 +36,7 @@ const absenSakit = [
 ];
 const setoranBaru = (di) => [
   { titik: 1, d: 1, di, sudah: ['sakit'], siap: () => { if (!($('#dialog').open && U.input && U.input.id === '1001')) alat.bukaInput('1001'); }, sel: '.lipat>button[data-v=Setoran]', t: 'Ahmad mau setor hafalan. Pencet <b>Setoran</b>. Hadirnya nanti tercatat sendiri.', tekan: 1 },
-  { d: 1, sel: '[data-a=input-keg][data-v=Ziyadah]', t: "Ada ziyadah (hafalan baru), murojaah, tahsin, ujian kenaikan juz, dan tasmi'. Pencet <b>Ziyadah</b>.", tekan: 1 },
+  { d: 1, sel: '[data-a=input-keg][data-v=Ziyadah]', t: 'Ada ziyadah (hafalan baru), murojaah, tahsin, dan ujian kenaikan juz. Pencet <b>Ziyadah</b>.', tekan: 1 },
   { titik: 1, di: 'setor-1001', sudah: ['sakit'], sel: '.lembar', t: 'Ini mushaf Madinah, isinya sama dengan cetakan. Coba geser ke samping buat pindah halaman, seperti buku.', lulus: () => $('.rak') && halKini() !== 604 },
   { siap: () => { aturPenanda(0, 0); pindahHal(604); }, sel: ayat(6222), t: 'Santri mulai membaca dari ayat ini. Ketuk ayatnya.', tekan: 1 },
   { sel: '.m-pop [data-a=m-awal]', balik: 1, hindar: '.m-pop', t: 'Pencet <b>Jadikan ayat awal</b>. Biasanya ayat awal sudah terisi dari setoran terakhir.', tekan: 1 },
@@ -62,6 +62,9 @@ const penutup = (utama, nama) => [
   { sel: `#nav a[href="#${utama}"]`, t: `Sekarang balik ke menu <b>${nama}</b>.`, tekan: 1 },
   { titik: 1, di: utama, sudah: ['sakit', 'setor'], sel: '.pilih-tgl', t: 'Mau lihat hari lain? Pakai panahnya, atau pencet tanggalnya. Kalau aplikasinya lama ditinggal, tanggalnya balik sendiri ke hari ini.' },
   { opsional: 1, sel: '.belum-lengkap', t: 'Ada tanggal yang lupa diisi? Semuanya terkumpul di sini. Pencet tanggalnya, lalu isi santri yang terlewat.' },
+  { sel: '#nav a[href="#extra"]', t: "Mau menguji tasmi' juz'i? Pencet menu <b>Extra input</b>.", tekan: 1 },
+  { titik: 1, di: 'extra', sudah: ['sakit', 'setor'], sel: 'main .daftar .baris', t: "Semua santri ada di sini, dari halaqoh mana saja. Pencet namanya, lalu pilih tasmi' 1, 3, 5 juz, atau badal." },
+  { sel: '[data-a=tab-extra][data-v=hasil]', t: 'Hasilnya terkumpul di sini, lengkap dengan siapa yang menguji.' },
   { sel: '#nav a[href="#laporan"]', t: 'Sekarang buka menu <b>Laporan</b>.', tekan: 1 },
   { titik: 1, di: 'laporan', sudah: ['sakit', 'setor'], sel: 'main .daftar .baris', t: 'Satu baris satu santri. Pencet <b>Kirim</b>, pesan rekapnya sudah jadi.' },
   { sel: '#nav a[href="#akun"]', t: 'Terakhir, buka menu <b>Akun</b>.', tekan: 1 },
